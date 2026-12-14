@@ -605,6 +605,180 @@ def main() -> int:
             + (f'<dt>Key quote</dt><dd class="zh" lang="zh-Hant">{esc(m["key_quote_zh"])}</dd>' if m.get("key_quote_zh") else "")
             + '</dl></article>'
         )
+    # ---------- Interactive lineage tree (deterministic layout) ----------
+    master_by_id = {m["id"]: m for m in masters}
+    lineage_edges: set[tuple[str, str]] = set()
+    for m in masters:
+        teacher = m.get("teacher")
+        if teacher in master_by_id:
+            lineage_edges.add((teacher, m["id"]))
+        for d in m.get("disciples") or []:
+            if d in master_by_id:
+                lineage_edges.add((m["id"], d))
+    for a, b in lineage_edges:
+        if a == b:
+            raise ValueError(f"lineage self-edge in masters.json: {a}")
+    parent_of: dict[str, str] = {}
+    for a, b in sorted(lineage_edges):
+        if b in parent_of and parent_of[b] != a:
+            raise ValueError(f"multiple teachers for {b} in masters.json: {parent_of[b]}, {a}")
+        parent_of[b] = a
+    depth_of: dict[str, int] = {}
+
+    def lineage_depth(mid: str, stack: tuple[str, ...] = ()) -> int:
+        if mid in depth_of:
+            return depth_of[mid]
+        if mid in stack:
+            raise ValueError("lineage cycle in masters.json: " + " -> ".join(stack + (mid,)))
+        parent = parent_of.get(mid)
+        depth = 0 if parent is None else 1 + lineage_depth(parent, stack + (mid,))
+        depth_of[mid] = depth
+        return depth
+
+    for m in masters:
+        lineage_depth(m["id"])
+
+    NODE_W, NODE_H = 152, 34
+    COL_PITCH, ROW_PITCH = 204, 44
+    MARGIN_X, MARGIN_Y = 24, 28
+    layers: dict[int, list[str]] = {}
+    for m in masters:
+        layers.setdefault(depth_of[m["id"]], []).append(m["id"])
+    max_depth = max(layers)
+    row_index: dict[str, int] = {}
+    for d in range(max_depth + 1):
+        ids = layers.get(d, [])
+        if d == 0:
+            ids.sort()
+        else:
+            def barycenter(mid: str) -> tuple[int, str]:
+                parent = parent_of.get(mid)
+                return (row_index.get(parent, 0) if parent is not None else 0, mid)
+            ids.sort(key=barycenter)
+        for idx, mid in enumerate(ids):
+            row_index[mid] = idx
+        layers[d] = ids
+    positions: dict[str, tuple[int, int]] = {}
+    for d, ids in layers.items():
+        for idx, mid in enumerate(ids):
+            positions[mid] = (MARGIN_X + d * COL_PITCH, MARGIN_Y + idx * ROW_PITCH)
+    max_rows = max(len(v) for v in layers.values())
+    svg_w = MARGIN_X * 2 + max_depth * COL_PITCH + NODE_W
+    svg_h = MARGIN_Y * 2 + (max_rows - 1) * ROW_PITCH + NODE_H
+
+    lineage_edge_svg = []
+    for a, b in sorted(lineage_edges):
+        ax, ay = positions[a]
+        bx, by = positions[b]
+        x1, y1 = ax + NODE_W, ay + NODE_H / 2
+        x2, y2 = bx, by + NODE_H / 2
+        mx = (x1 + x2) / 2
+        path_d = f"M {x1:.1f} {y1:.1f} C {mx:.1f} {y1:.1f}, {mx:.1f} {y2:.1f}, {x2:.1f} {y2:.1f}"
+        lineage_edge_svg.append(
+            f'<path class="lineage-edge" data-from="{esc(a)}" data-to="{esc(b)}" d="{path_d}" marker-end="url(#lineage-arrow)"/>'
+        )
+    lineage_node_svg = []
+    for m in sorted(masters, key=lambda x: x["id"]):
+        mid = m["id"]
+        x, y = positions[mid]
+        label = m.get("name_en") or m.get("name_romaji") or mid
+        if len(label) > 22:
+            label = label[:21].rstrip() + "…"
+        aria_label = ", ".join(
+            filter(None, [
+                m.get("name_en") or mid,
+                m.get("name_zh"),
+                m.get("dates"),
+                m.get("school"),
+                m.get("era"),
+            ])
+        )
+        lineage_node_svg.append(
+            f'<g class="lineage-node" tabindex="0" role="button" aria-pressed="false" '
+            f'data-id="{esc(mid)}" data-school="{esc(m.get("school", ""))}" data-era="{esc(m.get("era", ""))}" '
+            f'transform="translate({x} {y})" aria-label="{esc(aria_label)}">'
+            f'<title>{esc(m.get("name_en") or mid)} — {esc(m.get("dates", ""))} · {esc(m.get("school", ""))}</title>'
+            f'<rect width="{NODE_W}" height="{NODE_H}" rx="7"></rect>'
+            f'<text x="10" y="{NODE_H / 2 + 4:.0f}">{esc(label)}</text>'
+            f'</g>'
+        )
+    school_opts = sorted({m.get("school", "") for m in masters if m.get("school")})
+    era_opts = sorted({m.get("era", "") for m in masters if m.get("era")})
+    lineage_rows = []
+    for m in masters:
+        mid = m["id"]
+        teacher = m.get("teacher")
+        teacher_html = master_ref(teacher) if teacher else "—"
+        disciples = m.get("disciples") or []
+        disciples_html = ", ".join(master_ref(d) for d in disciples) if disciples else "—"
+        lineage_rows.append(
+            f'<tr data-id="{esc(mid)}" data-school="{esc(m.get("school", ""))}" data-era="{esc(m.get("era", ""))}">'
+            f'<td><a href="/masters.html#master-{esc(mid)}">{esc(m.get("name_en") or mid)}</a> '
+            f'<span class="small" lang="zh-Hant">{esc(m.get("name_zh", ""))}</span></td>'
+            f'<td>{teacher_html}</td><td>{disciples_html}</td>'
+            f'<td>{esc(m.get("school", ""))}</td><td>{esc(m.get("era", ""))}</td></tr>'
+        )
+    lineage_detail_data = {
+        "masters": {
+            m["id"]: {
+                "id": m["id"],
+                "zh": m.get("name_zh", ""),
+                "en": m.get("name_en", ""),
+                "pinyin": m.get("name_pinyin", ""),
+                "title": m.get("title", ""),
+                "dates": m.get("dates", ""),
+                "era": m.get("era", ""),
+                "school": m.get("school", ""),
+                "summary": m.get("summary", ""),
+                "teacher": parent_of.get(m["id"]),
+                "teacher_raw": m.get("teacher") or "",
+                "disciples": [
+                    {"id": d if d in master_by_id else None, "name": d}
+                    for d in (m.get("disciples") or [])
+                ],
+            }
+            for m in masters
+        },
+        "edges": [list(e) for e in sorted(lineage_edges)],
+    }
+    lineage_data_json = compact_json(lineage_detail_data).replace("</", "<\\/")
+    lineage_section = f"""
+<section id="lineage" class="lineage-section">
+<h2>Interactive lineage tree <span class="badge">curated</span></h2>
+<p class="lead">{len(masters)} curated masters connected by {len(lineage_edges)} teacher–disciple edges between profiled masters. Select or focus a node to highlight its teacher and disciples, filter by school or era, and open each master's profile from the tree or the accessible table fallback (works without JavaScript).</p>
+<div class="filters lineage-filters">
+  <label>School <select id="lineage-school"><option value="">All schools</option>{''.join(f'<option value="{esc(x)}">{esc(x)}</option>' for x in school_opts)}</select></label>
+  <label>Era <select id="lineage-era"><option value="">All eras</option>{''.join(f'<option value="{esc(x)}">{esc(x)}</option>' for x in era_opts)}</select></label>
+  <button type="button" id="lineage-reset">Reset view</button>
+</div>
+<p id="lineage-status" class="status" aria-live="polite">Showing all {len(masters)} masters and {len(lineage_edges)} lineage edges.</p>
+<div class="lineage-layout">
+  <div class="lineage-tree-wrap" tabindex="0" role="region" aria-label="Interactive lineage tree; scroll horizontally for later generations">
+    <svg id="lineage-tree" class="lineage-tree" xmlns="http://www.w3.org/2000/svg" width="{svg_w}" height="{svg_h}" viewBox="0 0 {svg_w} {svg_h}" role="group" aria-labelledby="lineage-tree-title lineage-tree-desc">
+      <title id="lineage-tree-title">Curated Chan lineage tree</title>
+      <desc id="lineage-tree-desc">{len(masters)} masters and {len(lineage_edges)} teacher–disciple edges laid out by generation. Use Tab to move between masters, Enter or Space to select, and Escape to clear.</desc>
+      <defs><marker id="lineage-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 8 4 L 0 8 z" fill="#9aa4ac"></path></marker></defs>
+      <g class="lineage-edges">{''.join(lineage_edge_svg)}</g>
+      <g class="lineage-nodes">{''.join(lineage_node_svg)}</g>
+    </svg>
+  </div>
+  <aside id="lineage-detail" class="lineage-detail" aria-live="polite">
+    <h3>Selected master</h3>
+    <p class="small">Select a node in the tree to see its details and profile link.</p>
+  </aside>
+</div>
+<details class="lineage-table-details">
+  <summary>Accessible lineage table fallback ({len(masters)} masters, {len(lineage_edges)} edges)</summary>
+  <div class="table-wrap"><table id="lineage-table">
+  <caption class="small">Curated lineage table with teacher and disciple profile links; works without JavaScript.</caption>
+  <thead><tr><th>Master</th><th>Teacher</th><th>Disciples</th><th>School</th><th>Era</th></tr></thead>
+  <tbody>
+  {''.join(lineage_rows)}
+  </tbody></table></div>
+</details>
+<script type="application/json" id="lineage-data">{lineage_data_json}</script>
+</section>
+"""
     people_rows = []
     for p in people_entries[:300]:
         ws = ", ".join(
@@ -618,6 +792,7 @@ def main() -> int:
     masters_body = f"""
 <h1>Masters &amp; Lineage</h1>
 <p class="lead">Two layers are kept deliberately separate: {len(masters)} curated lineage profiles (hand-maintained metadata), and an automatic corpus-derived person index marked unverified.</p>
+{lineage_section}
 <section>
 <h2>Curated lineage profiles <span class="badge">curated</span></h2>
 <div class="cards">{''.join(master_cards)}</div>
@@ -1000,6 +1175,25 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .results .result-section + .result-section { margin-top: 8px; }
 .copy-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .86rem; z-index: 50; transition: opacity .18s ease, transform .18s ease; max-width: calc(100vw - 32px); }
 .copy-toast.show { opacity: .96; transform: translateX(-50%) translateY(0); }
+.lineage-section { margin-top: 18px; }
+.lineage-filters button { border-radius: 5px; padding: 6px 12px; font-size: .85rem; }
+.lineage-layout { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 10px; }
+.lineage-tree-wrap { flex: 1 1 620px; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 6px; }
+.lineage-tree { display: block; }
+.lineage-edge { fill: none; stroke: #b9c0c6; stroke-width: 1.4; }
+.lineage-edge-active { stroke: var(--accent); stroke-width: 2.3; }
+.lineage-edge.lineage-hidden { display: none; }
+.lineage-node { cursor: pointer; outline: none; }
+.lineage-node rect { fill: #fff; stroke: #b9c0c6; stroke-width: 1.2; }
+.lineage-node text { font-size: 11px; fill: var(--ink); pointer-events: none; user-select: none; }
+.lineage-node:hover rect, .lineage-node.lineage-related rect { fill: #f2f6f4; stroke: var(--accent2); }
+.lineage-node:focus rect { stroke: var(--accent2); stroke-width: 2; }
+.lineage-node.lineage-active rect, .lineage-node.lineage-selected rect { fill: #fff3c4; stroke: var(--accent); stroke-width: 2; }
+.lineage-node.lineage-hidden { display: none; }
+.lineage-detail { flex: 0 1 300px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.lineage-detail h3 { margin-top: 0; }
+.lineage-table-details { margin-top: 12px; }
+.lineage-table-details summary { cursor: pointer; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .copy-toast { transition: none; } }
 @media (max-width: 640px) { .meta-grid { grid-template-columns: 1fr; } .search-row { flex-direction: column; } main { padding-top: 18px; } }
 """
@@ -1283,6 +1477,192 @@ JS = r"""(function () {
       if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "input", filterScope);
     });
     filterScope();
+  }
+
+  // Masters page interactive lineage tree.
+  var lineageSvg = document.getElementById("lineage-tree");
+  if (lineageSvg) {
+    var lineageDataEl = document.getElementById("lineage-data");
+    var lineageData = null;
+    try { lineageData = lineageDataEl ? JSON.parse(lineageDataEl.textContent) : null; } catch (e) {}
+    var nodeEls = Array.prototype.slice.call(lineageSvg.querySelectorAll(".lineage-node"));
+    var edgeEls = Array.prototype.slice.call(lineageSvg.querySelectorAll(".lineage-edge"));
+    var schoolSel = document.getElementById("lineage-school");
+    var eraSel = document.getElementById("lineage-era");
+    var resetBtn = document.getElementById("lineage-reset");
+    var lineageStatus = document.getElementById("lineage-status");
+    var detailEl = document.getElementById("lineage-detail");
+    var tableEl = document.getElementById("lineage-table");
+    var rowEls = tableEl ? Array.prototype.slice.call(tableEl.querySelectorAll("tbody tr")) : [];
+    var nodeById = Object.create(null);
+    var parents = Object.create(null);
+    var children = Object.create(null);
+    var selectedId = null;
+    var focusedId = null;
+    nodeEls.forEach(function (n) {
+      nodeById[n.getAttribute("data-id")] = n;
+    });
+    edgeEls.forEach(function (e) {
+      var a = e.getAttribute("data-from"), b = e.getAttribute("data-to");
+      (parents[b] = parents[b] || []).push(a);
+      (children[a] = children[a] || []).push(b);
+    });
+    function lineageVisible(el) {
+      return (!schoolSel || !schoolSel.value || el.getAttribute("data-school") === schoolSel.value) &&
+             (!eraSel || !eraSel.value || el.getAttribute("data-era") === eraSel.value);
+    }
+    function applyLineageFilter() {
+      var vis = Object.create(null);
+      var shown = 0;
+      nodeEls.forEach(function (n) {
+        var id = n.getAttribute("data-id");
+        var ok = lineageVisible(n);
+        vis[id] = ok;
+        n.classList.toggle("lineage-hidden", !ok);
+        if (ok) shown++;
+      });
+      var shownEdges = 0;
+      edgeEls.forEach(function (e) {
+        var ok = vis[e.getAttribute("data-from")] && vis[e.getAttribute("data-to")];
+        e.classList.toggle("lineage-hidden", !ok);
+        if (ok) shownEdges++;
+      });
+      rowEls.forEach(function (r) { r.hidden = !lineageVisible(r); });
+      if (lineageStatus) {
+        var filtered = (schoolSel && schoolSel.value) || (eraSel && eraSel.value);
+        lineageStatus.textContent = "Showing " + shown + " of " + nodeEls.length + " masters and " +
+          shownEdges + " of " + edgeEls.length + " lineage edges" + (filtered ? " (filtered)" : "") + ".";
+      }
+    }
+    function clearHighlight() {
+      nodeEls.forEach(function (n) { n.classList.remove("lineage-related", "lineage-active"); });
+      edgeEls.forEach(function (e) { e.classList.remove("lineage-edge-active"); });
+    }
+    function highlightLineage(id) {
+      clearHighlight();
+      if (!id || !nodeById[id]) return;
+      nodeById[id].classList.add("lineage-active");
+      (parents[id] || []).forEach(function (p) {
+        if (nodeById[p]) nodeById[p].classList.add("lineage-related");
+      });
+      (children[id] || []).forEach(function (c) {
+        if (nodeById[c]) nodeById[c].classList.add("lineage-related");
+      });
+      edgeEls.forEach(function (e) {
+        if (e.getAttribute("data-from") === id || e.getAttribute("data-to") === id) {
+          e.classList.add("lineage-edge-active");
+        }
+      });
+    }
+    function showLineageDetail(id) {
+      if (!detailEl) return;
+      while (detailEl.firstChild) detailEl.removeChild(detailEl.firstChild);
+      var h = document.createElement("h3");
+      detailEl.appendChild(h);
+      var m = (id && lineageData && lineageData.masters) ? lineageData.masters[id] : null;
+      if (!m) {
+        h.textContent = "Selected master";
+        var hint = document.createElement("p");
+        hint.className = "small";
+        hint.textContent = "Select a node in the tree to see its details and profile link.";
+        detailEl.appendChild(hint);
+        return;
+      }
+      h.textContent = (m.zh || "") + (m.en ? " · " + m.en : "");
+      var meta = document.createElement("p");
+      meta.className = "small";
+      meta.textContent = [m.dates, m.era, m.school].filter(Boolean).join(" · ");
+      detailEl.appendChild(meta);
+      if (m.summary) {
+        var summary = document.createElement("p");
+        summary.textContent = m.summary;
+        detailEl.appendChild(summary);
+      }
+      var dl = document.createElement("dl");
+      dl.className = "meta-grid compact";
+      function addRow(label, nodes) {
+        var dt = document.createElement("dt");
+        dt.textContent = label;
+        dl.appendChild(dt);
+        var dd = document.createElement("dd");
+        if (!nodes || !nodes.length) {
+          dd.textContent = "—";
+        } else {
+          nodes.forEach(function (item, idx) {
+            if (idx) dd.appendChild(document.createTextNode(", "));
+            dd.appendChild(item);
+          });
+        }
+        dl.appendChild(dd);
+      }
+      function refNode(rid, raw) {
+        if (rid && lineageData.masters[rid]) {
+          var a = document.createElement("a");
+          a.href = "#master-" + rid;
+          a.textContent = lineageData.masters[rid].en || lineageData.masters[rid].zh || rid;
+          return a;
+        }
+        return document.createTextNode(raw || "");
+      }
+      var teacherNodes = m.teacher ? [refNode(m.teacher, m.teacher_raw)] : (m.teacher_raw ? [document.createTextNode(m.teacher_raw)] : []);
+      addRow("Teacher", teacherNodes);
+      addRow("Disciples", (m.disciples || []).map(function (d) { return refNode(d.id, d.name); }));
+      detailEl.appendChild(dl);
+      var prof = document.createElement("p");
+      var pa = document.createElement("a");
+      pa.href = "#master-" + id;
+      pa.textContent = "Open full profile for " + (m.en || m.zh || id);
+      prof.appendChild(pa);
+      detailEl.appendChild(prof);
+    }
+    function selectLineage(id) {
+      if (selectedId && nodeById[selectedId]) {
+        nodeById[selectedId].classList.remove("lineage-selected");
+        nodeById[selectedId].setAttribute("aria-pressed", "false");
+      }
+      selectedId = id;
+      if (id && nodeById[id]) {
+        nodeById[id].classList.add("lineage-selected");
+        nodeById[id].setAttribute("aria-pressed", "true");
+        highlightLineage(id);
+      } else {
+        clearHighlight();
+        if (focusedId) highlightLineage(focusedId);
+      }
+      showLineageDetail(id);
+    }
+    nodeEls.forEach(function (n) {
+      var id = n.getAttribute("data-id");
+      n.addEventListener("mouseenter", function () { focusedId = id; highlightLineage(id); });
+      n.addEventListener("mouseleave", function () { focusedId = null; highlightLineage(selectedId); });
+      n.addEventListener("focus", function () { focusedId = id; highlightLineage(id); });
+      n.addEventListener("blur", function () { focusedId = null; highlightLineage(selectedId); });
+      n.addEventListener("click", function () { selectLineage(selectedId === id ? null : id); });
+      n.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") {
+          ev.preventDefault();
+          selectLineage(selectedId === id ? null : id);
+        } else if (ev.key === "Escape") {
+          selectLineage(null);
+        }
+      });
+    });
+    [schoolSel, eraSel].forEach(function (el) {
+      if (el) el.addEventListener("change", applyLineageFilter);
+    });
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        if (schoolSel) schoolSel.value = "";
+        if (eraSel) eraSel.value = "";
+        selectLineage(null);
+        applyLineageFilter();
+      });
+    }
+    applyLineageFilter();
+    if (window.location.hash && window.location.hash.indexOf("#master-") === 0) {
+      var hashId = window.location.hash.slice("#master-".length);
+      if (nodeById[hashId]) selectLineage(hashId);
+    }
   }
 
   // Search page.
