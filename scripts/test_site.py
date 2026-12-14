@@ -13,6 +13,7 @@ MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
 CURATED = ROOT / "data" / "curated"
 CORPUS = ROOT / "data" / "corpus"
 LB_RE = re.compile(r"^\d{4}[a-z]\d{2}$")
+CJK_ONLY_RE = re.compile(r"[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]")
 UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
 SURFACES = ["index.html", "works.html", "masters.html", "glossary.html", "gongan.html", "about.html"]
 NAV_LABELS = ["Search", "Works", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "About &amp; Provenance"]
@@ -60,11 +61,41 @@ def main() -> int:
             w["inclusion_reason"],
             'id="u000001"',
             f'id="lb-{w["units"][0]["lb_start"]}"',
+            'lang="zh-Hant"',
+            'class="body-text" lang="zh-Hant"',
+            'class="subtitle" lang="zh-Hant"',
+            'class="work-actions"',
+            'href="/?work=t48n2005"',
+            'class="toc"',
+            'id="work-jump"',
+            'id="sec-1"',
+            'class="work-pager"',
+            'id="provenance"',
         ]:
             if needle not in s:
                 errors.append(f"sample work page missing {needle!r}")
+        if s.find('<div class="body-text"') > s.find('id="provenance"'):
+            errors.append("sample work page provenance appears before body text")
         if "Gallery" in s:
             errors.append("sample work page contains Gallery")
+    # A multi-juan work exposes juan headings, jump-menu targets, and pager links.
+    multi = dist / "works" / "t47n1987b.html"
+    if not multi.exists():
+        errors.append("missing multi-juan sample work page t47n1987b.html")
+    else:
+        ms = multi.read_text(encoding="utf-8")
+        for needle in [
+            'class="juan-heading"',
+            'id="juan-1"',
+            'id="juan-2"',
+            'value="#juan-1"',
+            'value="#juan-2"',
+            'class="work-pager"',
+            'class="pager-prev"',
+            'class="pager-next"',
+        ]:
+            if needle not in ms:
+                errors.append(f"multi-juan work page missing {needle!r}")
     # Works listing.
     works_html = (dist / "works.html").read_text(encoding="utf-8")
     for title in ["無門關", "景德傳燈錄", "祖堂集" if "祖堂集" in works_html else "五燈會元"]:
@@ -81,22 +112,45 @@ def main() -> int:
         errors.append("masters page missing unverified automatic index disclosure")
     if masters[0]["name_zh"] not in mh:
         errors.append("masters page missing curated master")
+    if 'href="/masters.html#master-prajnatara"' not in mh or 'href="/masters.html#master-huike"' not in mh:
+        errors.append("masters page missing teacher/disciple profile links")
+    if 'href="/masters.html#master-daoyu"' in mh:
+        errors.append("masters page links daoyu although no profile exists")
     gh = (dist / "glossary.html").read_text(encoding="utf-8")
     if f"{len(glossary)} curated" not in gh or glossary[0]["term"] not in gh:
         errors.append("glossary page missing curated content/count")
+    if "Search this term in the corpus" not in gh or 'href="/?q=' not in gh:
+        errors.append("glossary page missing corpus search links")
     gnh = (dist / "gongan.html").read_text(encoding="utf-8")
     if f"{len(gongan)} curated" not in gnh or gongan[0]["title_zh"] not in gnh:
         errors.append("gongan page missing curated content/count")
+    if "Search this work" not in gnh or 'href="/?work=' not in gnh:
+        errors.append("gongan page missing search-this-work links")
     ah = (dist / "about.html").read_text(encoding="utf-8")
     for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v1"]:
         if needle not in ah:
             errors.append(f"about page missing {needle!r}")
     # Search index and JS contract.
     idx = json.loads((dist / "assets" / "search-index.json").read_text(encoding="utf-8"))
-    if idx.get("schema") != "chanwiki.search.v1":
+    if idx.get("schema") != "chanwiki.search.v2":
         errors.append("bad search index schema")
-    if set(idx.get("works", {})) != expected_ids:
+    work_ids = idx.get("work_ids", [])
+    works = idx.get("works", [])
+    headings = idx.get("headings", [])
+    juans = idx.get("juans", [])
+    curated = idx.get("curated", [])
+    if set(work_ids) != expected_ids or len(work_ids) != len(expected_ids) or len(works) != len(work_ids):
         errors.append("search index works set differs from manifest")
+    for w in works:
+        for key in ("t", "a", "c", "d", "cat", "u", "al", "b", "m", "tz", "te"):
+            if key not in w:
+                errors.append(f"search work metadata missing {key}")
+                break
+    if not headings or not juans or not isinstance(curated, list):
+        errors.append("search index missing compact tables or curated entries")
+    for kind, expected_n in [("Master", len(masters)), ("Glossary", len(glossary)), ("Gong'an", len(gongan))]:
+        if sum(1 for c in curated if c.get("k") == kind) != expected_n:
+            errors.append(f"search index has wrong curated count for {kind}")
     summary = json.loads((dist / "build-summary.json").read_text(encoding="utf-8"))
     if len(idx.get("units", [])) != summary["units"]:
         errors.append("search index unit count differs from summary")
@@ -106,17 +160,24 @@ def main() -> int:
         if not isinstance(u, list) or len(u) != 7:
             errors.append("search unit has wrong shape")
             break
-        wid, uid, juan, heading, lb0, lb1, text = u
-        if wid not in expected_ids:
-            errors.append(f"search unit unknown work {wid}")
+        wi, uid, ji, hi, lb0, lb1, text = u
+        if not isinstance(wi, int) or not (0 <= wi < len(work_ids)):
+            errors.append(f"search unit unknown work index {wi}")
+            break
+        wid = work_ids[wi]
+        if not isinstance(ji, int) or not (0 <= ji < len(juans)) or not isinstance(hi, int) or not (0 <= hi < len(headings)):
+            errors.append(f"search unit invalid metadata index {wid}/{uid}")
             break
         if not re.match(r"^u\d{6}$", uid) or not text:
             errors.append(f"search unit invalid {wid}/{uid}")
             break
+        if CJK_ONLY_RE.search(text):
+            errors.append(f"search unit text not normalized {wid}/{uid}")
+            break
         if not (LB_RE.match(lb0) and LB_RE.match(lb1)):
             errors.append(f"search unit invalid lb {wid}/{uid}")
             break
-        if not isinstance(heading, str) or not isinstance(juan, str):
+        if not isinstance(headings[hi], str) or not isinstance(juans[ji], str):
             errors.append("search unit bad strings")
             break
         unit_ids.add((wid, uid))
@@ -127,9 +188,25 @@ def main() -> int:
     if len(unit_ids) != len(idx.get("units", [])):
         errors.append("search index has duplicate unit ids")
     js = (dist / "assets" / "app.js").read_text(encoding="utf-8")
-    for needle in ["search-index.json", "filter-canon", "filter-dynasty", "filter-category", "filter-work", "normCJK", "works-table"]:
+    for needle in [
+        "search-index.json", "filter-canon", "filter-dynasty", "filter-category", "filter-work",
+        "normCJK", "works-table", "work-jump", "URLSearchParams", "history.replaceState",
+        "data-more-group", "data-more-works", "Passages by work", "Curated matches", "curated",
+        "applyLocationState();", "syncLocation();",
+        'resultsEl.addEventListener("click"', 't.getAttribute("data-more-group")',
+        't.getAttribute("data-more-works")', "state.groups[parseInt(mg, 10)]",
+        "state.worksShown += WORKS_PAGE", "g.shown = Math.min(Math.min(g.hits.length, MAX_PER_WORK)",
+    ]:
         if needle not in js:
             errors.append(f"app.js missing {needle}")
+    if "normCJK(u[6])" in js:
+        errors.append("app.js still normalizes unit text at search time")
+    if "u[6].indexOf(qNorm)" not in js:
+        errors.append("app.js does not search pre-normalized unit text")
+    css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
+    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc"]:
+        if needle not in css:
+            errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")
     for needle in ['id="search-form"', 'id="search-q"', 'id="filter-canon"', 'id="filter-dynasty"', 'id="filter-category"', 'id="filter-work"', "/assets/app.js"]:
         if needle not in html_index:

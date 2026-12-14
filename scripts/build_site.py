@@ -18,6 +18,7 @@ import re
 import shutil
 from collections import Counter
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
@@ -148,15 +149,18 @@ def main() -> int:
                 curated_names.setdefault(name, m["id"])
 
     works_meta = []
-    search_works = {}
+    search_works = []
     search_units = []
+    work_index = {wid: i for i, wid in enumerate(ordered_ids)}
+    heading_ids: dict[str, int] = {}
+    juan_ids: dict[str, int] = {}
     people_counts: Counter = Counter()
     people_titles: dict[str, Counter] = {}
     people_works: dict[str, list[str]] = {}
     total_units = 0
     total_chars = 0
 
-    for wid in ordered_ids:
+    for seq, wid in enumerate(ordered_ids):
         work = load_json(CORPUS / f"{wid}.json")
         entry = entries[wid]
         if work["work_id"] != wid:
@@ -189,24 +193,111 @@ def main() -> int:
         works_meta.append(meta)
         total_units += meta["units"]
         total_chars += meta["characters"]
-        search_works[wid] = {
-            "t": work["title"],
-            "a": work["author"] or "",
-            "c": work["canon"],
-            "d": work["dynasty"] or "",
-            "cat": work["orig_category"] or work["category"] or "",
-            "u": f"/works/{wid}.html",
-            "al": meta["aliases"],
-        }
+        search_works.append(
+            {
+                "t": work["title"],
+                "a": work["author"] or "",
+                "c": work["canon"],
+                "d": work["dynasty"] or "",
+                "cat": work["orig_category"] or work["category"] or "",
+                "u": f"/works/{wid}.html",
+                "al": meta["aliases"],
+                "b": meta["cbeta_id"],
+                "m": meta["cbeta_meta_id"],
+                "tz": meta["title_zh_alias"],
+                "te": meta["title_en_alias"],
+            }
+        )
 
         # Work page.
         prov = work["provenance"]
         parts = [
             '<article class="work-page">',
             f'<p class="crumbs"><a href="/works.html">Works</a> / {esc(work["cbeta_id"])}</p>',
-            f'<h1>{esc(work["title"])}</h1>',
-            f'<p class="subtitle">{esc(work["author"] or "Author not recorded")} · {esc(work["extent"] or "")} · {esc(work["dynasty"] or "dynasty not recorded")}</p>',
-            '<section class="provenance-box">',
+            f'<h1 lang="zh-Hant">{esc(work["title"])}</h1>',
+            f'<p class="subtitle" lang="zh-Hant">{esc(work["author"] or "Author not recorded")} · {esc(work["extent"] or "")} · {esc(work["dynasty"] or "dynasty not recorded")}</p>',
+            f'<p class="work-actions"><a href="/?work={esc(wid)}">Search within this work</a> · <a href="#provenance">Provenance</a></p>',
+            f'<p class="work-stats">{meta["units"]:,} units · {meta["juans"]} juan/fascicles · {meta["characters"]:,} CJK characters · lb {esc(meta["first_lb"])}–{esc(meta["last_lb"])}</p>',
+        ]
+        body_parts = ['<div class="body-text" lang="zh-Hant">']
+        toc_items: list[tuple[str, str]] = []
+        multi_juan = int(work["stats"].get("juans") or 1) > 1
+        prev_heading = None
+        prev_juan = None
+        sec_no = 0
+        juan_no = 0
+        used_lb_ids: set[str] = set()
+        for unit in work["units"]:
+            u = unit
+            if multi_juan and u["juan"] != prev_juan:
+                prev_juan = u["juan"]
+                juan_no += 1
+                jslug = re.sub(r"[^A-Za-z0-9_-]+", "-", str(u["juan"])).strip("-") or "unknown"
+                jid = f"juan-{jslug}"
+                body_parts.append(f'<h2 class="juan-heading" id="{esc(jid)}">Juan {esc(u["juan"])}</h2>')
+                toc_items.append((jid, f"Juan {u['juan']}"))
+            if u["heading"] and u["heading"] != prev_heading:
+                sec_no += 1
+                hid = f"sec-{sec_no}"
+                body_parts.append(f'<h2 class="section-heading" id="{hid}">{esc(u["heading"])}</h2>')
+                label = f"Juan {u['juan']} · {u['heading']}" if multi_juan else u["heading"]
+                toc_items.append((hid, label))
+                prev_heading = u["heading"]
+            lb0 = u["lb_start"] or ""
+            lb1 = u["lb_end"] or ""
+            lb_id = ""
+            if lb0 and lb0 not in used_lb_ids:
+                lb_id = f' id="lb-{esc(lb0)}"'
+                used_lb_ids.add(lb0)
+            lb_span = f'<span class="lb"{lb_id} data-lb="{esc(lb0)}–{esc(lb1)}" title="lb {esc(lb0)}–{esc(lb1)}">{esc(lb0)}</span>'
+            cls = "unit verse" if u["type"] == "verse" else "unit"
+            body_html = esc(u["text"])
+            if u["type"] == "verse":
+                body_html = body_html.replace("\n", "<br>\n")
+            body_parts.append(
+                f'<div class="{cls}" id="{esc(u["id"])}" data-type="{esc(u["type"])}" data-juan="{esc(u["juan"])}" data-lb-start="{esc(lb0)}" data-lb-end="{esc(lb1)}">{lb_span}{body_html}</div>'
+            )
+            # Automatic corpus-derived person index (unverified).
+            for m in PERSON_RE.finditer(u["text"]):
+                name, title = m.group(1), m.group(2)
+                people_counts[name] += 1
+                if name not in people_titles:
+                    people_titles[name] = Counter()
+                    people_works[name] = []
+                people_titles[name][title] += 1
+                if len(people_works[name]) < 8 and wid not in people_works[name]:
+                    people_works[name].append(wid)
+        body_parts.append("</div>")
+        if toc_items:
+            options = '<option value="">Choose a section…</option>' + "".join(
+                f'<option value="#{esc(anchor)}">{esc(label)}</option>'
+                for anchor, label in toc_items
+            )
+            summary_parts = ([f"{juan_no} juan"] if multi_juan else []) + [f"{sec_no} section(s)"]
+            parts.append(
+                f'<details class="toc"><summary>Contents <span class="small">({" · ".join(summary_parts)})</span></summary>'
+                f'<label class="toc-jump">Jump to <select id="work-jump">{options}</select></label></details>'
+            )
+        parts.extend(body_parts)
+        prev_wid = ordered_ids[seq - 1] if seq > 0 else None
+        next_wid = ordered_ids[seq + 1] if seq + 1 < len(ordered_ids) else None
+        pager = ['<nav class="work-pager" aria-label="Previous and next work">']
+        if prev_wid:
+            prev_title = entries[prev_wid].get("title") or prev_wid
+            pager.append(f'<a class="pager-prev" href="/works/{esc(prev_wid)}.html">← {esc(prev_title)}</a>')
+        else:
+            pager.append("<span></span>")
+        if next_wid:
+            next_title = entries[next_wid].get("title") or next_wid
+            pager.append(f'<a class="pager-next" href="/works/{esc(next_wid)}.html">{esc(next_title)} →</a>')
+        else:
+            pager.append("<span></span>")
+        pager.append("</nav>")
+        parts.extend(pager)
+        if meta["aliases"] or meta["title_zh_alias"] or meta["title_en_alias"]:
+            parts.append('<section class="aliases"><h2>Aliases &amp; popular titles</h2><p lang="zh-Hant">' + esc(" · ".join(filter(None, [meta["title_zh_alias"], meta["title_en_alias"]] + meta["aliases"]))) + "</p></section>")
+        parts.extend([
+            '<section class="provenance-box" id="provenance">',
             '<h2>Provenance</h2>',
             '<dl class="meta-grid">',
             f'<dt>Canonical key</dt><dd><code>{esc(wid)}</code> ({esc(work["cbeta_id"])})</dd>',
@@ -221,53 +312,22 @@ def main() -> int:
             f'<dt>Inclusion reason</dt><dd>{esc(work["inclusion_reason"])} (dated {esc(work["reason_date"])})</dd>',
             '</dl>',
             '</section>',
-        ]
-        if meta["aliases"] or meta["title_zh_alias"] or meta["title_en_alias"]:
-            parts.append('<section class="aliases"><h2>Aliases &amp; popular titles</h2><p>' + esc(" · ".join(filter(None, [meta["title_zh_alias"], meta["title_en_alias"]] + meta["aliases"]))) + "</p></section>")
-        parts.append(
-            f'<p class="work-stats">{meta["units"]:,} units · {meta["juans"]} juan/fascicles · {meta["characters"]:,} CJK characters · lb {esc(meta["first_lb"])}–{esc(meta["last_lb"])}</p>'
-        )
-        parts.append('<div class="body-text">')
-        prev_heading = None
-        used_lb_ids: set[str] = set()
-        for unit in work["units"]:
-            u = unit
-            if u["heading"] and u["heading"] != prev_heading:
-                parts.append(f'<h2 class="section-heading">{esc(u["heading"])}</h2>')
-                prev_heading = u["heading"]
-            lb0 = u["lb_start"] or ""
-            lb1 = u["lb_end"] or ""
-            lb_id = ""
-            if lb0 and lb0 not in used_lb_ids:
-                lb_id = f' id="lb-{esc(lb0)}"'
-                used_lb_ids.add(lb0)
-            lb_span = f'<span class="lb"{lb_id} data-lb="{esc(lb0)}–{esc(lb1)}" title="lb {esc(lb0)}–{esc(lb1)}">{esc(lb0)}</span>'
-            cls = "unit verse" if u["type"] == "verse" else "unit"
-            body_html = esc(u["text"])
-            if u["type"] == "verse":
-                body_html = body_html.replace("\n", "<br>\n")
-            parts.append(
-                f'<div class="{cls}" id="{esc(u["id"])}" data-type="{esc(u["type"])}" data-juan="{esc(u["juan"])}" data-lb-start="{esc(lb0)}" data-lb-end="{esc(lb1)}">{lb_span}{body_html}</div>'
-            )
-            # Automatic corpus-derived person index (unverified).
-            for m in PERSON_RE.finditer(u["text"]):
-                name, title = m.group(1), m.group(2)
-                people_counts[name] += 1
-                if name not in people_titles:
-                    people_titles[name] = Counter()
-                    people_works[name] = []
-                people_titles[name][title] += 1
-                if len(people_works[name]) < 8 and wid not in people_works[name]:
-                    people_works[name].append(wid)
-        parts.append("</div></article>")
+            '</article>',
+        ])
         (out / "works" / f"{wid}.html").write_text(
             page(f'{work["title"]} ({work["cbeta_id"]})', "works", "\n".join(parts)),
             encoding="utf-8",
         )
 
         for u in work["units"]:
+            h = u["heading"] or ""
+            j = u["juan"] or ""
+            if h not in heading_ids:
+                heading_ids[h] = len(heading_ids)
+            if j not in juan_ids:
+                juan_ids[j] = len(juan_ids)
             search_units.append(
-                [wid, u["id"], u["juan"], u["heading"], u["lb_start"], u["lb_end"], u["text"]]
+                [work_index[wid], u["id"], juan_ids[j], heading_ids[h], u["lb_start"], u["lb_end"], u["normalized"]]
             )
 
     # Automatic corpus-derived person index (explicitly unverified).
@@ -394,6 +454,13 @@ def main() -> int:
 
     # ---------- Masters & lineage ----------
     master_cards = []
+    master_id_set = {m["id"] for m in masters}
+
+    def master_ref(mid: str) -> str:
+        if mid in master_id_set:
+            return f'<a href="/masters.html#master-{esc(mid)}">{esc(mid)}</a>'
+        return esc(mid)
+
     for m in masters:
         links = []
         if m.get("cbeta_id"):
@@ -404,8 +471,9 @@ def main() -> int:
                 elif token:
                     links.append(esc(token))
         teacher = m.get("teacher")
-        teacher_html = esc(teacher) if teacher else "—"
+        teacher_html = master_ref(teacher) if teacher else "—"
         disciples = m.get("disciples") or []
+        disciples_html = ", ".join(master_ref(d) for d in disciples) if disciples else "—"
         master_cards.append(
             f'<article class="card master-card" id="master-{esc(m["id"])}">'
             f'<h2>{esc(m["name_zh"])} <span class="small">{esc(m.get("name_pinyin", ""))} · {esc(m.get("name_en", ""))}</span></h2>'
@@ -414,10 +482,10 @@ def main() -> int:
             f'<dl class="meta-grid compact">'
             f'<dt>School</dt><dd>{esc(m.get("school", ""))}</dd>'
             f'<dt>Teacher</dt><dd>{teacher_html}</dd>'
-            f'<dt>Disciples</dt><dd>{esc(", ".join(disciples) if disciples else "—")}</dd>'
+            f'<dt>Disciples</dt><dd>{disciples_html}</dd>'
             f'<dt>Texts</dt><dd>{esc("; ".join(m.get("texts") or []) or "—")}</dd>'
             f'<dt>CBETA links</dt><dd>{" ".join(links) if links else "—"}</dd>'
-            + (f'<dt>Key quote</dt><dd class="zh">{esc(m["key_quote_zh"])}</dd>' if m.get("key_quote_zh") else "")
+            + (f'<dt>Key quote</dt><dd class="zh" lang="zh-Hant">{esc(m["key_quote_zh"])}</dd>' if m.get("key_quote_zh") else "")
             + '</dl></article>'
         )
     people_rows = []
@@ -458,6 +526,7 @@ def main() -> int:
             f'<p class="small">{esc(term.get("literal", ""))} · {esc(term.get("category", ""))}' + (f' · {esc(term["sanskrit"])}' if term.get("sanskrit") else "") + '</p>'
             f'<p>{esc(term.get("definition", ""))}</p>'
             + (f'<p class="small">Occurrences / references: {esc("; ".join(occ))}</p>' if occ else "")
+            + f'<p class="small"><a href="/?q={quote(term["term"], safe="")}">Search this term in the corpus</a></p>'
             + '</article>'
         )
     glossary_body = f"""
@@ -475,10 +544,15 @@ def main() -> int:
         cbeta_link = (
             f'<a href="/works/{esc(wid)}.html">{esc(cid)}</a>' if wid else esc(cid)
         )
+        corpus_note = ""
+        if cid:
+            corpus_note = f" · CBETA {cbeta_link}"
+            if wid:
+                corpus_note += f' · <a href="/?work={esc(wid)}">Search this work</a>'
         gongan_cards.append(
             f'<article class="card" id="gongan-{esc(g["id"])}">'
-            f'<h2>{esc(g.get("title_zh", ""))} <span class="small">Case {esc(g.get("case_no", ""))}</span></h2>'
-            f'<p class="small">{esc(g.get("title_en", ""))} · {esc(g.get("collection", ""))} · {esc(g.get("theme", ""))}' + (f' · CBETA {cbeta_link}' if cid else "") + '</p>'
+            f'<h2 lang="zh-Hant">{esc(g.get("title_zh", ""))} <span class="small">Case {esc(g.get("case_no", ""))}</span></h2>'
+            f'<p class="small">{esc(g.get("title_en", ""))} · {esc(g.get("collection", ""))} · {esc(g.get("theme", ""))}' + corpus_note + '</p>'
             f'<p>{esc(g.get("summary", ""))}</p>'
             + (f'<p class="small">Cross-refs: {esc("; ".join(g.get("cross_refs") or []))}</p>' if g.get("cross_refs") else "")
             + '</article>'
@@ -537,12 +611,91 @@ def main() -> int:
     (out / "about.html").write_text(page("About & Provenance", "about", about_body), encoding="utf-8")
 
     # ---------- Search index and static assets ----------
+    curated_search = []
+    for m in masters:
+        hay = " ".join(
+            filter(
+                None,
+                [
+                    m.get("name_zh"),
+                    m.get("name_pinyin"),
+                    m.get("name_romaji"),
+                    m.get("name_en"),
+                    m.get("title"),
+                    m.get("school"),
+                    m.get("summary"),
+                    " ".join(m.get("alternative_names") or []),
+                ],
+            )
+        )
+        curated_search.append(
+            {
+                "k": "Master",
+                "t": m.get("name_zh", ""),
+                "s": " · ".join(filter(None, [m.get("name_pinyin"), m.get("name_en")])),
+                "u": f'/masters.html#master-{m["id"]}',
+                "h": hay,
+            }
+        )
+    for term in glossary:
+        hay = " ".join(
+            filter(
+                None,
+                [
+                    term.get("term"),
+                    term.get("pinyin"),
+                    term.get("literal"),
+                    term.get("sanskrit"),
+                    term.get("category"),
+                    term.get("definition"),
+                    " ".join(term.get("occurrences") or []),
+                ],
+            )
+        )
+        curated_search.append(
+            {
+                "k": "Glossary",
+                "t": term.get("term", ""),
+                "s": " · ".join(filter(None, [term.get("pinyin"), term.get("literal")])),
+                "u": f'/glossary.html#term-{term["id"]}',
+                "h": hay,
+            }
+        )
+    for g in gongan:
+        hay = " ".join(
+            filter(
+                None,
+                [
+                    g.get("title_zh"),
+                    g.get("title_en"),
+                    g.get("collection"),
+                    g.get("theme"),
+                    g.get("summary"),
+                    g.get("protagonist"),
+                    " ".join(g.get("cross_refs") or []),
+                ],
+            )
+        )
+        case_label = f'Case {g.get("case_no")}' if g.get("case_no") not in (None, "") else ""
+        curated_search.append(
+            {
+                "k": "Gong'an",
+                "t": g.get("title_zh", ""),
+                "s": " · ".join(filter(None, [case_label, g.get("title_en")])),
+                "u": f'/gongan.html#gongan-{g["id"]}',
+                "h": hay,
+            }
+        )
     search_index = {
-        "schema": "chanwiki.search.v1",
+        "schema": "chanwiki.search.v2",
         "release_date": release_date,
         "source_revision": revision,
+        "work_ids": ordered_ids,
         "works": search_works,
+        "headings": list(heading_ids),
+        "juans": list(juan_ids),
         "units": search_units,
+        "curated": curated_search,
     }
     (out / "assets" / "search-index.json").write_text(
         compact_json(search_index) + "\n", encoding="utf-8"
@@ -571,8 +724,7 @@ def main() -> int:
     return 0
 
 
-CSS = r"""
-:root { --ink:#1e2328; --muted:#5e6770; --line:#d8dde2; --paper:#fbfaf7; --card:#fff; --accent:#7a3e24; --accent2:#2f5d50; --warn:#8a5a00; }
+CSS = r""":root { --ink:#1e2328; --muted:#5e6770; --line:#d8dde2; --paper:#fbfaf7; --card:#fff; --accent:#7a3e24; --accent2:#2f5d50; --warn:#8a5a00; }
 * { box-sizing: border-box; }
 html { background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif; line-height: 1.62; }
 body { margin: 0; }
@@ -618,12 +770,22 @@ mark { background: #ffe9a8; }
 .meta-grid.compact { grid-template-columns: 100px 1fr; }
 code { background: #f0eee9; padding: 1px 5px; border-radius: 4px; font-size: .86em; overflow-wrap: anywhere; }
 code.hash { font-size: .75rem; }
+.work-actions { font-size: .9rem; margin: 0 0 10px; }
 .work-stats { color: var(--muted); font-size: .86rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px 0; }
+details.toc { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; margin: 12px 0; }
+details.toc summary { cursor: pointer; font-weight: 600; }
+.toc-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: .86rem; color: var(--muted); }
+.toc-jump select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); max-width: 100%; min-width: 240px; }
 .body-text { margin-top: 18px; }
 .section-heading { margin-top: 28px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--accent2); }
+.juan-heading { margin-top: 32px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--accent2); }
+.section-heading, .juan-heading, .unit { scroll-margin-top: 84px; }
 .unit { margin: 0 0 10px; position: relative; padding-left: 0; }
 .unit.verse { white-space: normal; font-family: inherit; }
 .unit .lb { display: inline-block; font-size: .68rem; color: #8a8f94; margin-right: 6px; vertical-align: baseline; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.unit:target, .section-heading:target, .juan-heading:target { background: #fff3c4; box-shadow: 0 0 0 1px #e5c56a; border-radius: 4px; }
+.work-pager { display: flex; justify-content: space-between; gap: 16px; margin: 28px 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: .9rem; }
+.work-pager .pager-next { margin-left: auto; text-align: right; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
 .cards { display: grid; gap: 12px; }
 .master-card h2, .card h2 { margin-top: 0; }
@@ -637,17 +799,37 @@ th { font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color:
 td.num, th.num { text-align: right; white-space: nowrap; }
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; padding: 16px 0 24px; }
 .crumbs { font-size: .85rem; color: var(--muted); }
+.passage-group { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+.passage-group .group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.group-title { font-weight: 700; }
+.passage-group .result { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0; background: transparent; }
+.passage-group .result:first-of-type { border-top: 0; }
+.more-btn { background: #fff; color: var(--accent); border: 1px solid var(--accent); padding: 6px 10px; font-size: .85rem; margin-top: 6px; }
+.more-btn:hover { background: var(--accent); color: #fff; }
+.results .result-section + .result-section { margin-top: 8px; }
 @media (max-width: 640px) { .meta-grid { grid-template-columns: 1fr; } .search-row { flex-direction: column; } main { padding-top: 18px; } }
 """
 
-JS = r"""
-(function () {
+
+JS = r"""(function () {
   "use strict";
   var CJK_RE = /[^\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u3007\u{20000}-\u{2FA1F}]/gu;
   function normCJK(s) { return (s || "").replace(CJK_RE, ""); }
   function escHtml(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function fmt(n) { return Number(n).toLocaleString(); }
+
+  // Work page section jump menu.
+  var workJump = document.getElementById("work-jump");
+  if (workJump) {
+    workJump.addEventListener("change", function () {
+      if (workJump.value) {
+        window.location.hash = workJump.value;
+        workJump.selectedIndex = 0;
+      }
     });
   }
 
@@ -659,7 +841,7 @@ JS = r"""
     var canonEl = document.getElementById("works-canon");
     var dynEl = document.getElementById("works-dynasty");
     var catEl = document.getElementById("works-category");
-    var status = document.getElementById("works-status");
+    var worksStatus = document.getElementById("works-status");
     function filterWorks() {
       var q = (qEl && qEl.value || "").trim().toLowerCase();
       var canon = canonEl ? canonEl.value : "";
@@ -674,7 +856,7 @@ JS = r"""
         r.style.display = ok ? "" : "none";
         if (ok) shown++;
       });
-      if (status) status.textContent = "Showing " + shown + " of " + rows.length + " works";
+      if (worksStatus) worksStatus.textContent = "Showing " + shown + " of " + rows.length + " works";
     }
     [qEl, canonEl, dynEl, catEl].forEach(function (el) {
       if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "input", filterWorks);
@@ -686,29 +868,72 @@ JS = r"""
   var searchForm = document.getElementById("search-form");
   if (!searchForm) return;
   var qInput = document.getElementById("search-q");
-  var status = document.getElementById("search-status");
-  var results = document.getElementById("search-results");
+  var searchStatus = document.getElementById("search-status");
+  var resultsEl = document.getElementById("search-results");
   var canonSel = document.getElementById("filter-canon");
   var dynSel = document.getElementById("filter-dynasty");
   var catSel = document.getElementById("filter-category");
   var workSel = document.getElementById("filter-work");
   var index = null;
   var loaded = false;
+  var state = null;
+  var WORKS_PAGE = 20;
+  var INITIAL_PER_WORK = 3;
+  var STEP_PER_WORK = 20;
+  var MAX_PER_WORK = 100;
 
-  function setStatus(msg) { if (status) status.textContent = msg; }
-  function workAllowed(wid) {
-    var w = index.works[wid];
+  function setStatus(msg) { if (searchStatus) searchStatus.textContent = msg; }
+
+  function applyLocationState() {
+    var p;
+    try { p = new URLSearchParams(window.location.search); } catch (e) { return; }
+    if (qInput && p.get("q") !== null) qInput.value = p.get("q");
+    if (canonSel && p.get("canon") !== null) canonSel.value = p.get("canon");
+    if (dynSel && p.get("dynasty") !== null) dynSel.value = p.get("dynasty");
+    if (catSel && p.get("category") !== null) catSel.value = p.get("category");
+    if (workSel && p.get("work") !== null) workSel.value = p.get("work");
+  }
+
+  function syncLocation() {
+    if (!window.history || !window.history.replaceState) return;
+    try {
+      var p = new URLSearchParams();
+      if (qInput && qInput.value.trim()) p.set("q", qInput.value.trim());
+      if (canonSel && canonSel.value) p.set("canon", canonSel.value);
+      if (dynSel && dynSel.value) p.set("dynasty", dynSel.value);
+      if (catSel && catSel.value) p.set("category", catSel.value);
+      if (workSel && workSel.value) p.set("work", workSel.value);
+      var qs = p.toString();
+      window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash);
+    } catch (e) {}
+  }
+
+  function workAllowed(wi) {
+    var w = index.works[wi];
     if (!w) return false;
     if (canonSel && canonSel.value && w.c !== canonSel.value) return false;
     if (dynSel && dynSel.value && w.d !== dynSel.value) return false;
     if (catSel && catSel.value && w.cat !== catSel.value) return false;
-    if (workSel && workSel.value && wid !== workSel.value) return false;
+    if (workSel && workSel.value && index.work_ids[wi] !== workSel.value) return false;
     return true;
   }
+
   function hasUnitFilters() {
     return (canonSel && canonSel.value) || (dynSel && dynSel.value) ||
            (catSel && catSel.value) || (workSel && workSel.value);
   }
+
+  function workHay(wi) {
+    var w = index.works[wi];
+    if (w._h === undefined) {
+      w._h = [
+        index.work_ids[wi], w.t || "", w.a || "", w.b || "", w.m || "",
+        w.tz || "", w.te || "", (w.al || []).join(" "), w.cat || "", w.c || "", w.d || ""
+      ].join(" ").toLowerCase();
+    }
+    return w._h;
+  }
+
   function withMark(text, q, maxLen) {
     var source = q ? text : text;
     var pos = q ? source.indexOf(q) : -1;
@@ -718,76 +943,202 @@ JS = r"""
     var local = pos - start;
     return escHtml(snippet.slice(0, local)) + "<mark>" + escHtml(snippet.slice(local, local + q.length)) + "</mark>" + escHtml(snippet.slice(local + q.length));
   }
-  function renderWorkList(filter, q) {
-    var out = [];
-    Object.keys(index.works).forEach(function (wid) {
-      if (!workAllowed(wid)) return;
-      var w = index.works[wid];
-      var hay = [wid, w.t, w.a, w.al.join(" ")].join(" ").toLowerCase();
-      if (filter && hay.indexOf(filter) === -1) return;
-      out.push({wid: wid, w: w});
-    });
-    out.sort(function (a, b) { return a.w.t.localeCompare(b.w.t, "zh-Hans-CN"); });
-    var shown = out.slice(0, 200);
-    results.innerHTML = shown.map(function (x) {
-      return '<div class="result"><div class="result-title"><a href="' + escHtml(x.w.u) + '">' +
-        escHtml(x.w.t) + '</a></div><div class="result-meta">' + escHtml(x.w.a || "—") +
-        ' · ' + escHtml(x.w.c) + ' · ' + escHtml(x.w.d || "—") + ' · ' + escHtml(x.w.cat) + '</div></div>';
-    }).join("") || '<p class="small">No matching works.</p>';
-    setStatus("Showing " + shown.length + " of " + out.length + " matching work(s)" + (q ? " for “" + q + "”" : ""));
+
+  function workCard(wi) {
+    var w = index.works[wi];
+    var wid = index.work_ids[wi];
+    var meta = [w.a || "—", w.b || wid, w.c || "", w.d || "—", w.cat || ""].filter(Boolean).join(" · ");
+    return '<div class="result"><div class="result-title"><a href="' + escHtml(w.u) + '">' +
+      escHtml(w.t) + '</a></div><div class="result-meta">' + escHtml(meta) + '</div></div>';
   }
+
+  function curatedCard(c) {
+    return '<div class="result"><div class="result-title"><a href="' + escHtml(c.u) + '">' +
+      escHtml(c.t) + '</a> <span class="badge">' + escHtml(c.k) + '</span></div>' +
+      (c.s ? '<div class="result-meta">' + escHtml(c.s) + '</div>' : '') + '</div>';
+  }
+
+  function unitCard(u, qNorm) {
+    var wi = u[0];
+    var w = index.works[wi];
+    var heading = index.headings[u[3]] || "";
+    var juan = index.juans[u[2]] || "";
+    var href = w.u + "#" + u[1];
+    var title = w.t + (heading ? " · " + heading : "") + " · juan " + juan;
+    return '<div class="result"><div class="result-title"><a href="' + escHtml(href) + '">' +
+      escHtml(title) + '</a></div><div class="result-meta">' + escHtml(w.a || "—") +
+      ' · lb ' + escHtml((u[4] || "") + "–" + (u[5] || "")) + '</div><div class="snippet">' +
+      withMark(u[6], qNorm, 190) + '</div></div>';
+  }
+
+  function renderResults() {
+    if (!state) return;
+    var st = state;
+    var html = [];
+    if (st.workMatches.length) {
+      html.push('<section class="result-section"><h2>Works <span class="small">' +
+        fmt(st.workMatches.length) + '</span></h2>' +
+        st.workMatches.map(workCard).join("") + '</section>');
+    }
+    if (st.curatedMatches.length) {
+      html.push('<section class="result-section"><h2>Curated matches <span class="small">' +
+        fmt(st.curatedMatches.length) + '</span></h2>' +
+        st.curatedMatches.map(curatedCard).join("") + '</section>');
+    }
+    if (st.qNorm) {
+      if (st.groups.length) {
+        html.push('<section class="result-section"><h2>Passages by work <span class="small">' +
+          fmt(st.totalPassages) + ' across ' + fmt(st.groups.length) + ' work(s)</span></h2>');
+        var groups = st.groups.slice(0, st.worksShown);
+        groups.forEach(function (g, gi) {
+          var w = index.works[g.wi];
+          var headMeta = [w.a || "—", w.c || "", w.d || "—"].filter(Boolean).join(" · ");
+          html.push('<div class="passage-group"><div class="group-head"><a class="group-title" href="' +
+            escHtml(w.u) + '">' + escHtml(w.t) + '</a><span class="result-meta">' +
+            escHtml(headMeta) + '</span><span class="badge">' + fmt(g.hits.length) +
+            ' passage(s)</span></div>');
+          for (var i = 0; i < g.shown; i++) html.push(unitCard(g.hits[i], st.qNorm));
+          if (g.hits.length > g.shown) {
+            if (g.shown < Math.min(g.hits.length, MAX_PER_WORK)) {
+              html.push('<button type="button" class="more-btn" data-more-group="' + gi +
+                '">Show more in this work (' +
+                fmt(Math.min(STEP_PER_WORK, Math.min(g.hits.length, MAX_PER_WORK) - g.shown)) +
+                ' more)</button>');
+            } else {
+              html.push('<p class="small">Showing ' + fmt(g.shown) + ' of ' + fmt(g.hits.length) +
+                ' passages in this work; refine the query or open the work page.</p>');
+            }
+          }
+          html.push('</div>');
+        });
+        if (st.groups.length > st.worksShown) {
+          html.push('<button type="button" class="more-btn" data-more-works="1">Show next ' +
+            Math.min(WORKS_PAGE, st.groups.length - st.worksShown) + ' work(s)</button>');
+        }
+        html.push('</section>');
+      } else {
+        html.push('<p class="small">No passages matched this query and filter set.</p>');
+      }
+    } else if (!st.workMatches.length && !st.curatedMatches.length) {
+      html.push('<p class="small">No matching works or curated entries.</p>');
+    }
+    resultsEl.innerHTML = html.join("");
+  }
+
   function runSearch() {
     if (!loaded) return;
     var raw = (qInput && qInput.value || "").trim();
-    var q = normCJK(raw);
+    var rawL = raw.toLowerCase();
+    var qNorm = normCJK(raw);
     if (!raw && !hasUnitFilters()) {
-      results.innerHTML = "";
+      state = null;
+      resultsEl.innerHTML = "";
+      syncLocation();
       setStatus("Enter a query or choose a filter. Full text is searched in the normalized CJK form; punctuation/spacing are ignored.");
       return;
     }
-    if (q) {
-      var hits = [];
-      var total = 0;
+    syncLocation();
+    var workMatches = [];
+    for (var wi = 0; wi < index.works.length; wi++) {
+      if (!workAllowed(wi)) continue;
+      if (!rawL || workHay(wi).indexOf(rawL) !== -1) workMatches.push(wi);
+    }
+    workMatches.sort(function (a, b) {
+      return index.works[a].t.localeCompare(index.works[b].t, "zh-Hans-CN");
+    });
+    if (workMatches.length > 200) workMatches = workMatches.slice(0, 200);
+    var curatedMatches = [];
+    if (!hasUnitFilters() && raw) {
+      var cs = index.curated || [];
+      var qNormLower = qNorm.toLowerCase();
+      for (var ci = 0; ci < cs.length; ci++) {
+        var c = cs[ci];
+        if (c._h.indexOf(rawL) !== -1 || (qNorm && c._n.indexOf(qNormLower) !== -1)) {
+          curatedMatches.push(c);
+        }
+      }
+      curatedMatches.sort(function (a, b) {
+        var am = (a._t.indexOf(rawL) !== -1 || (qNorm && a._tn.indexOf(qNormLower) !== -1)) ? 0 : 1;
+        var bm = (b._t.indexOf(rawL) !== -1 || (qNorm && b._tn.indexOf(qNormLower) !== -1)) ? 0 : 1;
+        return am - bm || a.t.localeCompare(b.t, "zh-Hans-CN");
+      });
+    }
+    var groups = [];
+    var totalPassages = 0;
+    if (qNorm) {
       var units = index.units;
+      var byWork = Object.create(null);
       for (var i = 0; i < units.length; i++) {
         var u = units[i];
         if (!workAllowed(u[0])) continue;
-        if (u._n === undefined) u._n = normCJK(u[6]);
-        if (u._n.indexOf(q) !== -1) {
-          total++;
-          if (hits.length < 200) hits.push(u);
+        if (u[6].indexOf(qNorm) !== -1) {
+          totalPassages++;
+          var arr = byWork[u[0]];
+          if (!arr) {
+            arr = [];
+            byWork[u[0]] = arr;
+            groups.push({wi: u[0], hits: arr, shown: INITIAL_PER_WORK});
+          }
+          arr.push(u);
         }
       }
-      var html = hits.map(function (u) {
-        var w = index.works[u[0]];
-        var href = w.u + "#" + u[1];
-        var title = w.t + " · " + (u[3] || "—") + " · juan " + u[2];
-        return '<div class="result"><div class="result-title"><a href="' + escHtml(href) + '">' +
-          escHtml(title) + '</a></div><div class="result-meta">' + escHtml(w.a || "—") +
-          ' · lb ' + escHtml((u[4] || "") + "–" + (u[5] || "")) + '</div><div class="snippet">' +
-          withMark(u._n, q, 190) + '</div></div>';
-      }).join("");
-      results.innerHTML = html || '<p class="small">No passages matched this query and filter set.</p>';
-      setStatus("Showing " + hits.length + " of " + total + " matching unit(s) for “" + raw + "”" +
-        (total > hits.length ? " (refine the query or filters to narrow results)" : ""));
-    } else {
-      renderWorkList(raw.toLowerCase(), raw);
+      groups.sort(function (a, b) {
+        return b.hits.length - a.hits.length ||
+          index.works[a.wi].t.localeCompare(index.works[b.wi].t, "zh-Hans-CN");
+      });
+      groups.forEach(function (g) { g.shown = Math.min(INITIAL_PER_WORK, g.hits.length); });
     }
+    state = {
+      raw: raw, rawL: rawL, qNorm: qNorm,
+      workMatches: workMatches, curatedMatches: curatedMatches,
+      groups: groups, totalPassages: totalPassages, worksShown: WORKS_PAGE
+    };
+    renderResults();
+    var bits = [];
+    if (workMatches.length) bits.push(fmt(workMatches.length) + " matching work(s)");
+    if (curatedMatches.length) bits.push(fmt(curatedMatches.length) + " curated match(es)");
+    if (qNorm) bits.push(fmt(totalPassages) + " passage(s) across " + fmt(groups.length) + " work(s)");
+    setStatus((bits.length ? bits.join(" · ") : "No matches") +
+      (raw ? " for “" + raw + "”" : "") + (hasUnitFilters() ? " (filters applied)" : ""));
   }
+
+  resultsEl.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.getAttribute || !state) return;
+    var mg = t.getAttribute("data-more-group");
+    if (mg !== null) {
+      var g = state.groups[parseInt(mg, 10)];
+      if (g) {
+        g.shown = Math.min(Math.min(g.hits.length, MAX_PER_WORK), g.shown + STEP_PER_WORK);
+        renderResults();
+      }
+      return;
+    }
+    if (t.getAttribute("data-more-works") !== null) {
+      state.worksShown += WORKS_PAGE;
+      renderResults();
+    }
+  });
+
   var timer = null;
   function schedule() { if (timer) clearTimeout(timer); timer = setTimeout(runSearch, 140); }
+  applyLocationState();
   fetch("/assets/search-index.json").then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }).then(function (data) {
     index = data;
     loaded = true;
-    setStatus(index.units.length.toLocaleString() + " units loaded across " + Object.keys(index.works).length + " works. Search is done locally in your browser.");
-    if (!qInput || !qInput.value) {
-      runSearch();
-    } else {
-      runSearch();
-    }
+    (index.curated || []).forEach(function (c) {
+      c._h = (c.h || "").toLowerCase();
+      c._n = normCJK(c.h || "").toLowerCase();
+      var title = (c.t || "") + " " + (c.s || "");
+      c._t = title.toLowerCase();
+      c._tn = normCJK(title).toLowerCase();
+    });
+    setStatus(fmt(index.units.length) + " units loaded across " + fmt(index.works.length) +
+      " works. Search is done locally in your browser.");
+    runSearch();
   }).catch(function (err) {
     setStatus("Could not load search index: " + err.message);
   });

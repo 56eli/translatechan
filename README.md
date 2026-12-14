@@ -8,7 +8,7 @@ A minimal, provenance-first Classical Chinese Chan corpus (600–1400 CE) built 
 - `data/corpus/<work_id>.json` — committed extracted corpus for every included work, keyed by lowercase CBETA id (e.g. `t48n2005`). Each work records clean display text, normalized CJK, `lb` locator range per unit, structural headings, witness/revision/rule/source-hash/work-digest provenance, and per-unit digests.
 - `data/curated/` — curated metadata carried over from the earlier project: 60 master/lineage profiles, 31 glossary terms, 24 gong'an entries, and aliases.
 - `scripts/extract_corpus.py` — mechanical extraction rule `chanwiki.extract.v1` (Python stdlib).
-- `scripts/build_site.py` — deterministic static-site generator (Python stdlib) producing six surfaces: Search, Works, Masters & Lineage, Glossary, Gong'an, About & Provenance. Client-side search is vanilla JS; no Node/npm, no framework, no external CDN.
+- `scripts/build_site.py` — deterministic static-site generator (Python stdlib) producing six surfaces: Search, Works, Masters & Lineage, Glossary, Gong'an, About & Provenance. Client-side search is vanilla JS over a compact pre-normalized index (title/alias/curated matches, passage hits grouped by work, shareable URL query state); no Node/npm, no framework, no external CDN. Work pages carry a contents jump menu, provenance after the text, and target highlights.
 - `scripts/validate_manifest.py`, `scripts/validate_corpus.py`, `scripts/test_extraction.py`, `scripts/test_site.py`, `bin/gate` — offline deterministic gates.
 - `bin/deploy-chanwiki` — explicit deploy command (builds, gates, then syncs `dist/` to `/srv/chanwiki`).
 
