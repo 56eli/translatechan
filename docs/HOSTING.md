@@ -16,7 +16,7 @@ Status: **live** at `https://chanwiki.duckdns.org` (verified 2026-12-14). The br
 ## Disk measurements (2026-12-14 UTC)
 
 - `/` is a 45 GB filesystem with ~1.7 GB free before deployment (97% used).
-- Extracted corpus tree: ~155 MB committed JSON; generated `dist/` ~176 MB (61.3 MB compact search index + 113.5 MB work pages). A repo clone + deployed output plus build scratch is roughly 0.5 GB; check free space again before applying the work order.
+- Extracted corpus tree: ~155 MB committed JSON; generated `dist/` is ~408 MB (61.3 MB compact search index, ~124 MB work pages, ~237 MB per-work citation/JSON exports under `/export/works/`). A repo clone + deployed output plus build scratch is roughly 0.8 GB; check free space before redeploying.
 
 ## Applied host state (2026-12-14)
 
@@ -25,7 +25,7 @@ Status: **live** at `https://chanwiki.duckdns.org` (verified 2026-12-14). The br
 3. The live botrunner checkout was fast-forwarded to `1453fcd8` (PR #1008); `caddy` and `duckdns` were recreated; `bin/post-pull-check` confirmed Caddy config parity and running declarations (the only live-inventory FAILs were pre-existing unrelated drift rows in `/etc/cron.d/botrunner-heartbeat` and `/home/oc1/bin/br1-clean`).
 4. `curl -sSI https://chanwiki.duckdns.org/` returns HTTP 200 with the four security headers; `/works/t48n2005.html`, all six surfaces, `/assets/search-index.json` (gzip), `/index/people.json` and `/data/manifest.json` return 200.
 
-Maintenance: update the canonical clone, run `./bin/gate`, then `./bin/deploy-chanwiki /srv/chanwiki`; no Caddy restart is needed for static file updates (the container mount is read-only and the site files are replaced in place).
+Maintenance: update the canonical clone, run `./bin/gate`, then `./bin/deploy-chanwiki /srv/chanwiki`; no Caddy restart is needed for static file updates (the container mount is read-only and the site files are replaced in place). The deploy publishes seven HTML surfaces, 266 work pages, per-work `.txt`/`.json` exports, and the client-side search index.
 
 ## Rollback
 

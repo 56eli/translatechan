@@ -15,8 +15,8 @@ CORPUS = ROOT / "data" / "corpus"
 LB_RE = re.compile(r"^\d{4}[a-z]\d{2}$")
 CJK_ONLY_RE = re.compile(r"[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]")
 UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
-SURFACES = ["index.html", "works.html", "masters.html", "glossary.html", "gongan.html", "about.html"]
-NAV_LABELS = ["Search", "Works", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "About &amp; Provenance"]
+SURFACES = ["index.html", "works.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "about.html"]
+NAV_LABELS = ["Search", "Works", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "About &amp; Provenance"]
 
 
 def main() -> int:
@@ -37,9 +37,12 @@ def main() -> int:
         if not p.exists():
             continue
         s = p.read_text(encoding="utf-8")
-        for label in ["Search", "Works", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "About &amp; Provenance"]:
+        for label in NAV_LABELS:
             if label not in s:
                 errors.append(f"{f}: missing nav label {label}")
+        for needle in ['rel="canonical"', 'property="og:title"', 'property="og:url"', 'id="theme-toggle"', 'id="copy-toast"']:
+            if needle not in s:
+                errors.append(f"{f}: missing shared metadata/control {needle}")
         for banned in ["Gallery", "Account", "Fake Chan Factory", "translation matrix", "BookStack"]:
             if banned.lower() in s.lower():
                 errors.append(f"{f}: banned retired surface/text {banned!r}")
@@ -71,6 +74,18 @@ def main() -> int:
             'id="sec-1"',
             'class="work-pager"',
             'id="provenance"',
+            'class="reading-tools"',
+            'id="font-smaller"',
+            'id="font-larger"',
+            'id="vertical-toggle"',
+            'id="cite"',
+            'id="work-citation"',
+            '/export/works/t48n2005.txt',
+            '/export/works/t48n2005.json',
+            'data-canonical="https://chanwiki.duckdns.org/works/t48n2005.html"',
+            'rel="canonical" href="https://chanwiki.duckdns.org/works/t48n2005.html"',
+            'property="og:type" content="article"',
+            'type="application/ld+json"',
         ]:
             if needle not in s:
                 errors.append(f"sample work page missing {needle!r}")
@@ -130,6 +145,30 @@ def main() -> int:
     for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v1"]:
         if needle not in ah:
             errors.append(f"about page missing {needle!r}")
+    # Per-work exports.
+    for ext in ("txt", "json"):
+        if not (dist / "export" / "works" / f"{sample}.{ext}").exists():
+            errors.append(f"missing work export {sample}.{ext}")
+    if (dist / "export" / "works" / f"{sample}.txt").exists():
+        txt = (dist / "export" / "works" / f"{sample}.txt").read_text(encoding="utf-8")
+        for needle in ["無門關", "CBETA T48n2005", "u000001", "lb 0292a27", "https://chanwiki.duckdns.org/works/t48n2005.html"]:
+            if needle not in txt:
+                errors.append(f"work text export missing {needle!r}")
+    if (dist / "export" / "works" / f"{sample}.json").exists():
+        exported = json.loads((dist / "export" / "works" / f"{sample}.json").read_text(encoding="utf-8"))
+        corpus_doc = json.loads((CORPUS / f"{sample}.json").read_text(encoding="utf-8"))
+        if exported != corpus_doc:
+            errors.append("work JSON export differs from committed corpus JSON")
+    # Scope / manifest surface.
+    sh = (dist / "scope.html").read_text(encoding="utf-8")
+    for needle in [
+        'id="scope-table"', 'id="scope-q"', 'id="scope-decision"', 'id="scope-canon"', 'id="scope-status"',
+        f'{manifest["counts"]["total"]:,}', f'{manifest["counts"]["included"]:,}', f'{manifest["counts"]["excluded"]:,}',
+        manifest["source"]["owner_directive"], 'href="/data/manifest.json"', 'href="/works/t48n2005.html"',
+        'T47n1957', 'non-Chan work in T47 by CBETA category',
+    ]:
+        if needle not in sh:
+            errors.append(f"scope page missing {needle!r}")
     # Search index and JS contract.
     idx = json.loads((dist / "assets" / "search-index.json").read_text(encoding="utf-8"))
     if idx.get("schema") != "chanwiki.search.v2":
@@ -196,6 +235,9 @@ def main() -> int:
         'resultsEl.addEventListener("click"', 't.getAttribute("data-more-group")',
         't.getAttribute("data-more-works")', "state.groups[parseInt(mg, 10)]",
         "state.worksShown += WORKS_PAGE", "g.shown = Math.min(Math.min(g.hits.length, MAX_PER_WORK)",
+        "scope-table", "scope-status", "filterScope", "copyText", "navigator.clipboard",
+        "data-copy-target", "work-citation", "vertical-toggle", "font-larger",
+        "theme-toggle", "chanwiki.theme", "pager-prev", "keydown", "showToast",
     ]:
         if needle not in js:
             errors.append(f"app.js missing {needle}")
@@ -204,7 +246,7 @@ def main() -> int:
     if "u[6].indexOf(qNorm)" not in js:
         errors.append("app.js does not search pre-normalized unit text")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
-    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc"]:
+    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]']:
         if needle not in css:
             errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")
