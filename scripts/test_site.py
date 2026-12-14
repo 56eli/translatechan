@@ -135,13 +135,16 @@ def main() -> int:
         errors.append("masters page links daoyu although no profile exists")
     # Interactive lineage tree: deterministic nodes/edges, filters, fallback table, keyboard hooks.
     master_by_id = {m["id"]: m for m in masters}
-    expected_edges = set()
-    for m in masters:
-        if m.get("teacher") in master_by_id:
-            expected_edges.add((m["teacher"], m["id"]))
-        for d in m.get("disciples") or []:
-            if d in master_by_id:
-                expected_edges.add((m["id"], d))
+    teacher_edges = {(m["teacher"], m["id"]) for m in masters if m.get("teacher") in master_by_id}
+    disciple_edges = {
+        (m["id"], d)
+        for m in masters
+        for d in (m.get("disciples") or [])
+        if d in master_by_id
+    }
+    if teacher_edges != disciple_edges:
+        errors.append("masters.json teacher/disciples links are asymmetric")
+    expected_edges = teacher_edges | disciple_edges
     parent_of = {b: a for a, b in expected_edges}
     def _depth(mid, stack=()):
         if mid in stack:
@@ -153,8 +156,6 @@ def main() -> int:
     except ValueError as exc:
         errors.append(f"masters.json lineage is not acyclic: {exc}")
         depths = {}
-    if expected_edges != {(m["teacher"], m["id"]) for m in masters if m.get("teacher") in master_by_id}:
-        errors.append("masters.json teacher/disciples links are asymmetric")
     if 'id="lineage-tree"' not in mh:
         errors.append("masters page missing lineage SVG tree")
     node_ids = re.findall(r'class="lineage-node"[^>]*data-id="([^"]+)"', mh)
@@ -188,16 +189,26 @@ def main() -> int:
         if len(row_ids) != len(masters) or set(row_ids) != set(master_by_id):
             errors.append("lineage fallback table rows differ from curated masters")
         for mid in master_by_id:
-            if f'href="/masters.html#master-{mid}"' not in table_html:
-                errors.append(f"lineage fallback table missing profile link for {mid}")
+            row_match = re.search(
+                rf'<tr data-id="{re.escape(mid)}"[^>]*>(.*?)</tr>', table_html, re.S
+            )
+            if not row_match or f'href="/masters.html#master-{mid}"' not in row_match.group(1):
+                errors.append(f"lineage fallback table row missing own profile link for {mid}")
                 break
+    js_start = js_text.find("// Masters page interactive lineage tree.")
+    js_end = js_text.find("// Search page.", js_start)
+    lineage_js = js_text[js_start:js_end] if js_start != -1 and js_end != -1 else ""
+    if not lineage_js:
+        errors.append("app.js missing lineage interaction block")
     for needle in [
-        "lineage-tree", "lineage-school", "lineage-era", "lineage-detail", "lineage-data",
-        "lineage-edge-active", "lineage-edge", "lineage-hidden", "aria-pressed", "keydown",
-        "Enter", "Escape", "mouseenter", "focus", "#master-",
+        'document.getElementById("lineage-tree")', "lineage-school", "lineage-era",
+        "lineage-detail", "lineage-data", 'classList.add("lineage-edge-active")',
+        'classList.toggle("lineage-hidden"', 'setAttribute("aria-pressed", "true")',
+        'n.addEventListener("focus"', 'n.addEventListener("keydown"', "mouseenter",
+        'ev.key === "Escape"', "#master-", "lineage-selected",
     ]:
-        if needle not in js_text:
-            errors.append(f"app.js missing lineage interaction {needle!r}")
+        if needle not in lineage_js:
+            errors.append(f"app.js lineage block missing interaction {needle!r}")
     gh = (dist / "glossary.html").read_text(encoding="utf-8")
     if f"{len(glossary)} curated" not in gh or glossary[0]["term"] not in gh:
         errors.append("glossary page missing curated content/count")

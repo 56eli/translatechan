@@ -732,7 +732,10 @@ def main() -> int:
                 "summary": m.get("summary", ""),
                 "teacher": parent_of.get(m["id"]),
                 "teacher_raw": m.get("teacher") or "",
-                "disciples": sorted(b for a, b in lineage_edges if a == m["id"]),
+                "disciples": [
+                    {"id": d if d in master_by_id else None, "name": d}
+                    for d in (m.get("disciples") or [])
+                ],
             }
             for m in masters
         },
@@ -1603,7 +1606,7 @@ JS = r"""(function () {
       }
       var teacherNodes = m.teacher ? [refNode(m.teacher, m.teacher_raw)] : (m.teacher_raw ? [document.createTextNode(m.teacher_raw)] : []);
       addRow("Teacher", teacherNodes);
-      addRow("Disciples", (m.disciples || []).map(function (cid) { return refNode(cid, cid); }));
+      addRow("Disciples", (m.disciples || []).map(function (d) { return refNode(d.id, d.name); }));
       detailEl.appendChild(dl);
       var prof = document.createElement("p");
       var pa = document.createElement("a");
