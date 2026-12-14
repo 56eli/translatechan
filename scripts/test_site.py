@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
+import io
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_site as bs  # noqa: E402
+import validate_corpus as vc  # noqa: E402
+
 MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
 CURATED = ROOT / "data" / "curated"
 CORPUS = ROOT / "data" / "corpus"
@@ -18,6 +25,137 @@ CJK_ONLY_RE = re.compile(r"[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U0002
 UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
 SURFACES = ["index.html", "works.html", "parallels.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "about.html"]
 NAV_LABELS = ["Search", "Works", "Parallels", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "About &amp; Provenance"]
+
+
+def check_v2_site_integration(errors: list[str]) -> None:
+    """Build a one-work synthetic v2 site and check apparatus placement/rendering."""
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    entry = next(e for e in manifest["entries"] if e.get("included") and e["work_id"] == "t48n2005")
+    with tempfile.TemporaryDirectory() as td_s:
+        td = Path(td_s)
+        corpus_dir = td / "corpus"
+        curated_dir = td / "curated"
+        corpus_dir.mkdir()
+        curated_dir.mkdir()
+        work = json.loads((CORPUS / "t48n2005.json").read_text(encoding="utf-8"))
+        work["schema"] = "chanwiki.work.v2"
+        work["provenance"]["extraction_rule"] = "chanwiki.extract.v2"
+        lb = work["units"][0]["lb_start"]
+        work["notes"] = [
+            {
+                "unit_id": "u000001",
+                "text": "合成注釋",
+                "place": "inline",
+                "n": "1",
+                "lb_start": lb,
+                "lb_end": lb,
+            },
+            {
+                "unit_id": None,
+                "text": "合成孤注",
+                "place": "margin",
+                "n": "2",
+                "lb_start": lb,
+                "lb_end": lb,
+            },
+        ]
+        work["variants"] = [
+            {
+                "unit_id": "u000001",
+                "lemma": "州",
+                "reading": "合成異文",
+                "witness": "R142",
+                "lb_start": lb,
+                "lb_end": lb,
+            }
+        ]
+        work["stats"]["notes"] = len(work["notes"])
+        work["stats"]["variants"] = len(work["variants"])
+        work.pop("digest", None)
+        work["digest"] = vc.work_digest(work)
+        (corpus_dir / "t48n2005.json").write_text(
+            json.dumps(work, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
+        )
+        fixture_manifest = {
+            "schema": manifest["schema"],
+            "release_date": manifest["release_date"],
+            "source": manifest["source"],
+            "counts": {
+                "total": 1,
+                "included": 1,
+                "excluded": 0,
+                "pending_owner_ruling": 0,
+                "included_source_bytes": entry.get("source_size", 0),
+            },
+            "entries": [entry],
+        }
+        manifest_path = td / "manifest.json"
+        manifest_path.write_text(json.dumps(fixture_manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+        for name in ("masters.json", "glossary.json", "gongan.json", "aliases.json"):
+            (curated_dir / name).write_text((CURATED / name).read_text(encoding="utf-8"), encoding="utf-8")
+        curated_links = []
+        for kind, name, field in (
+            ("master", "masters.json", "id"),
+            ("glossary", "glossary.json", "id"),
+            ("gongan", "gongan.json", "id"),
+        ):
+            for item in json.loads((curated_dir / name).read_text(encoding="utf-8")):
+                curated_links.append({
+                    "target": f"{kind}:{item[field]}",
+                    "work_id": "t48n2005",
+                    "unit_id": "u000001",
+                    "lb_start": lb,
+                    "lb_end": lb,
+                    "quote": "合成引文",
+                })
+        (curated_dir / "corpus_links.json").write_text(
+            json.dumps({
+                "schema": "chanwiki.curated_corpus_links.v1",
+                "verified_date": manifest["release_date"],
+                "links": curated_links,
+            }),
+            encoding="utf-8",
+        )
+        out = td / "dist"
+        old = (bs.MANIFEST, bs.CORPUS, bs.CURATED, sys.argv)
+        try:
+            bs.MANIFEST = manifest_path
+            bs.CORPUS = corpus_dir
+            bs.CURATED = curated_dir
+            sys.argv = ["build_site.py", "--clean", "--out", str(out)]
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = bs.main()
+        finally:
+            bs.MANIFEST, bs.CORPUS, bs.CURATED, sys.argv = old
+        if rc != 0:
+            errors.append(f"synthetic v2 build returned {rc}")
+            return
+        page = (out / "works" / "t48n2005.html").read_text(encoding="utf-8")
+        for needle in [
+            '<details class="apparatus">',
+            "<summary>Apparatus (2)</summary>",
+            "合成注釋",
+            "合成異文",
+            "R142",
+            f"lb {lb}",
+            '<section class="work-apparatus">',
+            "<summary>Apparatus (1)</summary>",
+            "合成孤注",
+        ]:
+            if needle not in page:
+                errors.append(f"synthetic v2 work page missing {needle!r}")
+        unit_pos = page.find('id="u000001"')
+        unit_app_pos = page.find('<details class="apparatus">')
+        orphan_pos = page.find('<section class="work-apparatus">')
+        if not (0 <= unit_pos < unit_app_pos < orphan_pos):
+            errors.append("synthetic v2 page does not place per-unit apparatus after its unit and orphan apparatus in its section")
+        search_dump = "\n".join(
+            p.read_text(encoding="utf-8", errors="ignore")
+            for p in (out / "assets").rglob("*.json")
+        )
+        for leaked in ("合成注釋", "合成異文", "合成孤注"):
+            if leaked in search_dump:
+                errors.append(f"apparatus text leaked into search assets: {leaked!r}")
 
 
 def main() -> int:
@@ -213,17 +351,116 @@ def main() -> int:
     gh = (dist / "glossary.html").read_text(encoding="utf-8")
     if f"{len(glossary)} curated" not in gh or glossary[0]["term"] not in gh:
         errors.append("glossary page missing curated content/count")
-    if "Search this term in the corpus" not in gh or 'href="/?q=' not in gh:
-        errors.append("glossary page missing corpus search links")
+    if "Search this term in the corpus" in gh or 'href="/?q=' in gh:
+        errors.append("glossary page still has generic corpus search links")
     gnh = (dist / "gongan.html").read_text(encoding="utf-8")
     if f"{len(gongan)} curated" not in gnh or gongan[0]["title_zh"] not in gnh:
         errors.append("gongan page missing curated content/count")
-    if "Search this work" not in gnh or 'href="/?work=' not in gnh:
-        errors.append("gongan page missing search-this-work links")
+    if "Search this work" in gnh or 'href="/?work=' in gnh:
+        errors.append("gongan page still has generic work search links")
+    # Curated-to-corpus deep links: every mapping appears inline on its surface,
+    # points at a real unit anchor in a generated work page, and carries lb/quotes.
+    links_doc = json.loads((CURATED / "corpus_links.json").read_text(encoding="utf-8"))
+    if links_doc.get("schema") != "chanwiki.curated_corpus_links.v1" or not re.match(
+        r"^\d{4}-\d{2}-\d{2}$", links_doc.get("verified_date", "")
+    ):
+        errors.append("curated links map missing schema or verified_date")
+    curated_links = links_doc.get("links") or []
+    surface_html = {"gongan": gnh, "glossary": gh, "master": mh}
+    work_html: dict[str, str | None] = {}
+    expected_link_counts = {"gongan": 0, "glossary": 0, "master": 0}
+    expected_targets: dict[str, set[str]] = {"gongan": set(), "glossary": set(), "master": set()}
+    for link in curated_links:
+        target = link.get("target", "")
+        if ":" not in target:
+            errors.append(f"curated link has malformed target {target!r}")
+            continue
+        kind, tid = target.split(":", 1)
+        if kind not in surface_html:
+            errors.append(f"curated link has unknown target kind {target!r}")
+            continue
+        expected_link_counts[kind] += 1
+        expected_targets[kind].add(tid)
+        page_html = surface_html[kind]
+        wid, uid = link["work_id"], link["unit_id"]
+        href = f'/works/{wid}.html#{uid}'
+        anchor = (
+            f'<a class="corpus-locator" href="{href}" data-work-id="{wid}" '
+            f'data-unit-id="{uid}" data-lb-start="{link["lb_start"]}" '
+            f'data-lb-end="{link["lb_end"]}">'
+        )
+        quote = html.escape(link["quote"], quote=True)
+        block = f'<blockquote class="curated-passage" lang="zh-Hant" cite="{href}">{quote}</blockquote>'
+        # Confirm the target card (not just some card) carries this evidence.
+        card_id = (
+            f"gongan-{tid}" if kind == "gongan" else
+            f"term-{tid}" if kind == "glossary" else
+            f"master-{tid}"
+        )
+        card_match = re.search(
+            rf'<article class="card[^"]*" id="{re.escape(card_id)}">(.*?)</article>',
+            page_html,
+            re.S,
+        )
+        if not card_match:
+            errors.append(f"{kind} page missing card #{card_id}")
+            continue
+        card_html = card_match.group(1)
+        if anchor not in card_html:
+            errors.append(f"{kind} card {card_id} missing locator link for {wid}/{uid}")
+        if block not in card_html:
+            errors.append(f"{kind} card {card_id} missing inline matched passage for {wid}/{uid}")
+        if wid not in work_html:
+            wp = dist / "works" / f"{wid}.html"
+            work_html[wid] = wp.read_text(encoding="utf-8") if wp.exists() else None
+            if work_html[wid] is None:
+                errors.append(f"curated link {target} points to missing work page {wid}.html")
+        if work_html[wid] is not None:
+            unit_re = re.compile(
+                rf'id="{re.escape(uid)}" data-type="[^"]*" data-juan="[^"]*" '
+                rf'data-lb-start="{re.escape(link["lb_start"])}" '
+                rf'data-lb-end="{re.escape(link["lb_end"])}"'
+            )
+            if not unit_re.search(work_html[wid]):
+                errors.append(
+                    f"curated link {target}: unit anchor/lb for {wid}/{uid} missing from work page"
+                )
+    if len(curated_links) != sum(expected_link_counts.values()):
+        errors.append("curated links map contains malformed entries")
+    for kind, n in expected_link_counts.items():
+        if not n:
+            errors.append(f"curated links map has no {kind} links")
+    for page_html, kind in ((gnh, "gongan"), (gh, "glossary"), (mh, "master")):
+        if page_html.count('class="corpus-locator"') != expected_link_counts[kind]:
+            errors.append(f"{kind} page corpus-locator count differs from map")
+        if page_html.count('class="curated-links"') != len(expected_targets[kind]):
+            errors.append(f"{kind} page curated-links count differs from mapped targets")
+        if 'class="badge">curated map</span>' not in page_html:
+            errors.append(f"{kind} page missing curated map label")
     ah = (dist / "about.html").read_text(encoding="utf-8")
-    for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v1"]:
+    for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v2", "Committed corpus rule(s)", "collapsed by default"]:
         if needle not in ah:
             errors.append(f"about page missing {needle!r}")
+    # Apparatus renderer: collapsed by default, escaped, with locators and witness.
+    synth = bs.render_apparatus(
+        [{"unit_id": "u000001", "text": "注<b>", "place": "inline", "n": "1", "lb_start": "0001a02", "lb_end": "0001a02"}],
+        [{"unit_id": "u000001", "lemma": "州", "reading": "洲", "witness": "R142", "lb_start": "0001a03", "lb_end": "0001a03"}],
+    )
+    for needle in [
+        '<details class="apparatus">',
+        "<summary>Apparatus (2)</summary>",
+        "注&lt;b&gt;",
+        "lb 0001a02",
+        "lb 0001a03",
+        "R142",
+    ]:
+        if needle not in synth:
+            errors.append(f"apparatus renderer missing {needle!r}")
+    if " open" in synth or "注<b>" in synth:
+        errors.append("apparatus renderer is open by default or leaves HTML unescaped")
+    if bs.render_apparatus([], []) != "":
+        errors.append("apparatus renderer emits markup for empty apparatus")
+    check_v2_site_integration(errors)
     # Per-work exports.
     for ext in ("txt", "json"):
         if not (dist / "export" / "works" / f"{sample}.{ext}").exists():
@@ -286,11 +523,21 @@ def main() -> int:
         if "derivation" not in pd.get("note", "").lower() or "does not assert" not in pd.get("note", "").lower():
             errors.append("parallels index missing non-derivation framing")
         pm = pd.get("method", {})
+        expected_method = {
+            "rule": "chanwiki.parallels.v1",
+            "shingle_chars": 8,
+            "min_overlap_chars": 30,
+            "anchor_division": 8,
+            "max_works_per_shingle": 12,
+            "max_occurrences_per_shingle": 40,
+            "excerpt_chars": 32,
+        }
+        for key, expected in expected_method.items():
+            if pm.get(key) != expected:
+                errors.append(f"parallels method {key} differs: {pm.get(key)!r} != {expected!r}")
+        if not pm.get("anchor_chars"):
+            errors.append("parallels method missing anchor_chars")
         min_overlap = pm.get("min_overlap_chars")
-        if pm.get("rule") != "chanwiki.parallels.v1" or not isinstance(pm.get("shingle_chars"), int) or pm.get("shingle_chars", 0) < 4:
-            errors.append("parallels index method/rule missing or invalid")
-        if not isinstance(min_overlap, int) or min_overlap < 12:
-            errors.append(f"parallels min_overlap_chars invalid: {min_overlap!r}")
         ordered_expected = [e["work_id"] for e in included]
         if pd.get("work_ids") != ordered_expected:
             errors.append("parallels index work_ids differ from manifest order")
@@ -328,7 +575,7 @@ def main() -> int:
             prev_key = key
             if ordered_expected[w1] == "t48n2007" and uid1 == "u000058" and ordered_expected[w2] == "t48n2008" and uid2 == "u000128":
                 sample_entry_found = True
-                if (lb1a, lb1b, lb2a, lb2b) != ("0343c29", "0344a15", "0360c28", "0361a14") or overlap < 30:
+                if (lb1a, lb1b, lb2a, lb2b) != ("0343c29", "0344a15", "0360c28", "0361a14") or overlap != 48:
                     errors.append(f"known shared passage entry has wrong locator/length: {entry}")
         if not sample_entry_found:
             errors.append("known shared passage 一切無有真... (t48n2007/u000058 vs t48n2008/u000128) missing from parallels index")
@@ -495,7 +742,7 @@ def main() -> int:
     if "index.units" in js:
         errors.append("app.js still expects whole units in the metadata index")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
-    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]', ".lineage-node:focus", ".lineage-edge-active", ".lineage-tree-wrap", ".lineage-hidden"]:
+    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", "details.apparatus {", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", ".curated-links", ".curated-passage", 'html[data-theme="dark"]', 'html[data-font-size="4"]', ".lineage-node:focus", ".lineage-edge-active", ".lineage-tree-wrap", ".lineage-hidden"]:
         if needle not in css:
             errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")

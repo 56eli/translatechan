@@ -5,13 +5,16 @@ The witness XML is not stored in this repository. Fetch it first with
 scripts/fetch_upstream.py (or pass --xml-cache). Extraction is deterministic:
 same witness + pinned revision + extraction rule -> byte-identical JSON.
 
-Unit model (extraction rule chanwiki.extract.v1):
+Unit model (extraction rule chanwiki.extract.v2):
   * CBETA structural headings (head / mulu / cb:jhead) set the current heading;
     they are attached to the next body unit and recorded in the work's headings.
   * Body blocks (p, lg, byline, and leaf list items / dialogue speeches) become
     units in document order. No hand segmentation or speaker invention.
   * Each unit carries clean display text, a normalized CJK-only form, a primary
     witness lb range (start/end), and a sha256 digest.
+  * Apparatus notes (note) and variant readings (app/rdg) are captured separately
+    in work-level notes/variants arrays with unit_id and primary lb locators.
+    They never enter clean display text, normalized search text, or unit digests.
 """
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
-EXTRACTION_RULE = "chanwiki.extract.v1"
+EXTRACTION_RULE = "chanwiki.extract.v2"
 TEI = "http://www.tei-c.org/ns/1.0"
 CB = "http://www.cbeta.org/ns/1.0"
 
@@ -115,6 +118,8 @@ class Extractor:
         self.primary_ed = "T" if entry["canon"] == "T" else "X"
         self.units: list[dict] = []
         self.headings: list[dict] = []
+        self.notes: list[dict] = []
+        self.variants: list[dict] = []
         self.juan = "1"
         self.heading = ""
         self.last_lb: str | None = None
@@ -153,13 +158,13 @@ class Extractor:
             self.seen_primary_lb = True
             self.lb_last = self.last_lb
 
-    def add_unit(self, kind: str, text: str, lb_start: str | None, lb_end: str | None):
+    def add_unit(self, kind: str, text: str, lb_start: str | None, lb_end: str | None) -> str | None:
         text = text.strip()
         if not text:
-            return
+            return None
         norm = normalize_cjk(text)
         if not norm:
-            return
+            return None
         idx = len(self.units) + 1
         unit = {
             "id": f"u{idx:06d}",
@@ -180,6 +185,130 @@ class Extractor:
             )
         )
         self.units.append(unit)
+        return unit["id"]
+
+    def apparatus_text(self, el) -> str:
+        return format_display(extract_text_inner(el, verse=False), verse=False)
+
+    def make_note(self, el, unit_id, lb_start, lb_end) -> dict | None:
+        text = self.apparatus_text(el)
+        if not text:
+            return None
+        place = (el.get("place") or "").strip() or None
+        n = (el.get("n") or "").strip() or None
+        return {
+            "unit_id": unit_id,
+            "text": text,
+            "place": place,
+            "n": n,
+            "lb_start": lb_start,
+            "lb_end": lb_end,
+        }
+
+    def make_variant(self, lemma: str, rdg, unit_id, lb_start, lb_end) -> dict | None:
+        reading = self.apparatus_text(rdg)
+        if not reading:
+            return None
+        witness = (rdg.get("wit") or "").strip() or None
+        return {
+            "unit_id": unit_id,
+            "lemma": lemma,
+            "reading": reading,
+            "witness": witness,
+            "lb_start": lb_start,
+            "lb_end": lb_end,
+        }
+
+    def app_entries(self, el, unit_id, lb_start, lb_end) -> list[dict]:
+        lemma_el = None
+        for sub in el.iter():
+            if sub is not el and local(sub.tag) == "lem":
+                lemma_el = sub
+                break
+        lemma = self.apparatus_text(lemma_el) if lemma_el is not None else ""
+        out = []
+        for child in el:
+            if local(child.tag) != "rdg":
+                continue
+            entry = self.make_variant(lemma, child, unit_id, lb_start, lb_end)
+            if entry:
+                out.append(entry)
+        return out
+
+    def scan_apparatus(self, el, *, track_lb: bool = True) -> list[tuple[str, dict]]:
+        """Scan a block in document order: optionally update lb state and collect apparatus."""
+        found: list[tuple[str, dict]] = []
+
+        def visit(node, in_app: bool, in_note: bool):
+            for child in node:
+                tag = local(child.tag)
+                if tag == "lb":
+                    if track_lb:
+                        self.on_lb(child)
+                elif tag == "note":
+                    if in_note:
+                        visit(child, in_app, True)
+                        continue
+                    start = self.last_lb
+                    visit(child, True, True)
+                    end = self.last_lb
+                    entry = self.make_note(child, None, start, end)
+                    if entry:
+                        found.append(("note", entry))
+                elif tag == "app":
+                    if in_app:
+                        visit(child, True, in_note)
+                        continue
+                    start = self.last_lb
+                    visit(child, True, in_note)
+                    end = self.last_lb
+                    for entry in self.app_entries(child, None, start, end):
+                        found.append(("variant", entry))
+                elif tag == "rdg":
+                    if in_app:
+                        visit(child, True, in_note)
+                        continue
+                    start = self.last_lb
+                    visit(child, True, in_note)
+                    end = self.last_lb
+                    entry = self.make_variant("", child, None, start, end)
+                    if entry:
+                        found.append(("variant", entry))
+                else:
+                    visit(child, in_app, in_note)
+
+        visit(el, False, False)
+        return found
+
+    def attach_apparatus(self, uid: str | None, found: list[tuple[str, dict]],
+                         lb_start: str | None, lb_end: str | None):
+        for kind, entry in found:
+            entry["unit_id"] = uid
+            if entry["lb_start"] is None:
+                entry["lb_start"] = lb_start if lb_start is not None else entry["lb_end"]
+            if entry["lb_end"] is None:
+                entry["lb_end"] = lb_end if lb_end is not None else entry["lb_start"]
+            if kind == "note":
+                self.notes.append(entry)
+            else:
+                self.variants.append(entry)
+
+    def emit_apparatus(self, el) -> list[tuple[str, dict]]:
+        """Capture apparatus that appears outside an emitted body block."""
+        tag = local(el.tag)
+        found: list[tuple[str, dict]] = []
+        if tag == "note":
+            entry = self.make_note(el, None, self.last_lb, self.last_lb)
+            if entry:
+                found.append(("note", entry))
+        elif tag == "rdg":
+            entry = self.make_variant("", el, None, self.last_lb, self.last_lb)
+            if entry:
+                found.append(("variant", entry))
+        elif tag == "app":
+            for entry in self.app_entries(el, None, self.last_lb, self.last_lb):
+                found.append(("variant", entry))
+        self.attach_apparatus(None, found, self.last_lb, self.last_lb)
 
     def has_emit_descendant(self, el) -> bool:
         for sub in el.iter():
@@ -191,6 +320,18 @@ class Extractor:
 
     def walk(self, el):
         tag = local(el.tag)
+        if tag == "note":
+            self.emit_apparatus(el)
+            return
+        if tag == "rdg":
+            self.emit_apparatus(el)
+            return
+        if tag == "app":
+            self.emit_apparatus(el)
+            for c in el:
+                if local(c.tag) not in ("rdg", "note"):
+                    self.walk(c)
+            return
         if tag in INLINE_SKIP:
             return
         if tag == "milestone":
@@ -212,6 +353,9 @@ class Extractor:
             return
         if tag in HEADING_TAGS:
             txt = self.heading_text(el)
+            found = self.scan_apparatus(el, track_lb=False)
+            if found:
+                self.attach_apparatus(None, found, self.last_lb, self.last_lb)
             if txt:
                 self.ensure_primary_lb_seen()
                 heading_lb = self.last_lb
@@ -230,43 +374,40 @@ class Extractor:
         if tag == "p":
             # p is a leaf body block; collect primary lb position within it.
             start = self.last_lb
-            for sub in el.iter():
-                if sub is not el and local(sub.tag) == "lb":
-                    self.on_lb(sub)
+            found = self.scan_apparatus(el)
             end = self.last_lb
             self.ensure_primary_lb_seen()
-            self.add_unit(
+            uid = self.add_unit(
                 "paragraph",
                 format_display(extract_text(el, verse=False), verse=False),
                 start,
                 end,
             )
+            self.attach_apparatus(uid, found, start, end)
             return
         if tag == "lg":
             start = self.last_lb
-            for sub in el.iter():
-                if sub is not el and local(sub.tag) == "lb":
-                    self.on_lb(sub)
+            found = self.scan_apparatus(el)
             end = self.last_lb
             self.ensure_primary_lb_seen()
             raw = extract_text(el, verse=True)
-            self.add_unit("verse", format_display(raw, verse=True), start, end)
+            uid = self.add_unit("verse", format_display(raw, verse=True), start, end)
+            self.attach_apparatus(uid, found, start, end)
             return
         if tag in ("byline", "sp", "item", "entry", "ab", "seg"):
             if not self.has_emit_descendant(el):
                 start = self.last_lb
-                for sub in el.iter():
-                    if sub is not el and local(sub.tag) == "lb":
-                        self.on_lb(sub)
+                found = self.scan_apparatus(el)
                 end = self.last_lb
                 self.ensure_primary_lb_seen()
                 kind = {"byline": "byline", "sp": "speech", "item": "item", "entry": "entry"}.get(tag, "block")
-                self.add_unit(
+                uid = self.add_unit(
                     kind,
                     format_display(extract_text(el, verse=False), verse=False),
                     start,
                     end,
                 )
+                self.attach_apparatus(uid, found, start, end)
                 return
             for c in el:
                 self.walk(c)
@@ -281,13 +422,15 @@ class Extractor:
                 self.walk(c)
         elif el.text and el.text.strip():
             start = self.last_lb
+            found = self.scan_apparatus(el)
             self.ensure_primary_lb_seen()
-            self.add_unit(
+            uid = self.add_unit(
                 "block",
                 format_display(extract_text(el, verse=False), verse=False),
                 start,
                 self.last_lb,
             )
+            self.attach_apparatus(uid, found, start, self.last_lb)
 
 
 def extract_work(xml_path: Path, entry: dict) -> dict:
@@ -310,7 +453,7 @@ def extract_work(xml_path: Path, entry: dict) -> dict:
         "extraction_date": entry["manifest_release_date"],
     }
     work = {
-        "schema": "chanwiki.work.v1",
+        "schema": "chanwiki.work.v2",
         "work_id": entry["work_id"],
         "cbeta_id": entry["cbeta_id"],
         "title": entry["title"],
@@ -332,10 +475,14 @@ def extract_work(xml_path: Path, entry: dict) -> dict:
             "characters": sum(len(u["normalized"]) for u in ex.units),
             "juans": len({u["juan"] for u in ex.units}),
             "headings": len(ex.headings),
+            "notes": len(ex.notes),
+            "variants": len(ex.variants),
             "first_lb": ex.lb_first,
             "last_lb": ex.lb_last,
         },
         "headings": ex.headings,
+        "notes": ex.notes,
+        "variants": ex.variants,
         "units": ex.units,
     }
     canonical = json.dumps(work, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
