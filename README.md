@@ -1,6 +1,6 @@
 # Chan Wiki
 
-A minimal, provenance-first Classical Chinese Chan corpus (600–1400 CE) built mechanically from pinned [CBETA](https://www.cbeta.org/) XML P5 witnesses. It is generated as a read-only static site with client-side full-text search and hosted on br1 at `https://chanwiki.duckdns.org` (see `docs/HOSTING.md`).
+A minimal, provenance-first Classical Chinese Chan corpus (600–1400 CE) built mechanically from pinned [CBETA](https://www.cbeta.org/) XML P5 witnesses. It is generated as a read-only static site with client-side full-text search and is live on br1 at `https://chanwiki.duckdns.org` (see `docs/HOSTING.md`).
 
 ## What is here
 
