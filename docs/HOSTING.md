@@ -16,7 +16,7 @@ Status: **live** at `https://chanwiki.duckdns.org` (verified 2026-12-14). The br
 ## Disk measurements (2026-12-14 UTC)
 
 - `/` is a 45 GB filesystem with ~1.7 GB free before deployment (97% used).
-- Extracted corpus tree: ~155 MB committed JSON; generated `dist/` ~181 MB (77 MB search index + 105 MB work pages). A repo clone + deployed output plus build scratch is roughly 0.5 GB; check free space again before applying the work order.
+- Extracted corpus tree: ~155 MB committed JSON; generated `dist/` ~175 MB (61 MB compact search index + 114 MB work pages). A repo clone + deployed output plus build scratch is roughly 0.5 GB; check free space again before applying the work order.
 
 ## Applied host state (2026-12-14)
 
