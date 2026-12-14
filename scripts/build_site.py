@@ -215,7 +215,7 @@ def main() -> int:
             '<article class="work-page">',
             f'<p class="crumbs"><a href="/works.html">Works</a> / {esc(work["cbeta_id"])}</p>',
             f'<h1 lang="zh-Hant">{esc(work["title"])}</h1>',
-            f'<p class="subtitle">{esc(work["author"] or "Author not recorded")} · {esc(work["extent"] or "")} · {esc(work["dynasty"] or "dynasty not recorded")}</p>',
+            f'<p class="subtitle" lang="zh-Hant">{esc(work["author"] or "Author not recorded")} · {esc(work["extent"] or "")} · {esc(work["dynasty"] or "dynasty not recorded")}</p>',
             f'<p class="work-actions"><a href="/?work={esc(wid)}">Search within this work</a> · <a href="#provenance">Provenance</a></p>',
             f'<p class="work-stats">{meta["units"]:,} units · {meta["juans"]} juan/fascicles · {meta["characters"]:,} CJK characters · lb {esc(meta["first_lb"])}–{esc(meta["last_lb"])}</p>',
         ]
@@ -295,7 +295,7 @@ def main() -> int:
         pager.append("</nav>")
         parts.extend(pager)
         if meta["aliases"] or meta["title_zh_alias"] or meta["title_en_alias"]:
-            parts.append('<section class="aliases"><h2>Aliases &amp; popular titles</h2><p>' + esc(" · ".join(filter(None, [meta["title_zh_alias"], meta["title_en_alias"]] + meta["aliases"]))) + "</p></section>")
+            parts.append('<section class="aliases"><h2>Aliases &amp; popular titles</h2><p lang="zh-Hant">' + esc(" · ".join(filter(None, [meta["title_zh_alias"], meta["title_en_alias"]] + meta["aliases"]))) + "</p></section>")
         parts.extend([
             '<section class="provenance-box" id="provenance">',
             '<h2>Provenance</h2>',

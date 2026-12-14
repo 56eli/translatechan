@@ -62,6 +62,8 @@ def main() -> int:
             'id="u000001"',
             f'id="lb-{w["units"][0]["lb_start"]}"',
             'lang="zh-Hant"',
+            'class="body-text" lang="zh-Hant"',
+            'class="subtitle" lang="zh-Hant"',
             'class="work-actions"',
             'href="/?work=t48n2005"',
             'class="toc"',
@@ -76,6 +78,24 @@ def main() -> int:
             errors.append("sample work page provenance appears before body text")
         if "Gallery" in s:
             errors.append("sample work page contains Gallery")
+    # A multi-juan work exposes juan headings, jump-menu targets, and pager links.
+    multi = dist / "works" / "t47n1987b.html"
+    if not multi.exists():
+        errors.append("missing multi-juan sample work page t47n1987b.html")
+    else:
+        ms = multi.read_text(encoding="utf-8")
+        for needle in [
+            'class="juan-heading"',
+            'id="juan-1"',
+            'id="juan-2"',
+            'value="#juan-1"',
+            'value="#juan-2"',
+            'class="work-pager"',
+            'class="pager-prev"',
+            'class="pager-next"',
+        ]:
+            if needle not in ms:
+                errors.append(f"multi-juan work page missing {needle!r}")
     # Works listing.
     works_html = (dist / "works.html").read_text(encoding="utf-8")
     for title in ["無門關", "景德傳燈錄", "祖堂集" if "祖堂集" in works_html else "五燈會元"]:
@@ -94,6 +114,8 @@ def main() -> int:
         errors.append("masters page missing curated master")
     if 'href="/masters.html#master-prajnatara"' not in mh or 'href="/masters.html#master-huike"' not in mh:
         errors.append("masters page missing teacher/disciple profile links")
+    if 'href="/masters.html#master-daoyu"' in mh:
+        errors.append("masters page links daoyu although no profile exists")
     gh = (dist / "glossary.html").read_text(encoding="utf-8")
     if f"{len(glossary)} curated" not in gh or glossary[0]["term"] not in gh:
         errors.append("glossary page missing curated content/count")
@@ -170,9 +192,17 @@ def main() -> int:
         "search-index.json", "filter-canon", "filter-dynasty", "filter-category", "filter-work",
         "normCJK", "works-table", "work-jump", "URLSearchParams", "history.replaceState",
         "data-more-group", "data-more-works", "Passages by work", "Curated matches", "curated",
+        "applyLocationState();", "syncLocation();",
+        'resultsEl.addEventListener("click"', 't.getAttribute("data-more-group")',
+        't.getAttribute("data-more-works")', "state.groups[parseInt(mg, 10)]",
+        "state.worksShown += WORKS_PAGE", "g.shown = Math.min(Math.min(g.hits.length, MAX_PER_WORK)",
     ]:
         if needle not in js:
             errors.append(f"app.js missing {needle}")
+    if "normCJK(u[6])" in js:
+        errors.append("app.js still normalizes unit text at search time")
+    if "u[6].indexOf(qNorm)" not in js:
+        errors.append("app.js does not search pre-normalized unit text")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
     for needle in [".unit:target", ".passage-group", ".work-pager", ".toc"]:
         if needle not in css:
