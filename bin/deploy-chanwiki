@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Explicit deploy command for Chan Wiki on br1.
+# Builds the static site locally, runs the gate, then syncs dist/ to the
+# dedicated read-only static directory served by the existing Caddy edge.
+# This script does NOT change DuckDNS or Caddy configuration; those are part of
+# the owner-approved botrunner work order (see docs/HOSTING.md).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+TARGET="${1:-/srv/chanwiki}"
+./bin/gate
+if [[ ! -d "$TARGET" ]]; then
+  echo "ERROR: deploy target $TARGET does not exist (provision it via the approved host work order first)" >&2
+  exit 2
+fi
+if [[ ! -w "$TARGET" ]]; then
+  echo "ERROR: deploy target $TARGET is not writable by $(id -un); run from the approved deploy context" >&2
+  exit 2
+fi
+# Keep target directory ownership/mode stable; publish atomically file-wise.
+rsync -a --delete --chmod=D755,F644 dist/ "$TARGET"/
+echo "Deployed Chan Wiki to $TARGET from $(git rev-parse --short HEAD 2>/dev/null || echo working-tree)"

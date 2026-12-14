@@ -1,157 +1,45 @@
-# 🤖 Fake Chan Factory (`translatechan`)
+# Chan Wiki
 
-> A proudly-fake AI translation factory robolating Chan/Zen translator registers
-> over Classical Chinese corpus records with explicit source-review states.
+A minimal, provenance-first Classical Chinese Chan corpus (600–1400 CE) built mechanically from pinned [CBETA](https://www.cbeta.org/) XML P5 witnesses. It is generated as a read-only static site with client-side full-text search and hosted on br1 at `https://chanwiki.duckdns.org` (see `docs/HOSTING.md`).
 
-**Current layout authority:** the owner-uploaded root `index.html` stub. On
-2026-11-12 the rejected walnut-shell frontend was demolished: `app.css`, `app.js`,
-`app_data.js`, `theme-init.js`, the old deploy shell, old social-card assets, and
-the presentation-pinning smoke/browser gates are gone. The build now publishes
-the stub and authoritative JSON data only.
+## What is here
 
-Most English renderings are **🤖 Robo** versions — AI text written in a famous
-translator's register, not their words and not citable as their work. A verified
-quotation badge means wording was checked against a recorded edition; rights
-review is separate.
+- `data/manifest/cbeta_chan_manifest.json` — dated inclusion/exclusion manifest for all 1,349 works in CBETA T47/T48/T51/X. Every work has a dated reason; 266 works are included (54 T, 212 X). The manifest records the pinned upstream revision, metadata revision, source SHA-256 per work, and the owner directive on Korean/Japanese Chan-primary works.
+- `data/corpus/<work_id>.json` — committed extracted corpus for every included work, keyed by lowercase CBETA id (e.g. `t48n2005`). Each work records clean display text, normalized CJK, `lb` locator range per unit, structural headings, witness/revision/rule/source-hash/work-digest provenance, and per-unit digests.
+- `data/curated/` — curated metadata carried over from the earlier project: 60 master/lineage profiles, 31 glossary terms, 24 gong'an entries, and aliases.
+- `scripts/extract_corpus.py` — mechanical extraction rule `chanwiki.extract.v1` (Python stdlib).
+- `scripts/build_site.py` — deterministic static-site generator (Python stdlib) producing six surfaces: Search, Works, Masters & Lineage, Glossary, Gong'an, About & Provenance. Client-side search is vanilla JS; no Node/npm, no framework, no external CDN.
+- `scripts/validate_manifest.py`, `scripts/validate_corpus.py`, `scripts/test_extraction.py`, `scripts/test_site.py`, `bin/gate` — offline deterministic gates.
+- `bin/deploy-chanwiki` — explicit deploy command (builds, gates, then syncs `dist/` to `/srv/chanwiki`).
 
-## Current public stub
+Upstream XML is deliberately **not** committed. `scripts/fetch_upstream.py` fetches the pinned revision and verifies each file's SHA-256 against the manifest before extraction.
 
-The stub is a self-contained static HTML/CSS/JS page with hash navigation:
-
-- Lineage
-- Library
-- Terms
-- Gallery
-- Account
-
-It fetches `data/` relative to the page. GitHub Pages publishes `main /docs`, so
-`scripts/build_pages.py` mirrors root `index.html` and `data/` into `docs/`.
-There is no runtime JavaScript bundle and no runtime npm dependency.
-
-The reader renders every validated corpus shape (cases, sections, stanzas, and
-Wumenguan preface/epilogue) with pinyin, per-unit locators, provenance notes, and
-disclosed English registers. Remaining stub gaps are tracked in
-[`docs/PROJECT_STATE.md`](./docs/PROJECT_STATE.md): Gallery is a placeholder,
-Account is a local UI gate only, and the comparative-matrix/gongan research rooms
-still need to be ported into the stub.
-
-## Measured corpus status
-
-The active manifest (17 keys) contains **17 documents**. **12 of 17 documents** are `complete_selected_witness`
-under the validator rule: explicit completion status,
-`collated_to_claimed_witness`, and satisfied unit targets. The remaining documents
-are excerpt seeds: `zhengdao_ge`, `hanshan_poems`, `niutou_juezhu`,
-`guiyang_yulu`, and `fayan_yulu`.
-
-Generated metrics report **878,582 source-content CJK characters** (or 937,884 across every corpus JSON string, including metadata). Representation counts never
-establish completion by themselves.
-
-- Wumenguan: **48 / 48 cases represented; W1 source-review status: `collated_to_claimed_witness`**.
-- Biyanlu: **100/100 cases** represented; completion is separately validated.
-- Lineage data: currently **60 master profiles**.
-- Gong'an index data: — **24 indexed cases** at present.
-- Lexicon data: **31 terms** today.
-
-## W1 source-review status model
-
-The data contract keeps **five separate ledgers**: Source collation (W1) · Represented units · Translation & edition verification · Canonical source locator · Rights review. Containment/remediation state, not a rights decision. Source collation does not approve reuse. Title and name metadata (title_zh, name_zh) is measured and reported separately from source content, so collated_to_claimed_witness is not proof that the excluded metadata fields were collated.
-
-Current manifest source-review counts:
-
-- `collated_to_claimed_witness`: **13**
-- `partial_or_failed_w1_collation`: **2**
-- `witness_unavailable`: **2**
-
-W1 evidence: **17 documents, 127 flagged source fields**. Authoritative register:
-`sessions/COLLATION_REGISTER_2026-09-22_P1_BIYANLU.json`. Historical register:
-`sessions/COLLATION_REGISTER_2026-09-09.json` (2026-09-09). The historical report's
-637 figure is superseded; the historical register's 622 figure is historical, not
-the current active-corpus measurement.
-
-Zhaozhou's former claimed witness T1987 is false: T1987 is the Caoshan record.
-The claim was withdrawn, not re-pointed at an unverified candidate.
-
-## Translation disclosure
-
-Current measured English layer: **2 verified quotation slots across 2 corpus texts + 2 verified comparative-matrix entries**. Edition verification does not
-grant reuse rights. All rights-manifest sources still require their documented
-human/jurisdiction review.
-
-## Repository structure
-
-```text
-index.html                 # owner-stub layout authority
-robots.txt / sitemap.xml   # crawler files
-.nojekyll                  # Pages marker
-data/                      # authoritative JSON corpus and research indexes
-  corpus_manifest.json     # manifest (17 keys)
-  corpus/                  # source documents
-  lineage/                 # masters, verification, queues, school vocabulary
-  glossary/                # chan_terms.json
-  gongan/                  # gongan_index.json and theme vocabulary
-  translations/            # matrix, provenance, profiles, rights manifest
-  canonical_locators.json
-  project_metrics.json     # deterministic generated metrics
-docs/                      # GitHub Pages mirror + curated evidence/docs
-  index.html               # byte-identical owner stub
-  data/                    # byte-identical data mirror
-  audits/                  # curated public evidence mirror
-scripts/
-  validate_data.py
-  build_pages.py
-  test_source_preservation.py
-  test_source_review_rules.py
-  test_pages_contract.py
-sessions/                  # append-only dated evidence
-```
-
-## Local development and checks
+## Commands
 
 ```bash
-python3 -m py_compile scripts/*.py
-python3 scripts/validate_data.py
-python3 scripts/build_pages.py
-python3 scripts/test_source_preservation.py
-python3 scripts/test_source_review_rules.py
-python3 scripts/test_pages_contract.py
-diff -rq data docs/data
-git diff --check
+# Offline verification: manifest, corpus digests/provenance, extraction fixture, build, site contract.
+./bin/gate
 
-# Preview either the repo root or docs/ after building:
-python3 -m http.server 8080
+# Build the static site into dist/ (git-ignored).
+python3 scripts/build_site.py --clean --out dist
+
+# Optional: fetch upstream witnesses into a local cache and re-extract deterministically.
+python3 scripts/fetch_upstream.py --cache ~/.cache/chanwiki/cbeta-xml
+python3 scripts/extract_corpus.py --xml-cache ~/.cache/chanwiki/cbeta-xml --out data/corpus
+python3 scripts/extract_corpus.py --xml-cache ~/.cache/chanwiki/cbeta-xml --check
+
+# Explicit deploy to the dedicated br1 static directory (requires the approved host setup).
+./bin/deploy-chanwiki /srv/chanwiki
 ```
 
-Use `--write-metrics` only after a legitimate source-data change. It must fail
-closed on blocking data/evidence errors.
+## Provenance model
 
-## GitHub Pages deployment
+- **Work key**: lowercase CBETA id (`t48n2005`); full CBETA id (`T48n2005`) is kept alongside.
+- **Witness**: pinned `cbeta-org/xml-p5` revision `7a838f655fbcc8232caccf9c155857e658452779`; each work's XML path and SHA-256 are recorded.
+- **Extraction rule**: `chanwiki.extract.v1`. CBETA structural headings (`head`/`mulu`/`cb:jhead`) set the heading; body blocks (`p`, `lg`, leaf list/dialogue/byline blocks) become units in document order. No hand segmentation or speaker invention. Apparatus `note`/`rdg` are omitted from clean display body in this first release.
+- **Per unit**: clean display text, normalized CJK, `juan`, heading, `lb_start`/`lb_end` range, digest. One preserved witness anomaly has non-lexical `lb` order (`x82n1571/u003212`).
+- **Retired vocabulary**: old W1 collation-status / R-A / R-B taxonomy, hand retellings, AI English, translation matrix, and placeholder surfaces are not part of the new corpus or site; git history keeps them.
 
-Pages publishes from branch **`main`**, folder **`/docs`**, HTTPS enforced.
-Live URL: `https://56eli.github.io/translatechan/`.
+## Hosting
 
-Publishing flow:
-
-1. Run the gates above.
-2. Commit source, metrics, root stub, and the generated `docs/` mirror together.
-3. Push the Arena session branch and open a PR to `main`.
-4. Require Quality to pass before merge. Pages then publishes `main /docs`.
-
-## Documentation
-
-- [`AGENTS.md`](./AGENTS.md) — agent contract.
-- [`docs/PROJECT_STATE.md`](./docs/PROJECT_STATE.md) — canonical tracker.
-- [`HANDOFF.md`](./HANDOFF.md) — current handoff and blockers.
-- [`AUDIT.md`](./AUDIT.md) — current verdict and evidence index.
-- [`ROADMAP.md`](./ROADMAP.md) — next work.
-- [`GATE.md`](./GATE.md) — integrity gate.
-- [`OPERATIONS.md`](./OPERATIONS.md) — owner-controlled GitHub/workflow register.
-- [`SECURITY.md`](./SECURITY.md) — disclosure policy.
-
-Retired design specs (`WEB_VISION_*`, `UX_ROADMAP.md`, old design rulings and
-gate-repin stubs) are historical and non-authoritative. `sessions/` is the
-append-only evidence record.
-
-## License
-
-See [`LICENSE`](./LICENSE). Code is MIT; corpus/translation data carries its own
-CC-BY-SA and third-party quotation/rights caveats.
+The site is served by the existing Caddy edge on br1 with a read-only static directory and a `chanwiki` DuckDNS label. No new container is added. The host change is tracked as a botrunner work order; see `docs/HOSTING.md`. GitHub Pages is retired.

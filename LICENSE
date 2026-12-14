@@ -1,14 +1,14 @@
-# TranslateChan License
+# Chan Wiki License
 
 This repository is dual-licensed:
 
 ## 1. Software & Code (MIT License)
 
-Applies to: `index.html`, `scripts/`, and all other code.
+Applies to: `scripts/`, `bin/`, and all other code.
 
 MIT License
 
-Copyright (c) 2026 56eli / TranslateChan contributors
+Copyright (c) 2026 56eli / Chan Wiki contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -28,10 +28,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## 2. Text Corpus, Translations & Datasets (CC BY-SA 4.0)
+## 2. Curated Metadata & Datasets (CC BY-SA 4.0)
 
-Applies to: `data/` (corpus excerpts, glossary, lineage graph, gong'an index,
-comparative matrix entries authored by this project).
+Applies to: curated metadata in `data/curated/` (lineage/master profiles,
+glossary, gong'an index, aliases) and the manifest/extraction metadata authored
+by this project.
 
 Licensed under the Creative Commons Attribution-ShareAlike 4.0 International
 License. To view a copy of this license, visit
@@ -40,14 +41,9 @@ https://creativecommons.org/licenses/by-sa/4.0/
 ### Third-party rights notice
 
 - **Classical Chinese source texts** (Taishō / CBETA canon) are public-domain
-  historical works; CBETA markup and databases have their own terms — consult
-  https://cbetaonline.dila.edu.tw/ before bulk reuse of CBETA materials.
-- **Published modern translations** quoted or reconstructed within the
-  comparative matrix remain the property of their respective translators and
-  publishers (Red Pine, Thomas Cleary, Ruth Fuller Sasaki, D.T. Suzuki,
-  R.H. Blyth, John Blofeld, Steven Heine, Philip Yampolsky, et al.). They are
-  referenced here for scholarly comparison only; matrix attributions are
-  verified/labeled under `data/translations/provenance.json`. Each verified
-  source resolves to `data/translations/rights_manifest.json`; that manifest
-  is an editorial control record, **not** a license grant or legal opinion.
-  Do not redistribute quotations as if they were original published text.
+  historical works; CBETA XML markup and databases have their own terms —
+  consult https://www.cbeta.org/ before bulk reuse of CBETA materials.
+  Extracted corpus files preserve CBETA witness identifiers, source paths,
+  source revision, source SHA-256 and `lb` locators so passages can be checked
+  against the source. Upstream XML itself is not redistributed in this
+  repository.
