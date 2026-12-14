@@ -224,17 +224,21 @@ def main() -> int:
     shard_total_bytes = 0
     shard_max_bytes = 0
     prev_end = 0
+    units_complete = True
     for si, sh in enumerate(shards):
         if not isinstance(sh, dict) or sh.get("id") != f"s{si:02d}":
             errors.append("search shard id/order mismatch")
+            units_complete = False
             break
         url = sh.get("url", "")
         if not re.match(r"^/assets/search-shards/s\d{2}\.json$", url):
             errors.append(f"search shard bad url {url!r}")
+            units_complete = False
             continue
         sp = dist / url.lstrip("/")
         if not sp.exists():
             errors.append(f"search shard missing {url}")
+            units_complete = False
             continue
         shard_size = sp.stat().st_size
         shard_total_bytes += shard_size
@@ -249,40 +253,49 @@ def main() -> int:
         ws, we = sh.get("work_start"), sh.get("work_end")
         if not (isinstance(ws, int) and isinstance(we, int) and ws == prev_end and we > ws and we <= len(work_ids)):
             errors.append(f"search shard {url} work range invalid or non-contiguous")
+            units_complete = False
             continue
         prev_end = we
         if sh.get("works") != we - ws:
             errors.append(f"search shard {url} work count mismatch")
-        for wi in range(ws, we):
-            if work_shards[wi] != si:
-                errors.append(f"search work_shards mapping wrong at {work_ids[wi]}")
-                break
+        if len(work_shards) == len(work_ids):
+            for wi in range(ws, we):
+                if work_shards[wi] != si:
+                    errors.append(f"search work_shards mapping wrong at {work_ids[wi]}")
+                    break
         units = sd.get("units", [])
         if sh.get("units") != len(units):
             errors.append(f"search shard {url} unit count mismatch")
         for u in units:
             if not isinstance(u, list) or len(u) != 7:
                 errors.append(f"search shard {url} unit has wrong shape")
+                units_complete = False
                 break
             wi, uid, ji, hi, lb0, lb1, text = u
             if not isinstance(wi, int) or not (ws <= wi < we):
                 errors.append(f"search shard {url} unit work index {wi} outside its work range")
+                units_complete = False
                 break
             wid = work_ids[wi]
             if not isinstance(ji, int) or not (0 <= ji < len(juans)) or not isinstance(hi, int) or not (0 <= hi < len(headings)):
                 errors.append(f"search unit invalid metadata index {wid}/{uid}")
+                units_complete = False
                 break
             if not re.match(r"^u\d{6}$", uid) or not text:
                 errors.append(f"search unit invalid {wid}/{uid}")
+                units_complete = False
                 break
             if CJK_ONLY_RE.search(text):
                 errors.append(f"search unit text not normalized {wid}/{uid}")
+                units_complete = False
                 break
             if not (LB_RE.match(lb0) and LB_RE.match(lb1)):
                 errors.append(f"search unit invalid lb {wid}/{uid}")
+                units_complete = False
                 break
             if not isinstance(headings[hi], str) or not isinstance(juans[ji], str):
                 errors.append("search unit bad strings")
+                units_complete = False
                 break
             unit_ids.add((wid, uid))
             if "本來面目" in text:
@@ -292,7 +305,7 @@ def main() -> int:
         errors.append("search shards do not cover all works")
     if shard_total_units != summary["units"] or shard_total_units != idx.get("totals", {}).get("units"):
         errors.append("search shard unit count differs from summary/metadata totals")
-    if len(unit_ids) != shard_total_units:
+    if units_complete and len(unit_ids) != shard_total_units:
         errors.append("search shards have duplicate unit ids")
     if not phrase_found:
         errors.append("expected phrase 本來面目 not found in search shards")

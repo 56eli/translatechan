@@ -13,11 +13,11 @@ Status: **live** at `https://chanwiki.duckdns.org` (verified 2026-12-14). The br
 - **Explicit deploy command**: `./bin/deploy-chanwiki /srv/chanwiki` runs `./bin/gate`, then `rsync -a --delete --chmod=D755,F644 dist/ /srv/chanwiki/`. It refuses to run if the target is missing/not writable (use the approved deploy context).
 - **GitHub Pages**: retired/unpublish once chanwiki is live and verified over HTTPS.
 
-## Disk measurements (2026-12-14 UTC; search split measured 2026-12-15 UTC)
+## Disk measurements (2026-12-14 UTC)
 
 - `/` is a 45 GB filesystem with ~1.7 GB free before deployment (97% used).
 - Extracted corpus tree: ~155 MB committed JSON; generated `dist/` is ~404 MiB (~424 MB decimal: 61.3 MB search data split into 1.0 MB metadata `assets/search-index.json` + 16 lazy passage shards under `assets/search-shards/` (max 4.2 MB) + 114.3 MB work pages + 243.1 MB per-work citation/JSON exports under `/export/works/`). A repo clone plus one built/deployed copy is roughly 0.8 GB, and gate build plus deploy plus scratch can exceed 1 GB; check free space before redeploying.
-- Mobile transfer/parse baseline (Node `JSON.parse`, 2026-12-15 UTC): full old 61.3 MB index 604 ms / 28.3 MB gzip vs 1.0 MB metadata 9 ms / 0.37 MB gzip; one work-filter shard 4.2 MB 23 ms / 1.9 MB gzip.
+- Mobile transfer/parse baseline (Node `JSON.parse`, 2026-12-14 UTC): full old 61.3 MB index 604 ms / 28.3 MB gzip vs 1.0 MB metadata 9 ms / 0.37 MB gzip; one work-filter shard 4.2 MB 23 ms / 1.9 MB gzip.
 
 ## Applied host state (2026-12-14)
 
