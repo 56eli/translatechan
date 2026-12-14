@@ -16,6 +16,7 @@ import html
 import json
 import re
 import shutil
+import zlib
 from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
@@ -31,6 +32,7 @@ SITE_URL = "https://chanwiki.duckdns.org"
 NAV = [
     ("search", "/index.html", "Search"),
     ("works", "/works.html", "Works"),
+    ("parallels", "/parallels.html", "Parallels"),
     ("masters", "/masters.html", "Masters & Lineage"),
     ("glossary", "/glossary.html", "Glossary"),
     ("gongan", "/gongan.html", "Gong'an"),
@@ -47,6 +49,15 @@ CJK_ONLY = re.compile(
 )
 WORK_ID_RE = re.compile(r"^[a-z0-9]+$")
 SEARCH_SHARD_TARGET_BYTES = 4 * 1024 * 1024
+
+PARALLEL_RULE = "chanwiki.parallels.v1"
+PARALLEL_SHINGLE = 8
+PARALLEL_ANCHOR_DIV = 8
+PARALLEL_MAX_WORKS = 12
+PARALLEL_MAX_OCCURRENCES = 40
+PARALLEL_MIN_OVERLAP = 30
+PARALLEL_EXCERPT_CHARS = 32
+PARALLEL_TOP_PER_WORK = 10
 
 
 def esc(value) -> str:
@@ -143,6 +154,158 @@ def norm_cjk(text: str) -> str:
     return CJK_ONLY.sub("", text)
 
 
+def build_parallels(units: list[tuple]) -> tuple[list, dict, dict, dict, dict]:
+    """Find deterministic exact normalized-CJK overlaps between different works.
+
+    Each unit is (work_index, unit_id, normalized, juan, heading, lb_start, lb_end).
+    Returns (entries, page_top, page_counts, stats, method). Matches are exact
+    textual overlaps, not claims of derivation or dependence.
+    """
+    if not units:
+        method = {
+            "rule": PARALLEL_RULE,
+            "shingle_chars": PARALLEL_SHINGLE,
+            "min_overlap_chars": PARALLEL_MIN_OVERLAP,
+            "anchor_division": PARALLEL_ANCHOR_DIV,
+            "max_works_per_shingle": PARALLEL_MAX_WORKS,
+            "max_occurrences_per_shingle": PARALLEL_MAX_OCCURRENCES,
+            "excerpt_chars": PARALLEL_EXCERPT_CHARS,
+        }
+        return [], {}, {}, {"units_indexed": 0, "shingle_buckets": 0, "entries": 0, "works_with_matches": 0}, method
+
+    counts = Counter()
+    for u in units:
+        counts.update(u[2])
+    total = sum(counts.values())
+    target = max(1, total // PARALLEL_ANCHOR_DIV)
+    anchor_chars: list[str] = []
+    covered = 0
+    for ch, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+        anchor_chars.append(ch)
+        covered += count
+        if covered >= target:
+            break
+    anchor_re = re.compile("[" + re.escape("".join(anchor_chars)) + "]")
+    pos_bits = max(1, max(len(u[2]) for u in units).bit_length())
+    pos_mask = (1 << pos_bits) - 1
+
+    index: dict[int, object] = {}
+    for ui, u in enumerate(units):
+        s = u[2]
+        n = len(s)
+        base = ui << pos_bits
+        for m in anchor_re.finditer(s):
+            i = m.start()
+            if i + PARALLEL_SHINGLE > n:
+                continue
+            key = zlib.crc32(s[i:i + PARALLEL_SHINGLE].encode("utf-8"))
+            packed = base | i
+            old = index.get(key)
+            if old is None:
+                index[key] = packed
+            elif isinstance(old, int):
+                index[key] = [old, packed]
+            else:
+                old.append(packed)
+
+    intervals: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
+    matches: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
+    for occs in index.values():
+        if isinstance(occs, int) or len(occs) > PARALLEL_MAX_OCCURRENCES:
+            continue
+        unit_indexes = {o >> pos_bits for o in occs}
+        works = {units[ui][0] for ui in unit_indexes}
+        if len(works) < 2 or len(works) > PARALLEL_MAX_WORKS:
+            continue
+        n_occ = len(occs)
+        for a in range(n_occ):
+            oa = occs[a]
+            uia = oa >> pos_bits
+            pa = oa & pos_mask
+            wa, _, sa = units[uia][0], units[uia][1], units[uia][2]
+            for b in range(a + 1, n_occ):
+                ob = occs[b]
+                uib = ob >> pos_bits
+                pb = ob & pos_mask
+                wb, _, sb = units[uib][0], units[uib][1], units[uib][2]
+                if wa == wb:
+                    continue
+                if uia < uib:
+                    u1, u2, p1, p2, s1, s2 = uia, uib, pa, pb, sa, sb
+                else:
+                    u1, u2, p1, p2, s1, s2 = uib, uia, pb, pa, sb, sa
+                if s1[p1:p1 + PARALLEL_SHINGLE] != s2[p2:p2 + PARALLEL_SHINGLE]:
+                    continue  # crc32 collision guard
+                ivs = intervals.get((u1, u2))
+                if ivs:
+                    covered_match = False
+                    for la, lb, length in ivs:
+                        if la <= p1 and p1 + PARALLEL_SHINGLE <= la + length and p2 - lb == p1 - la:
+                            covered_match = True
+                            break
+                    if covered_match:
+                        continue
+                la = p1
+                lb = p2
+                while la > 0 and lb > 0 and s1[la - 1] == s2[lb - 1]:
+                    la -= 1
+                    lb -= 1
+                ra = p1 + PARALLEL_SHINGLE
+                rb = p2 + PARALLEL_SHINGLE
+                n1 = len(s1)
+                n2 = len(s2)
+                while ra < n1 and rb < n2 and s1[ra] == s2[rb]:
+                    ra += 1
+                    rb += 1
+                length = ra - la
+                if length >= PARALLEL_MIN_OVERLAP:
+                    if ivs is None:
+                        intervals[(u1, u2)] = [(la, lb, length)]
+                        matches[(u1, u2)] = [(la, lb, length)]
+                    else:
+                        ivs.append((la, lb, length))
+                        matches[(u1, u2)].append((la, lb, length))
+
+    entries: list[list] = []
+    by_work: dict[int, list[tuple]] = {}
+    work_counts: Counter = Counter()
+    for (u1, u2), runs in matches.items():
+        w1, id1, s1, juan1, head1, lb1a, lb1b = units[u1]
+        w2, id2, s2, juan2, head2, lb2a, lb2b = units[u2]
+        for la, _lb, length in runs:
+            excerpt = s1[la:la + min(length, PARALLEL_EXCERPT_CHARS)]
+            entries.append([w1, id1, lb1a, lb1b, w2, id2, lb2a, lb2b, length])
+            work_counts[w1] += 1
+            work_counts[w2] += 1
+            by_work.setdefault(w1, []).append((length, w2, id2, lb2a, lb2b, juan2, head2, excerpt))
+            by_work.setdefault(w2, []).append((length, w1, id1, lb1a, lb1b, juan1, head1, excerpt))
+    entries.sort(key=lambda e: (e[0], e[4], e[1], e[5], e[2], e[3], e[6], e[7], -e[8]))
+    page_top: dict[int, list[tuple]] = {}
+    for wi, rows in by_work.items():
+        rows.sort(key=lambda x: (-x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7]))
+        page_top[wi] = rows[:PARALLEL_TOP_PER_WORK]
+    stats = {
+        "units_indexed": len(units),
+        "shingle_buckets": len(index),
+        "entries": len(entries),
+        "works_with_matches": len(by_work),
+    }
+    method = {
+        "rule": PARALLEL_RULE,
+        "scope": "Normalized CJK-only text of units from different works",
+        "shingle_chars": PARALLEL_SHINGLE,
+        "min_overlap_chars": PARALLEL_MIN_OVERLAP,
+        "anchor_chars": "".join(anchor_chars),
+        "anchor_division": PARALLEL_ANCHOR_DIV,
+        "anchor_coverage_permille": round(covered * 1000 / total),
+        "max_works_per_shingle": PARALLEL_MAX_WORKS,
+        "max_occurrences_per_shingle": PARALLEL_MAX_OCCURRENCES,
+        "excerpt_chars": PARALLEL_EXCERPT_CHARS,
+        "note": "Candidates are seeded by anchored 8-character shingles and capped common-formula buckets; matches are maximal exact character runs. This is deterministic textual-overlap evidence, not an exhaustive collation and not a claim of derivation.",
+    }
+    return entries, page_top, work_counts, stats, method
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -203,6 +366,7 @@ def main() -> int:
     people_works: dict[str, list[str]] = {}
     total_units = 0
     total_chars = 0
+    parallel_units: list[tuple] = []
 
     for seq, wid in enumerate(ordered_ids):
         work = load_json(CORPUS / f"{wid}.json")
@@ -262,7 +426,7 @@ def main() -> int:
             f'<p class="crumbs"><a href="/works.html">Works</a> / {esc(work["cbeta_id"])}</p>',
             f'<h1 lang="zh-Hant">{esc(work["title"])}</h1>',
             f'<p class="subtitle" lang="zh-Hant">{esc(work["author"] or "Author not recorded")} · {esc(work["extent"] or "")} · {esc(work["dynasty"] or "dynasty not recorded")}</p>',
-            f'<p class="work-actions"><a href="/?work={esc(wid)}">Search within this work</a> · <a href="#cite">Cite &amp; export</a> · <a href="#provenance">Provenance</a></p>',
+            f'<p class="work-actions"><a href="/?work={esc(wid)}">Search within this work</a> · <a href="/parallels.html#work-{esc(wid)}">Parallel passages</a> · <a href="#cite">Cite &amp; export</a> · <a href="#provenance">Provenance</a></p>',
             f'<p class="work-stats">{meta["units"]:,} units · {meta["juans"]} juan/fascicles · {meta["characters"]:,} CJK characters · lb {esc(meta["first_lb"])}–{esc(meta["last_lb"])}</p>',
             '<div class="reading-tools" role="group" aria-label="Reading display controls">',
             '<span class="small">Display:</span>',
@@ -448,7 +612,14 @@ def main() -> int:
             work_search_units.append(
                 [work_index[wid], u["id"], juan_ids[j], heading_ids[h], u["lb_start"], u["lb_end"], u["normalized"]]
             )
+            if len(u["normalized"]) >= PARALLEL_MIN_OVERLAP:
+                parallel_units.append(
+                    (seq, u["id"], u["normalized"], u["juan"], u["heading"], u["lb_start"], u["lb_end"])
+                )
         search_units_by_work.append(work_search_units)
+
+    parallel_entries, parallel_page_top, parallel_work_counts, parallel_stats, parallel_method = build_parallels(parallel_units)
+    del parallel_units
 
     # Automatic corpus-derived person index (explicitly unverified).
     people_entries = []
@@ -485,6 +656,17 @@ def main() -> int:
         "entries": works_meta,
     }
     (out / "index" / "works.json").write_text(pretty_json(works_index), encoding="utf-8")
+    parallels_index = {
+        "schema": PARALLEL_RULE,
+        "verified": False,
+        "note": "Automatic mechanical cross-work exact-overlap index; unverified and incomplete under documented thresholds. Shows textual evidence only and does not assert derivation, direction, or dependence.",
+        "method": parallel_method,
+        "work_ids": ordered_ids,
+        "counts": parallel_stats,
+        "entries": parallel_entries,
+    }
+    (out / "index" / "parallels.json").write_text(compact_json(parallels_index) + "\n", encoding="utf-8")
+    del parallel_entries
     (out / "data" / "manifest.json").write_text(pretty_json(manifest), encoding="utf-8")
 
     # ---------- Search home ----------
@@ -919,6 +1101,71 @@ def main() -> int:
         encoding="utf-8",
     )
 
+    # ---------- Parallel passages ----------
+    parallel_sections = []
+    for wi, wid in enumerate(ordered_ids):
+        meta = works_meta[wi]
+        count = parallel_work_counts.get(wi, 0)
+        top = parallel_page_top.get(wi, [])
+        if top:
+            items = []
+            for length, other_wi, other_uid, lb0, lb1, juan, heading, excerpt in top:
+                other_meta = works_meta[other_wi]
+                other_wid = ordered_ids[other_wi]
+                loc_bits = [f"juan {juan}"] if juan else []
+                if heading:
+                    loc_bits.append(heading)
+                loc_bits.append(f"unit {other_uid}")
+                loc_bits.append(f"lb {lb0}–{lb1}")
+                excerpt_html = esc(excerpt) + ("…" if length > len(excerpt) else "")
+                items.append(
+                    '<li class="parallel-item">'
+                    f'<div><a href="/works/{esc(other_wid)}.html#{esc(other_uid)}">{esc(other_meta["title"])}</a>'
+                    f' <span class="small">{esc(" · ".join(loc_bits))} · overlap {length:,} CJK characters</span></div>'
+                    f'<blockquote class="zh" lang="zh-Hant">{excerpt_html}</blockquote>'
+                    '</li>'
+                )
+            shown_note = f"showing top {len(top)} of {count:,}" if count > len(top) else f"{count:,} match(es)"
+            section = (
+                f'<section class="card parallel-work" id="work-{esc(wid)}">'
+                f'<h2><a href="/works/{esc(wid)}.html">{esc(meta["title"])}</a> '
+                f'<span class="small">{esc(meta["cbeta_id"])} · {shown_note}</span></h2>'
+                f'<ul class="parallel-list">{"".join(items)}</ul></section>'
+            )
+        else:
+            section = (
+                f'<section class="card parallel-work" id="work-{esc(wid)}">'
+                f'<h2><a href="/works/{esc(wid)}.html">{esc(meta["title"])}</a> '
+                f'<span class="small">{esc(meta["cbeta_id"])}</span></h2>'
+                f'<p class="small">No cross-work overlap of at least {PARALLEL_MIN_OVERLAP} normalized CJK characters was found under the documented thresholds.</p></section>'
+            )
+        parallel_sections.append(section)
+    parallels_body = f"""
+<h1>Parallel Passages</h1>
+<p class="lead">Cross-work textual overlaps discovered mechanically from the normalized CJK corpus: identical character runs of at least {PARALLEL_MIN_OVERLAP} CJK characters between units of different works, shown with locators and excerpts. This is <strong>textual evidence only</strong> — an overlap can come from quotation, a shared source, liturgical formula, editorial recension, or coincidence — and does not assert derivation, direction of borrowing, or dependence. The automatic index is <span class="badge warn">unverified</span>.</p>
+<section>
+<h2>Method &amp; thresholds</h2>
+<p class="small">Rule <code>{PARALLEL_RULE}</code>. Units are compared in their normalized CJK-only form. Candidate discovery uses {PARALLEL_SHINGLE}-character shingles anchored at the corpus's most frequent CJK characters (covering about 1/{PARALLEL_ANCHOR_DIV} of normalized characters, deterministic from corpus character counts: {esc(parallel_method["anchor_chars"])}). Shingles occurring in more than {PARALLEL_MAX_WORKS} works or more than {PARALLEL_MAX_OCCURRENCES} places are skipped as common formula. Exact matches are extended to maximal runs and kept at {PARALLEL_MIN_OVERLAP}+ characters; excerpts are capped at {PARALLEL_EXCERPT_CHARS} characters. Candidate discovery is bounded, not an exhaustive collation, so some short or formulaic overlaps may be absent. See <a href="/index/parallels.json">/index/parallels.json</a> and the provenance notes in <a href="/about.html">About &amp; Provenance</a>.</p>
+<p class="small">Index summary: {parallel_stats["entries"]:,} exact-overlap entries across {parallel_stats["works_with_matches"]:,} works ({parallel_stats["units_indexed"]:,} units of {PARALLEL_MIN_OVERLAP}+ characters indexed; {parallel_stats["shingle_buckets"]:,} shingle buckets). Because the index is mechanical and bounded, check each passage and its locator in the linked work pages.</p>
+</section>
+<section>
+<h2>By work</h2>
+<p class="small">Per work, up to the {PARALLEL_TOP_PER_WORK} longest overlap entries are shown; the full list is in <a href="/index/parallels.json">/index/parallels.json</a>.</p>
+{''.join(parallel_sections)}
+</section>
+"""
+    (out / "parallels.html").write_text(
+        page(
+            "Parallel Passages",
+            "parallels",
+            parallels_body,
+            path="/parallels.html",
+            description=f"Deterministic cross-work textual overlaps of {PARALLEL_MIN_OVERLAP}+ normalized CJK characters, with locators and excerpts, presented as textual evidence rather than claims of derivation.",
+        ),
+        encoding="utf-8",
+    )
+    del parallel_page_top, parallel_work_counts
+
     # ---------- About / provenance ----------
     cat_counts = Counter(e["orig_category"] or e["category"] or "uncategorised" for e in manifest["entries"] if e.get("included"))
     cat_rows = "".join(
@@ -957,7 +1204,7 @@ def main() -> int:
 </section>
 <section>
 <h2>Curated layers vs. automatic index</h2>
-<p>Lineage profiles ({len(masters)}), glossary entries ({len(glossary)}), gong'an entries ({len(gongan)}), and aliases are curated metadata carried alongside the witness corpus. The corpus-derived person and work indexes at <a href="/index/people.json">/index/people.json</a> and <a href="/index/works.json">/index/works.json</a> are marked unverified; they are generated automatically and are not a substitute for the curated lineage layer or the dated manifest.</p>
+<p>Lineage profiles ({len(masters)}), glossary entries ({len(glossary)}), gong'an entries ({len(gongan)}), and aliases are curated metadata carried alongside the witness corpus. The corpus-derived person and work indexes at <a href="/index/people.json">/index/people.json</a> and <a href="/index/works.json">/index/works.json</a> are marked unverified; they are generated automatically and are not a substitute for the curated lineage layer or the dated manifest. The automatic <a href="/parallels.html">Parallel Passages</a> index and <a href="/index/parallels.json">/index/parallels.json</a> are likewise mechanical and marked unverified: exact normalized-CJK overlaps are textual evidence only, not claims of derivation.</p>
 </section>
 <section>
 <h2>Translations</h2>
@@ -1119,7 +1366,7 @@ def main() -> int:
     (out / "assets" / "app.js").write_text(JS, encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for href in ["/", "/works.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
+    for href in ["/", "/works.html", "/parallels.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
         sitemap.append(f"<url><loc>https://chanwiki.duckdns.org{href}</loc></url>")
     sitemap.append("</urlset>")
     (out / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
@@ -1136,6 +1383,8 @@ def main() -> int:
         "search_shard_bytes": search_shard_bytes,
         "search_shards": len(shard_entries),
         "search_shard_max_bytes": max(s["bytes"] for s in shard_entries),
+        "parallels_index_bytes": (out / "index" / "parallels.json").stat().st_size,
+        "parallel_entries": parallel_stats["entries"],
         "release_date": release_date,
         "source_revision": revision,
     }
@@ -1243,6 +1492,11 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .passage-group .result:first-of-type { border-top: 0; }
 .more-btn { background: var(--card); color: var(--accent); border: 1px solid var(--accent); padding: 6px 10px; font-size: .85rem; margin-top: 6px; }
 .more-btn:hover { background: var(--accent); color: #fff; }
+.parallel-work { scroll-margin-top: 84px; }
+.parallel-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.parallel-item { border-top: 1px solid var(--line); padding: 8px 0; }
+.parallel-item:first-child { border-top: 0; }
+.parallel-item blockquote { margin: 4px 0 0; padding: 4px 10px; border-left: 3px solid var(--line); }
 .results .result-section + .result-section { margin-top: 8px; }
 .copy-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .86rem; z-index: 50; transition: opacity .18s ease, transform .18s ease; max-width: calc(100vw - 32px); }
 .copy-toast.show { opacity: .96; transform: translateX(-50%) translateY(0); }
