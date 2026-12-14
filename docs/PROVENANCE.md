@@ -26,4 +26,4 @@
 
 ## Validation
 
-`./bin/gate` verifies manifest completeness/decisions, corpus file set, provenance fields, unit/work digests, normalized CJK projection, lb formats, stats, extraction fixture behaviour, deterministic build, and site contracts (surfaces, provenance shown, curated counts, unverified auto indexes, compact `chanwiki.search.v2` index completeness with normalized unit text and curated entries, work-page navigation/target markup, and curated cross-links).
+`./bin/gate` verifies manifest completeness/decisions, corpus file set, provenance fields, unit/work digests, normalized CJK projection, lb formats, stats, extraction fixture behaviour, deterministic build, and site contracts (seven surfaces, Scope manifest browser counts and excluded reasons, provenance shown, curated counts, unverified auto indexes, compact `chanwiki.search.v2` index completeness with normalized unit text and curated entries, work-page navigation/target markup, citation/export files matching committed corpus JSON, canonical/Open Graph/JSON-LD metadata, reading controls, and curated cross-links).

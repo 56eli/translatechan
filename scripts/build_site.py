@@ -26,12 +26,15 @@ CORPUS = ROOT / "data" / "corpus"
 CURATED = ROOT / "data" / "curated"
 DEFAULT_OUT = ROOT / "dist"
 
+SITE_URL = "https://chanwiki.duckdns.org"
+
 NAV = [
     ("search", "/index.html", "Search"),
     ("works", "/works.html", "Works"),
     ("masters", "/masters.html", "Masters & Lineage"),
     ("glossary", "/glossary.html", "Glossary"),
     ("gongan", "/gongan.html", "Gong'an"),
+    ("scope", "/scope.html", "Scope"),
     ("about", "/about.html", "About & Provenance"),
 ]
 
@@ -61,11 +64,48 @@ def pretty_json(data) -> str:
     return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
 
 
-def page(title: str, active: str, body: str, extra_head: str = "") -> str:
+def json_for_script(data) -> str:
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def page(
+    title: str,
+    active: str,
+    body: str,
+    path: str = "/",
+    description: str = "",
+    og_type: str = "website",
+    structured: dict | None = None,
+    extra_head: str = "",
+) -> str:
     nav = "\n".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == active else ""}>{esc(label)}</a>'
         for key, href, label in NAV
     )
+    canonical = SITE_URL + path
+    desc = description or "A provenance-first Classical Chinese Chan corpus (600–1400 CE) built mechanically from pinned CBETA XML P5 witnesses, with locators and citation exports."
+    meta = [
+        f'<link rel="canonical" href="{esc(canonical)}">',
+        f'<meta name="description" content="{esc(desc)}">',
+        f'<meta property="og:site_name" content="Chan Wiki">',
+        f'<meta property="og:title" content="{esc(title)} — Chan Wiki">',
+        f'<meta property="og:description" content="{esc(desc)}">',
+        f'<meta property="og:type" content="{esc(og_type)}">',
+        f'<meta property="og:url" content="{esc(canonical)}">',
+    ]
+    if structured is None:
+        structured = {
+            "@context": "https://schema.org",
+            "@type": "WebSite" if path == "/" else "WebPage",
+            "name": f"{title} — Chan Wiki" if path != "/" else "Chan Wiki",
+            "url": canonical,
+            "description": desc,
+            "inLanguage": "en",
+        }
+    meta.append(f'<script type="application/ld+json">{json_for_script(structured)}</script>')
+    if extra_head:
+        meta.append(extra_head)
+    head_extra = "\n".join(meta)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -73,13 +113,14 @@ def page(title: str, active: str, body: str, extra_head: str = "") -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)} — Chan Wiki</title>
 <link rel="stylesheet" href="/assets/style.css">
-{extra_head}
+{head_extra}
 </head>
 <body>
 <header class="site-header">
   <div class="wrap header-inner">
     <a class="brand" href="/index.html">Chan Wiki</a>
     <nav aria-label="Primary">{nav}</nav>
+    <button type="button" id="theme-toggle" class="tool-btn" aria-pressed="false" title="Toggle dark mode (d)">Dark mode</button>
   </div>
 </header>
 <main class="wrap">
@@ -90,6 +131,7 @@ def page(title: str, active: str, body: str, extra_head: str = "") -> str:
     <p>Chan Wiki · Classical Chinese Chan corpus 600–1400 CE · source texts from <a href="https://www.cbeta.org/">CBETA</a> XML P5 (pinned revision), with provenance and locators.</p>
   </div>
 </footer>
+<div id="copy-toast" class="copy-toast" role="status" aria-live="polite"></div>
 <script src="/assets/app.js" defer></script>
 </body>
 </html>
@@ -112,6 +154,7 @@ def main() -> int:
     (out / "assets").mkdir(parents=True, exist_ok=True)
     (out / "index").mkdir(parents=True, exist_ok=True)
     (out / "data").mkdir(parents=True, exist_ok=True)
+    (out / "export" / "works").mkdir(parents=True, exist_ok=True)
 
     manifest = load_json(MANIFEST)
     revision = manifest["source"]["revision"]
@@ -211,13 +254,22 @@ def main() -> int:
 
         # Work page.
         prov = work["provenance"]
+        canonical_url = f'{SITE_URL}/works/{wid}.html'
+        citation_text = f'Chan Wiki. 《{work["title"]}》 (CBETA {work["cbeta_id"]}). Pinned CBETA XML P5 witness, revision {revision}. {canonical_url}'
         parts = [
-            '<article class="work-page">',
+            f'<article class="work-page" data-work-id="{esc(wid)}" data-cbeta-id="{esc(work["cbeta_id"])}" data-title="{esc(work["title"])}" data-canonical="{esc(canonical_url)}">',
             f'<p class="crumbs"><a href="/works.html">Works</a> / {esc(work["cbeta_id"])}</p>',
             f'<h1 lang="zh-Hant">{esc(work["title"])}</h1>',
             f'<p class="subtitle" lang="zh-Hant">{esc(work["author"] or "Author not recorded")} · {esc(work["extent"] or "")} · {esc(work["dynasty"] or "dynasty not recorded")}</p>',
-            f'<p class="work-actions"><a href="/?work={esc(wid)}">Search within this work</a> · <a href="#provenance">Provenance</a></p>',
+            f'<p class="work-actions"><a href="/?work={esc(wid)}">Search within this work</a> · <a href="#cite">Cite &amp; export</a> · <a href="#provenance">Provenance</a></p>',
             f'<p class="work-stats">{meta["units"]:,} units · {meta["juans"]} juan/fascicles · {meta["characters"]:,} CJK characters · lb {esc(meta["first_lb"])}–{esc(meta["last_lb"])}</p>',
+            '<div class="reading-tools" role="group" aria-label="Reading display controls">',
+            '<span class="small">Display:</span>',
+            '<button type="button" class="tool-btn" id="font-smaller" title="Smaller text (-)">A−</button>',
+            '<button type="button" class="tool-btn" id="font-larger" title="Larger text (+)">A+</button>',
+            '<button type="button" class="tool-btn" id="vertical-toggle" aria-pressed="false" title="Toggle vertical writing (t)">Vertical text</button>',
+            '<span class="small shortcut-hint">Shortcuts: j/k next/prev passage · [ / ] prev/next work · c copy work citation · d dark mode · t vertical text</span>',
+            '</div>',
         ]
         body_parts = ['<div class="body-text" lang="zh-Hant">']
         toc_items: list[tuple[str, str]] = []
@@ -294,6 +346,16 @@ def main() -> int:
             pager.append("<span></span>")
         pager.append("</nav>")
         parts.extend(pager)
+        parts.extend([
+            '<section class="citation-box" id="cite">',
+            '<h2>Cite &amp; export</h2>',
+            f'<p id="work-citation" class="citation-text">{esc(citation_text)}</p>',
+            '<p class="small">Passage citations: click a line number (<code>lb</code>) beside any passage to copy its locator citation and stable URL. Export this work: '
+            f'<a href="/export/works/{esc(wid)}.txt" download>.txt</a> · <a href="/export/works/{esc(wid)}.json" download>.json</a> · '
+            f'<a href="/export/works/{esc(wid)}.json" target="_blank" rel="noopener">view JSON</a></p>',
+            '<p><button type="button" class="copy-btn" data-copy-target="work-citation">Copy work citation</button></p>',
+            '</section>',
+        ])
         if meta["aliases"] or meta["title_zh_alias"] or meta["title_en_alias"]:
             parts.append('<section class="aliases"><h2>Aliases &amp; popular titles</h2><p lang="zh-Hant">' + esc(" · ".join(filter(None, [meta["title_zh_alias"], meta["title_en_alias"]] + meta["aliases"]))) + "</p></section>")
         parts.extend([
@@ -314,10 +376,65 @@ def main() -> int:
             '</section>',
             '</article>',
         ])
+        work_description = (
+            f'{work["author"] or "Author not recorded"} · {work["dynasty"] or "dynasty not recorded"} · '
+            f'{meta["units"]:,} units · CBETA {work["cbeta_id"]}. Read with locators, citation and provenance.'
+        )
+        structured = {
+            "@context": "https://schema.org",
+            "@type": "CreativeWork",
+            "name": work["title"],
+            "identifier": work["cbeta_id"],
+            "url": canonical_url,
+            "inLanguage": "zh-Hant",
+            "isPartOf": {
+                "@type": "Collection",
+                "name": "Chan Wiki",
+                "url": SITE_URL + "/",
+            },
+            "description": work_description,
+        }
+        if work.get("author"):
+            structured["author"] = {"@type": "Person", "name": work["author"]}
         (out / "works" / f"{wid}.html").write_text(
-            page(f'{work["title"]} ({work["cbeta_id"]})', "works", "\n".join(parts)),
+            page(
+                f'{work["title"]} ({work["cbeta_id"]})',
+                "works",
+                "\n".join(parts),
+                path=f"/works/{wid}.html",
+                description=work_description,
+                og_type="article",
+                structured=structured,
+            ),
             encoding="utf-8",
         )
+        # Deterministic per-work downloads: plain text with locators, and the corpus JSON.
+        export_lines = [
+            work["title"],
+            f'CBETA {work["cbeta_id"]} · {work["author"] or "Author not recorded"} · {work["extent"] or ""} · {work["dynasty"] or "dynasty not recorded"}',
+            f'Source: CBETA XML P5 revision {prov["source_revision"]}; source SHA-256 {prov["source_sha256"]}',
+            f'Work digest: {work["digest"]}',
+            f'Citation: {citation_text}',
+            f'Canonical JSON: {SITE_URL}/export/works/{wid}.json',
+            "",
+        ]
+        prev_export_juan = None
+        prev_export_heading = None
+        for u in work["units"]:
+            if u["juan"] != prev_export_juan:
+                prev_export_juan = u["juan"]
+                export_lines.append(f'== Juan {u["juan"]} ==')
+                prev_export_heading = None
+            if u["heading"] and u["heading"] != prev_export_heading:
+                export_lines.append(f'## {u["heading"]}')
+                prev_export_heading = u["heading"]
+            if u["type"] == "verse":
+                export_lines.append(f'[{u["id"]} lb {u["lb_start"]}–{u["lb_end"]}]')
+                export_lines.extend("  " + line for line in u["text"].split("\n"))
+            else:
+                export_lines.append(f'[{u["id"]} lb {u["lb_start"]}–{u["lb_end"]}] {u["text"]}')
+        (out / "export" / "works" / f"{wid}.txt").write_text("\n".join(export_lines) + "\n", encoding="utf-8")
+        (out / "export" / "works" / f"{wid}.json").write_text(pretty_json(work), encoding="utf-8")
 
         for u in work["units"]:
             h = u["heading"] or ""
@@ -407,7 +524,7 @@ def main() -> int:
 <div id="search-results" class="results"></div>
 <noscript><p>Client-side search requires JavaScript. You can still browse <a href="/works.html">Works</a>, <a href="/masters.html">Masters</a>, <a href="/glossary.html">Glossary</a>, and <a href="/gongan.html">Gong'an</a>.</p></noscript>
 """
-    (out / "index.html").write_text(page("Search", "search", search_body), encoding="utf-8")
+    (out / "index.html").write_text(page("Search", "search", search_body, path="/", description=f"Full-text client-side search across {len(works_meta)} works and {total_units:,} structurally extracted units from the pinned CBETA XML P5 Chan corpus."), encoding="utf-8")
 
     # ---------- Works listing ----------
     rows = []
@@ -450,7 +567,7 @@ def main() -> int:
 {''.join(rows)}
 </tbody></table></div>
 """
-    (out / "works.html").write_text(page("Works", "works", works_body), encoding="utf-8")
+    (out / "works.html").write_text(page("Works", "works", works_body, path="/works.html", description=f"Browse {len(works_meta)} included Chan works with metadata, locators and provenance."), encoding="utf-8")
 
     # ---------- Masters & lineage ----------
     master_cards = []
@@ -514,7 +631,7 @@ def main() -> int:
 <p class="small">Showing top 300 of {len(people_entries)} entries; full automatic index in <a href="/index/people.json">/index/people.json</a>.</p>
 </section>
 """
-    (out / "masters.html").write_text(page("Masters & Lineage", "masters", masters_body), encoding="utf-8")
+    (out / "masters.html").write_text(page("Masters & Lineage", "masters", masters_body, path="/masters.html", description=f"{len(masters)} curated Chan lineage profiles plus an explicitly unverified automatic person index."), encoding="utf-8")
 
     # ---------- Glossary ----------
     gloss_cards = []
@@ -534,7 +651,7 @@ def main() -> int:
 <p class="lead">{len(glossary)} curated Chan terms. Definitions and references are the curated layer; corpus text itself is Chinese with locators on each work page.</p>
 <div class="cards">{''.join(gloss_cards)}</div>
 """
-    (out / "glossary.html").write_text(page("Glossary", "glossary", glossary_body), encoding="utf-8")
+    (out / "glossary.html").write_text(page("Glossary", "glossary", glossary_body, path="/glossary.html", description=f"{len(glossary)} curated Classical Chinese Chan terms and references."), encoding="utf-8")
 
     # ---------- Gong'an ----------
     gongan_cards = []
@@ -562,7 +679,59 @@ def main() -> int:
 <p class="lead">{len(gongan)} curated gong'an entries from the existing curated layer. Full body texts and locators live on the <a href="/works.html">Works</a> pages.</p>
 <div class="cards">{''.join(gongan_cards)}</div>
 """
-    (out / "gongan.html").write_text(page("Gong'an", "gongan", gongan_body), encoding="utf-8")
+    (out / "gongan.html").write_text(page("Gong'an", "gongan", gongan_body, path="/gongan.html", description=f"{len(gongan)} curated gong'an entries cross-linked to the Chan corpus."), encoding="utf-8")
+
+    # ---------- Scope / manifest browser ----------
+    all_entries = manifest["entries"]
+    scope_canons = sorted({e["canon"] for e in all_entries})
+    scope_rows = []
+    for e in all_entries:
+        included = bool(e.get("included"))
+        decision_label = "Included" if included else "Excluded"
+        wid_scope = e.get("work_id", "")
+        if included and wid_scope in entries:
+            id_html = f'<a href="/works/{esc(wid_scope)}.html">{esc(e["cbeta_id"])}</a>'
+        else:
+            id_html = esc(e["cbeta_id"])
+        search_bits = " ".join(
+            str(x or "")
+            for x in [e.get("work_id"), e.get("cbeta_id"), e.get("cbeta_meta_id"), e.get("title"), e.get("author"), e.get("canon"), e.get("category"), e.get("orig_category"), e.get("decision"), e.get("reason"), e.get("reason_date")]
+        )
+        scope_rows.append(
+            f'<tr data-decision="{esc(e.get("decision", ""))}" data-canon="{esc(e.get("canon", ""))}" data-search="{esc(search_bits)}">'
+            f'<td><span class="badge{" warn" if not included else ""}">{decision_label}</span></td>'
+            f'<td>{id_html}<div class="small">{esc(wid_scope)}</div></td>'
+            f'<td>{esc(e.get("title", ""))}<div class="small">{esc(e.get("author", ""))}</div></td>'
+            f'<td>{esc(e.get("canon", ""))}</td><td>{esc(e.get("orig_category") or e.get("category") or "")}</td>'
+            f'<td>{esc(e.get("dynasty") or "—")}</td>'
+            f'<td>{esc(e.get("reason", ""))}</td><td class="num">{esc(e.get("reason_date", ""))}</td></tr>'
+        )
+    scope_body = f"""
+<h1>Scope &amp; Manifest</h1>
+<p class="lead">Every one of the {len(all_entries):,} CBETA works reviewed for Chan Wiki has a dated inclusion or exclusion reason. Included works ({manifest["counts"]["included"]:,}) link to their corpus pages; excluded works ({manifest["counts"]["excluded"]:,}) remain listed here so the boundary of the corpus is auditable. Machine-readable manifest: <a href="/data/manifest.json">/data/manifest.json</a>.</p>
+<p class="small">Source set: T47, T48, T51 and X from <a href="https://github.com/cbeta-org/xml-p5">cbeta-org/xml-p5</a> at revision <code>{esc(revision)}</code>. Owner directive recorded {esc(manifest["source"].get("owner_directive_utc", ""))}: “{esc(manifest["source"].get("owner_directive", ""))}”.</p>
+<div class="filters works-filters">
+  <label>Filter <input id="scope-q" type="search" placeholder="title, CBETA id, category, reason" autocomplete="off"></label>
+  <label>Decision <select id="scope-decision"><option value="">All</option><option value="include">Included</option><option value="exclude">Excluded</option></select></label>
+  <label>Canon <select id="scope-canon"><option value="">All</option>{''.join(f'<option value="{esc(x)}">{esc(x)}</option>' for x in scope_canons)}</select></label>
+</div>
+<p id="scope-status" class="status">Showing {len(all_entries):,} of {len(all_entries):,} manifest entries</p>
+<div class="table-wrap"><table id="scope-table">
+<thead><tr><th>Decision</th><th>CBETA ID</th><th>Title / author</th><th>Canon</th><th>Category</th><th>Dynasty</th><th>Reason</th><th class="num">Decided</th></tr></thead>
+<tbody>
+{''.join(scope_rows)}
+</tbody></table></div>
+"""
+    (out / "scope.html").write_text(
+        page(
+            "Scope & Manifest",
+            "scope",
+            scope_body,
+            path="/scope.html",
+            description=f"Searchable dated inclusion and exclusion decisions for all {len(all_entries):,} CBETA works reviewed for Chan Wiki.",
+        ),
+        encoding="utf-8",
+    )
 
     # ---------- About / provenance ----------
     cat_counts = Counter(e["orig_category"] or e["category"] or "uncategorised" for e in manifest["entries"] if e.get("included"))
@@ -584,6 +753,7 @@ def main() -> int:
 <li>Explicitly excluded: <strong>{manifest["counts"]["excluded"]:,}</strong> (non-Chan categories, duplicates/alternate records, front-matter fragments, and post-1400 original compositions outside the 600–1400 scope)</li>
 <li>Boundary-period later histories/anthologies compiling earlier Chan material, and Korean/Japanese Chan-primary works through the 14th century, are included with a dated reason per work; every inclusion and exclusion reason is recorded in the manifest.</li>
 <li>Owner directive recorded {esc(manifest["source"].get("owner_directive_utc", ""))}: “{esc(manifest["source"].get("owner_directive", ""))}”</li>
+<li>Every inclusion and exclusion reason is browsable and filterable on the <a href="/scope.html">Scope &amp; Manifest</a> page.</li>
 </ul>
 <table><thead><tr><th>Included by CBETA category</th><th class="num">Works</th></tr></thead><tbody>{cat_rows}</tbody></table>
 </section>
@@ -604,11 +774,15 @@ def main() -> int:
 <p>Lineage profiles ({len(masters)}), glossary entries ({len(glossary)}), gong'an entries ({len(gongan)}), and aliases are curated metadata carried alongside the witness corpus. The corpus-derived person and work indexes at <a href="/index/people.json">/index/people.json</a> and <a href="/index/works.json">/index/works.json</a> are marked unverified; they are generated automatically and are not a substitute for the curated lineage layer or the dated manifest.</p>
 </section>
 <section>
+<h2>Translations</h2>
+<p>No translations are included in this release. The site keeps witness text, structural extraction, and curated metadata in separate layers so a future translation layer could be added later without altering the source text; this is intentionally left open, not scheduled.</p>
+</section>
+<section>
 <h2>Attribution</h2>
 <p>Source texts: CBETA Chinese Buddhist Electronic Text Association, <a href="https://www.cbeta.org/">https://www.cbeta.org/</a> (XML P5). CBETA availability/attribution terms travel with the witness XML header; this site preserves CBETA identifiers, witnesses and locators so each passage can be checked against the source. The Chinese texts are hosted for study and provenance inspection; see the source CBETA headers and repository license information for reuse terms.</p>
 </section>
 """
-    (out / "about.html").write_text(page("About & Provenance", "about", about_body), encoding="utf-8")
+    (out / "about.html").write_text(page("About & Provenance", "about", about_body, path="/about.html", description="Method, provenance, CBETA witness pinning, manifest scope, and citation/export model for Chan Wiki."), encoding="utf-8")
 
     # ---------- Search index and static assets ----------
     curated_search = []
@@ -705,7 +879,7 @@ def main() -> int:
     (out / "assets" / "app.js").write_text(JS, encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for href in ["/", "/works.html", "/masters.html", "/glossary.html", "/gongan.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
+    for href in ["/", "/works.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
         sitemap.append(f"<url><loc>https://chanwiki.duckdns.org{href}</loc></url>")
     sitemap.append("</urlset>")
     (out / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
@@ -724,15 +898,17 @@ def main() -> int:
     return 0
 
 
-CSS = r""":root { --ink:#1e2328; --muted:#5e6770; --line:#d8dde2; --paper:#fbfaf7; --card:#fff; --accent:#7a3e24; --accent2:#2f5d50; --warn:#8a5a00; }
+CSS = r""":root { --ink:#1e2328; --muted:#5e6770; --line:#d8dde2; --paper:#fbfaf7; --card:#fff; --accent:#7a3e24; --accent2:#2f5d50; --warn:#8a5a00; --code-bg:#f0eee9; --mark:#ffe9a8; --target:#fff3c4; --target-line:#e5c56a; --badge:#e7f0ec; --badge-warn:#fff0d2; }
+html[data-theme="dark"] { --ink:#e7e2d8; --muted:#a9ada8; --line:#393f45; --paper:#15181b; --card:#20252a; --accent:#d79a76; --accent2:#8fc8b4; --warn:#e0b35a; --code-bg:#2b3036; --mark:#5c4b17; --target:#443a18; --target-line:#806c25; --badge:#24352f; --badge-warn:#3c3119; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif; line-height: 1.62; }
 body { margin: 0; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:hover { color: var(--accent2); }
 .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
-.site-header { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+.site-header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
 .header-inner { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 24px; padding-top: 12px; padding-bottom: 12px; }
+#theme-toggle { margin-left: auto; padding: 4px 9px; font-size: .8rem; }
 .brand { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; letter-spacing: .02em; }
 nav { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .93rem; }
 nav a { text-decoration: none; padding: 2px 0; border-bottom: 2px solid transparent; color: var(--muted); }
@@ -752,9 +928,15 @@ p { margin: 0 0 12px; }
 .search-row input { flex: 1; padding: 10px 12px; font-size: 1rem; border: 1px solid var(--line); border-radius: 6px; }
 button { padding: 10px 16px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; cursor: pointer; }
 button:hover { background: var(--accent2); }
+button:disabled { opacity: .45; cursor: default; }
+.tool-btn { padding: 5px 10px; font-size: .82rem; background: var(--card); color: var(--accent); border: 1px solid var(--accent); }
+.tool-btn:hover { background: var(--accent); color: #fff; }
+.tool-btn[aria-pressed="true"] { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+.reading-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 14px; }
+.reading-tools .shortcut-hint { margin-left: 4px; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; }
 .filters label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }
-.filters select, .filters input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); max-width: 280px; }
+.filters select, .filters input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--ink); max-width: 280px; }
 .works-filters label { flex-direction: row; align-items: center; gap: 8px; font-size: .88rem; }
 .status { color: var(--muted); font-size: .9rem; margin: 12px 0; }
 .results { display: flex; flex-direction: column; gap: 10px; }
@@ -762,36 +944,45 @@ button:hover { background: var(--accent2); }
 .result-title { font-weight: 600; margin-bottom: 3px; }
 .result-meta { font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
 .snippet { font-size: .95rem; }
-mark { background: #ffe9a8; }
-.provenance-box, .aliases { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+mark { background: var(--mark); }
+.provenance-box, .aliases, .citation-box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.citation-text { font-size: .93rem; overflow-wrap: anywhere; }
 .meta-grid { display: grid; grid-template-columns: minmax(130px, 180px) 1fr; gap: 4px 14px; margin: 8px 0; font-size: .88rem; }
 .meta-grid dt { color: var(--muted); }
 .meta-grid dd { margin: 0; overflow-wrap: anywhere; }
 .meta-grid.compact { grid-template-columns: 100px 1fr; }
-code { background: #f0eee9; padding: 1px 5px; border-radius: 4px; font-size: .86em; overflow-wrap: anywhere; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: .86em; overflow-wrap: anywhere; }
 code.hash { font-size: .75rem; }
 .work-actions { font-size: .9rem; margin: 0 0 10px; }
 .work-stats { color: var(--muted); font-size: .86rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px 0; }
 details.toc { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; margin: 12px 0; }
 details.toc summary { cursor: pointer; font-weight: 600; }
 .toc-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: .86rem; color: var(--muted); }
-.toc-jump select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); max-width: 100%; min-width: 240px; }
-.body-text { margin-top: 18px; }
+.toc-jump select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--ink); max-width: 100%; min-width: 240px; }
+.body-text { margin-top: 18px; font-size: calc(1rem + var(--font-step, 0rem)); }
+html[data-font-size="1"] { --font-step: .1rem; }
+html[data-font-size="2"] { --font-step: .2rem; }
+html[data-font-size="3"] { --font-step: .32rem; }
+html[data-font-size="4"] { --font-step: .46rem; }
+.vertical-writing .body-text { writing-mode: vertical-rl; text-orientation: mixed; max-height: 76vh; overflow-x: auto; overflow-y: hidden; padding: 14px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; }
+.vertical-writing .body-text .unit { margin: 0 0 0 10px; }
+.vertical-writing .body-text .unit.verse { white-space: nowrap; }
 .section-heading { margin-top: 28px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--accent2); }
 .juan-heading { margin-top: 32px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--accent2); }
 .section-heading, .juan-heading, .unit { scroll-margin-top: 84px; }
 .unit { margin: 0 0 10px; position: relative; padding-left: 0; }
 .unit.verse { white-space: normal; font-family: inherit; }
-.unit .lb { display: inline-block; font-size: .68rem; color: #8a8f94; margin-right: 6px; vertical-align: baseline; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.unit:target, .section-heading:target, .juan-heading:target { background: #fff3c4; box-shadow: 0 0 0 1px #e5c56a; border-radius: 4px; }
+.unit .lb { display: inline-block; font-size: .68rem; color: var(--muted); margin-right: 6px; vertical-align: baseline; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: copy; border-bottom: 1px dotted var(--line); }
+.unit .lb:hover, .unit .lb:focus { color: var(--accent); outline: 1px solid var(--accent); border-radius: 2px; }
+.unit:target, .section-heading:target, .juan-heading:target { background: var(--target); box-shadow: 0 0 0 1px var(--target-line); border-radius: 4px; }
 .work-pager { display: flex; justify-content: space-between; gap: 16px; margin: 28px 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: .9rem; }
 .work-pager .pager-next { margin-left: auto; text-align: right; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
 .cards { display: grid; gap: 12px; }
 .master-card h2, .card h2 { margin-top: 0; }
 .zh { font-size: 1.05rem; }
-.badge { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; background: #e7f0ec; color: var(--accent2); vertical-align: middle; }
-.badge.warn { background: #fff0d2; color: var(--warn); }
+.badge { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; background: var(--badge); color: var(--accent2); vertical-align: middle; }
+.badge.warn { background: var(--badge-warn); color: var(--warn); }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: .88rem; background: var(--card); }
 th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
@@ -804,9 +995,12 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .group-title { font-weight: 700; }
 .passage-group .result { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0; background: transparent; }
 .passage-group .result:first-of-type { border-top: 0; }
-.more-btn { background: #fff; color: var(--accent); border: 1px solid var(--accent); padding: 6px 10px; font-size: .85rem; margin-top: 6px; }
+.more-btn { background: var(--card); color: var(--accent); border: 1px solid var(--accent); padding: 6px 10px; font-size: .85rem; margin-top: 6px; }
 .more-btn:hover { background: var(--accent); color: #fff; }
 .results .result-section + .result-section { margin-top: 8px; }
+.copy-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .86rem; z-index: 50; transition: opacity .18s ease, transform .18s ease; max-width: calc(100vw - 32px); }
+.copy-toast.show { opacity: .96; transform: translateX(-50%) translateY(0); }
+@media (prefers-reduced-motion: reduce) { .copy-toast { transition: none; } }
 @media (max-width: 640px) { .meta-grid { grid-template-columns: 1fr; } .search-row { flex-direction: column; } main { padding-top: 18px; } }
 """
 
@@ -821,6 +1015,205 @@ JS = r"""(function () {
     });
   }
   function fmt(n) { return Number(n).toLocaleString(); }
+
+  function storageGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storageSet(key, val) {
+    try { window.localStorage.setItem(key, val); } catch (e) {}
+  }
+
+  var toastEl = document.getElementById("copy-toast");
+  var toastTimer = null;
+  function showToast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2400);
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+  function copyText(text, done) {
+    function finish(ok) { if (done) done(ok); }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { finish(true); }, function () { finish(fallbackCopy(text)); });
+    } else {
+      finish(fallbackCopy(text));
+    }
+  }
+
+  // Site-wide dark mode preference.
+  var themeBtn = document.getElementById("theme-toggle");
+  function applyTheme(theme) {
+    if (theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.removeAttribute("data-theme");
+    if (themeBtn) {
+      themeBtn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+      themeBtn.textContent = theme === "dark" ? "Light mode" : "Dark mode";
+    }
+  }
+  function toggleTheme() {
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    storageSet("chanwiki.theme", next);
+    applyTheme(next);
+  }
+  var initialTheme = storageGet("chanwiki.theme");
+  if (!initialTheme) {
+    initialTheme = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
+  applyTheme(initialTheme);
+  if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
+
+  // Work page reading controls, citations and shortcuts.
+  var workArticle = document.querySelector(".work-page");
+  var verticalBtn = document.getElementById("vertical-toggle");
+  function applyFontSize(size) {
+    var clamped = Math.max(0, Math.min(4, size));
+    document.documentElement.setAttribute("data-font-size", String(clamped));
+    var sm = document.getElementById("font-smaller");
+    var lg = document.getElementById("font-larger");
+    if (sm) sm.disabled = clamped === 0;
+    if (lg) lg.disabled = clamped === 4;
+    return clamped;
+  }
+  function currentFontSize() {
+    var v = parseInt(document.documentElement.getAttribute("data-font-size") || "0", 10);
+    return isNaN(v) ? 0 : v;
+  }
+  function setFontSize(size) {
+    var v = applyFontSize(size);
+    storageSet("chanwiki.fontSize", String(v));
+  }
+  function applyVertical(on) {
+    document.body.classList.toggle("vertical-writing", !!on);
+    if (verticalBtn) verticalBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  function toggleVertical() {
+    var on = !document.body.classList.contains("vertical-writing");
+    storageSet("chanwiki.vertical", on ? "1" : "0");
+    applyVertical(on);
+  }
+  function savedFontSize() {
+    var raw = parseInt(storageGet("chanwiki.fontSize") || "0", 10);
+    return isNaN(raw) ? 0 : raw;
+  }
+  applyFontSize(savedFontSize());
+  applyVertical(storageGet("chanwiki.vertical") === "1");
+
+  if (workArticle) {
+    var smBtn = document.getElementById("font-smaller");
+    var lgBtn = document.getElementById("font-larger");
+    if (smBtn) smBtn.addEventListener("click", function () { setFontSize(currentFontSize() - 1); });
+    if (lgBtn) lgBtn.addEventListener("click", function () { setFontSize(currentFontSize() + 1); });
+    if (verticalBtn) verticalBtn.addEventListener("click", toggleVertical);
+
+    Array.prototype.forEach.call(document.querySelectorAll(".copy-btn"), function (btn) {
+      btn.addEventListener("click", function () {
+        var target = document.getElementById(btn.getAttribute("data-copy-target") || "");
+        if (!target) return;
+        copyText(target.textContent, function (ok) {
+          showToast(ok ? "Copied work citation" : "Copy failed; select the citation text to copy");
+        });
+      });
+    });
+
+    var workTitle = workArticle.getAttribute("data-title") || "";
+    var workCbeta = workArticle.getAttribute("data-cbeta-id") || "";
+    var workCanonical = workArticle.getAttribute("data-canonical") || window.location.href.split("#")[0];
+    function unitCitation(unit, lbRange) {
+      var juan = unit.getAttribute("data-juan") || "";
+      return "Chan Wiki. 《" + workTitle + "》 (CBETA " + workCbeta + "), juan " + juan +
+        ", lb " + lbRange + ". " + workCanonical + "#" + unit.id;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll(".unit .lb"), function (lb) {
+      lb.setAttribute("role", "button");
+      lb.setAttribute("tabindex", "0");
+      lb.setAttribute("aria-label", "Copy passage citation for lb " + (lb.getAttribute("data-lb") || ""));
+      function copyPassage() {
+        var unit = lb.parentElement;
+        while (unit && !(unit.classList && unit.classList.contains("unit"))) unit = unit.parentElement;
+        if (!unit) return;
+        var lbRange = lb.getAttribute("data-lb") || ((unit.getAttribute("data-lb-start") || "") + "–" + (unit.getAttribute("data-lb-end") || ""));
+        var citation = unitCitation(unit, lbRange);
+        copyText(citation, function (ok) {
+          showToast(ok ? "Copied passage citation for lb " + lbRange : "Copy failed; select the passage URL to copy");
+        });
+      }
+      lb.addEventListener("click", copyPassage);
+      lb.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copyPassage(); }
+      });
+    });
+
+    var unitEls = Array.prototype.slice.call(workArticle.querySelectorAll(".unit"));
+    var unitCursor = -1;
+    function visibleUnitIndex() {
+      if (unitCursor >= 0 && unitCursor < unitEls.length) return unitCursor;
+      var best = 0;
+      for (var i = 0; i < unitEls.length; i++) {
+        if (unitEls[i].getBoundingClientRect().top >= 90) { best = i; break; }
+        best = i;
+      }
+      return best;
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      var tag = t && t.tagName ? t.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+      if (e.key === "d") { e.preventDefault(); toggleTheme(); return; }
+      if (e.key === "t") { e.preventDefault(); toggleVertical(); return; }
+      if (e.key === "+" || e.key === "=") { e.preventDefault(); setFontSize(currentFontSize() + 1); return; }
+      if (e.key === "-") { e.preventDefault(); setFontSize(currentFontSize() - 1); return; }
+      if (e.key === "c") {
+        var ct = document.getElementById("work-citation");
+        if (ct) {
+          e.preventDefault();
+          copyText(ct.textContent, function (ok) { showToast(ok ? "Copied work citation" : "Copy failed; select the citation text to copy"); });
+        }
+        return;
+      }
+      if (e.key === "j" || e.key === "k") {
+        if (!unitEls.length) return;
+        e.preventDefault();
+        var idx = visibleUnitIndex() + (e.key === "j" ? 1 : -1);
+        idx = Math.max(0, Math.min(unitEls.length - 1, idx));
+        unitCursor = idx;
+        unitEls[idx].scrollIntoView({ block: "start" });
+        return;
+      }
+      if (e.key === "[") {
+        var prev = document.querySelector(".work-pager .pager-prev");
+        if (prev) { e.preventDefault(); window.location.href = prev.href; }
+        return;
+      }
+      if (e.key === "]") {
+        var next = document.querySelector(".work-pager .pager-next");
+        if (next) { e.preventDefault(); window.location.href = next.href; }
+      }
+    });
+  } else {
+    document.addEventListener("keydown", function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      var tag = t && t.tagName ? t.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+      if (e.key === "d") { e.preventDefault(); toggleTheme(); }
+    });
+  }
 
   // Work page section jump menu.
   var workJump = document.getElementById("work-jump");
@@ -862,6 +1255,34 @@ JS = r"""(function () {
       if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "input", filterWorks);
     });
     filterWorks();
+  }
+
+  // Scope / manifest filter.
+  var scopeTable = document.getElementById("scope-table");
+  if (scopeTable) {
+    var sRows = Array.prototype.slice.call(scopeTable.querySelectorAll("tbody tr"));
+    var sqEl = document.getElementById("scope-q");
+    var sdEl = document.getElementById("scope-decision");
+    var scEl = document.getElementById("scope-canon");
+    var sStatus = document.getElementById("scope-status");
+    function filterScope() {
+      var q = (sqEl && sqEl.value || "").trim().toLowerCase();
+      var dec = sdEl ? sdEl.value : "";
+      var canon = scEl ? scEl.value : "";
+      var shown = 0;
+      sRows.forEach(function (r) {
+        var ok = (!dec || r.dataset.decision === dec) &&
+                 (!canon || r.dataset.canon === canon) &&
+                 (!q || (r.dataset.search || "").toLowerCase().indexOf(q) !== -1);
+        r.style.display = ok ? "" : "none";
+        if (ok) shown++;
+      });
+      if (sStatus) sStatus.textContent = "Showing " + shown.toLocaleString() + " of " + sRows.length.toLocaleString() + " manifest entries";
+    }
+    [sqEl, sdEl, scEl].forEach(function (el) {
+      if (el) el.addEventListener(el.tagName === "SELECT" ? "change" : "input", filterScope);
+    });
+    filterScope();
   }
 
   // Search page.

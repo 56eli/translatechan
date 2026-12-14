@@ -8,7 +8,7 @@ A minimal, provenance-first Classical Chinese Chan corpus (600–1400 CE) built 
 - `data/corpus/<work_id>.json` — committed extracted corpus for every included work, keyed by lowercase CBETA id (e.g. `t48n2005`). Each work records clean display text, normalized CJK, `lb` locator range per unit, structural headings, witness/revision/rule/source-hash/work-digest provenance, and per-unit digests.
 - `data/curated/` — curated metadata carried over from the earlier project: 60 master/lineage profiles, 31 glossary terms, 24 gong'an entries, and aliases.
 - `scripts/extract_corpus.py` — mechanical extraction rule `chanwiki.extract.v1` (Python stdlib).
-- `scripts/build_site.py` — deterministic static-site generator (Python stdlib) producing six surfaces: Search, Works, Masters & Lineage, Glossary, Gong'an, About & Provenance. Client-side search is vanilla JS over a compact pre-normalized index (title/alias/curated matches, passage hits grouped by work, shareable URL query state); no Node/npm, no framework, no external CDN. Work pages carry a contents jump menu, provenance after the text, and target highlights.
+- `scripts/build_site.py` — deterministic static-site generator (Python stdlib) producing seven surfaces: Search, Works, Masters & Lineage, Glossary, Gong'an, Scope & Manifest, and About & Provenance. Client-side search is vanilla JS over a compact pre-normalized index (title/alias/curated matches, passage hits grouped by work, shareable URL query state); no Node/npm, no framework, no external CDN. Work pages carry a contents jump menu, provenance after the text, target highlights, per-passage copy-citation on `lb` locators, work-level citation and per-work `.txt`/`.json` exports, reading controls (font size, vertical text, dark mode, keyboard shortcuts), and canonical/Open Graph/JSON-LD metadata. The Scope page makes every dated manifest inclusion/exclusion decision filterable, including excluded works.
 - `scripts/validate_manifest.py`, `scripts/validate_corpus.py`, `scripts/test_extraction.py`, `scripts/test_site.py`, `bin/gate` — offline deterministic gates.
 - `bin/deploy-chanwiki` — explicit deploy command (builds, gates, then syncs `dist/` to `/srv/chanwiki`).
 
@@ -39,6 +39,10 @@ python3 scripts/extract_corpus.py --xml-cache ~/.cache/chanwiki/cbeta-xml --chec
 - **Extraction rule**: `chanwiki.extract.v1`. CBETA structural headings (`head`/`mulu`/`cb:jhead`) set the heading; body blocks (`p`, `lg`, leaf list/dialogue/byline blocks) become units in document order. No hand segmentation or speaker invention. Apparatus `note`/`rdg` are omitted from clean display body in this first release.
 - **Per unit**: clean display text, normalized CJK, `juan`, heading, `lb_start`/`lb_end` range, digest. One preserved witness anomaly has non-lexical `lb` order (`x82n1571/u003212`).
 - **Retired vocabulary**: old W1 collation-status / R-A / R-B taxonomy, hand retellings, AI English, translation matrix, and placeholder surfaces are not part of the new corpus or site; git history keeps them.
+
+## Translations
+
+No translations are included in this release. The site keeps witness text, structural extraction, and curated metadata in separate layers so a future translation layer can be added later without changing the source text; that option is intentionally left open and unscheduled.
 
 ## Hosting
 
