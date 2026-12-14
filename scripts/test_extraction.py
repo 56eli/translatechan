@@ -18,10 +18,10 @@ FIXTURE = """<?xml version="1.0" encoding="UTF-8"?>
 <lb n="0001a01" ed="T"/>
 <cb:div type="other"><cb:mulu level="1" type="其他">趙州狗子</cb:mulu><head>趙州狗子</head>
 <lb n="0001a02" ed="T"/>
-<p>僧問：「狗子還有佛性也無？」師云：「無。」<note place="inline">注釋不應入正文</note>
-<lb n="0001a03" ed="T"/><app><lem>州</lem><rdg>洲</rdg></app>云：「無門關。」</p>
+<p>僧問：「狗子還有佛性也無？」師云：「無。」<note place="inline" n="1">注釋不應入正文</note>
+<lb n="0001a03" ed="T"/><app><lem>州</lem><rdg wit="R142">洲</rdg><rdg>洲洲</rdg></app>云：「無門關。」</p>
 <lb n="0001a04" ed="T"/>
-<lg><l>大道無門、<caesura/>千差有路，</l><l>透得此關，<lb n="0001a05" ed="T"/>乾坤獨步。</l></lg>
+<lg><l>大道無門、<caesura/>千差有路，<note place="foot">偈注不應入正文</note></l><l>透得此關，<lb n="0001a05" ed="T"/>乾坤獨步。</l></lg>
 <lb n="0001a06" ed="T"/>
 <lb n="0010b01" ed="R999"/>
 </cb:div>
@@ -55,7 +55,10 @@ def main() -> int:
             "manifest_release_date": "2026-12-14",
         }
         work = ec.extract_work(p, entry)
+        assert work["schema"] == "chanwiki.work.v2"
+        assert work["provenance"]["extraction_rule"] == "chanwiki.extract.v2"
         assert work["stats"]["units"] == 2, work["stats"]
+        assert work["stats"]["notes"] == 2 and work["stats"]["variants"] == 2, work["stats"]
         assert work["stats"]["first_lb"] == "0001a01"
         assert work["stats"]["last_lb"] == "0001a06"
         u1, u2 = work["units"]
@@ -69,6 +72,46 @@ def main() -> int:
         assert "大道無門" in u2["text"] and "乾坤獨步" in u2["text"]
         assert "大道無門" in u2["normalized"] and "乾坤獨步" in u2["normalized"]
         assert u2["lb_end"] == "0001a05"
+        # apparatus is captured separately with unit ids and witness locators;
+        # clean body text above is unchanged and never contains apparatus text.
+        assert work["notes"] == [
+            {
+                "unit_id": "u000001",
+                "text": "注釋不應入正文",
+                "place": "inline",
+                "n": "1",
+                "lb_start": "0001a02",
+                "lb_end": "0001a02",
+            },
+            {
+                "unit_id": "u000002",
+                "text": "偈注不應入正文",
+                "place": "foot",
+                "n": None,
+                "lb_start": "0001a04",
+                "lb_end": "0001a04",
+            },
+        ], work["notes"]
+        assert work["variants"] == [
+            {
+                "unit_id": "u000001",
+                "lemma": "州",
+                "reading": "洲",
+                "witness": "R142",
+                "lb_start": "0001a03",
+                "lb_end": "0001a03",
+            },
+            {
+                "unit_id": "u000001",
+                "lemma": "州",
+                "reading": "洲洲",
+                "witness": None,
+                "lb_start": "0001a03",
+                "lb_end": "0001a03",
+            },
+        ], work["variants"]
+        assert "注釋" not in u1["text"] and "洲" not in u1["text"]
+        assert "偈注" not in u2["text"]
         # deterministic re-extraction
         work2 = ec.extract_work(p, entry)
         assert work2 == work
@@ -76,7 +119,12 @@ def main() -> int:
         bad = json.loads(json.dumps(work))
         bad["units"][0]["text"] += "改"
         assert ec.sha256_text(json.dumps({k: bad["units"][0][k] for k in ("id", "type", "juan", "heading", "text", "normalized", "lb_start", "lb_end")}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))) != bad["units"][0]["digest"]
-    print("OK extraction rule tests (fixture, notes/rdg excluded, lb ranges, determinism)")
+        # apparatus is covered by the work digest: changing a variant breaks it.
+        bad2 = json.loads(json.dumps(work))
+        bad2["variants"][0]["reading"] += "改"
+        bad2.pop("digest", None)
+        assert ec.sha256_text(json.dumps(bad2, ensure_ascii=False, sort_keys=True, separators=(",", ":"))) != work["digest"]
+    print("OK extraction rule tests (fixture, notes/rdg/variants separated with locators, clean body unchanged, lb ranges, determinism)")
     return 0
 
 

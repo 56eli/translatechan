@@ -11,7 +11,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
 CORPUS = ROOT / "data" / "corpus"
-EXTRACTION_RULE = "chanwiki.extract.v1"
+EXTRACTION_RULE_BY_SCHEMA = {
+    "chanwiki.work.v1": "chanwiki.extract.v1",
+    "chanwiki.work.v2": "chanwiki.extract.v2",
+}
 CJK_RE = re.compile(
     "[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]"
 )
@@ -54,13 +57,18 @@ def main() -> int:
     total_units = 0
     total_chars = 0
     lb_anomalies = []
+    rules_seen: dict[str, int] = {}
     for wid in sorted(included):
         if wid not in files:
             continue
         e = included[wid]
         w = json.loads(files[wid].read_text(encoding="utf-8"))
-        if w.get("schema") != "chanwiki.work.v1":
+        schema = w.get("schema")
+        expected_rule = EXTRACTION_RULE_BY_SCHEMA.get(schema)
+        if expected_rule is None:
             errors.append(f"{wid}: bad schema")
+        else:
+            rules_seen[expected_rule] = rules_seen.get(expected_rule, 0) + 1
         if w.get("work_id") != wid or w.get("cbeta_id") != e["cbeta_id"]:
             errors.append(f"{wid}: work/cbeta id mismatch")
         if w.get("title") != e["title"] or (w.get("author") or "") != (e["author"] or ""):
@@ -71,7 +79,7 @@ def main() -> int:
             "source_revision": revision,
             "source_path": e["path"],
             "source_sha256": e["source_sha256"],
-            "extraction_rule": EXTRACTION_RULE,
+            "extraction_rule": expected_rule,
             "extraction_date": release_date,
         }
         for k, v in expect_prov.items():
@@ -114,6 +122,36 @@ def main() -> int:
             if "W1" in text or "R-A" in text or "R-B" in text:
                 errors.append(f"{wid}/{expected_id}: retired taxonomy text leaked")
             juans.add(u.get("juan"))
+        if schema == "chanwiki.work.v2":
+            notes = w.get("notes")
+            variants = w.get("variants")
+            if not isinstance(notes, list) or not isinstance(variants, list):
+                errors.append(f"{wid}: v2 work missing notes/variants lists")
+                notes = notes if isinstance(notes, list) else []
+                variants = variants if isinstance(variants, list) else []
+            for kind, entries, fields in (
+                ("note", notes, ("text", "place", "n")),
+                ("variant", variants, ("lemma", "reading", "witness")),
+            ):
+                for i, entry in enumerate(entries, 1):
+                    if not isinstance(entry, dict):
+                        errors.append(f"{wid}: {kind} #{i} not an object")
+                        continue
+                    main = "text" if kind == "note" else "reading"
+                    if not isinstance(entry.get(main), str) or not entry.get(main):
+                        errors.append(f"{wid}: {kind} #{i} missing {main}")
+                    for k in fields:
+                        if k not in entry or (entry[k] is not None and not isinstance(entry[k], str)):
+                            errors.append(f"{wid}: {kind} #{i} bad {k}")
+                    uid = entry.get("unit_id")
+                    if uid is not None and uid not in seen_ids:
+                        errors.append(f"{wid}: {kind} #{i} unknown unit_id {uid!r}")
+                    for k in ("lb_start", "lb_end"):
+                        val = entry.get(k)
+                        if val is not None and not LB_RE.match(val):
+                            errors.append(f"{wid}: {kind} #{i} invalid {k} {val!r}")
+                    if entry.get("lb_start") and entry.get("lb_end") and entry["lb_start"] > entry["lb_end"]:
+                        lb_anomalies.append(f"{wid}/{kind}#{i} ({entry['lb_start']}..{entry['lb_end']})")
         stats = w.get("stats", {})
         if stats.get("units") != len(units):
             errors.append(f"{wid}: stats.units mismatch")
@@ -121,6 +159,11 @@ def main() -> int:
             errors.append(f"{wid}: stats.characters mismatch")
         if stats.get("juans") != len(juans):
             errors.append(f"{wid}: stats.juans mismatch")
+        if schema == "chanwiki.work.v2":
+            if stats.get("notes") != len(w.get("notes", [])):
+                errors.append(f"{wid}: stats.notes mismatch")
+            if stats.get("variants") != len(w.get("variants", [])):
+                errors.append(f"{wid}: stats.variants mismatch")
         total_chars += stats.get("characters", 0)
     if errors:
         print("CORPUS VALIDATION FAILED", file=sys.stderr)
@@ -128,9 +171,10 @@ def main() -> int:
             print(" -", x, file=sys.stderr)
         print(f"({len(errors)} total errors)", file=sys.stderr)
         return 1
+    rule_summary = ", ".join(f"{r}={n}" for r, n in sorted(rules_seen.items()))
     print(
         f"OK corpus: {len(included)} works | {total_units} units | {total_chars} CJK chars | "
-        f"digests and provenance verified"
+        f"digests and provenance verified ({rule_summary})"
     )
     if lb_anomalies:
         print(f"note: {len(lb_anomalies)} unit(s) have non-lexical lb order preserved from witness: {lb_anomalies[:3]}")

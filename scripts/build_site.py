@@ -142,6 +142,68 @@ def norm_cjk(text: str) -> str:
     return CJK_ONLY.sub("", text)
 
 
+def apparatus_location(lb_start, lb_end) -> str:
+    if lb_start and lb_end and lb_start != lb_end:
+        return f"{lb_start}–{lb_end}"
+    return lb_start or lb_end or ""
+
+
+def render_apparatus(notes, variants) -> str:
+    """Render captured notes/variant readings as a collapsed details block."""
+    notes = list(notes or [])
+    variants = list(variants or [])
+    if not notes and not variants:
+        return ""
+    items = []
+    for note in notes:
+        loc = apparatus_location(note.get("lb_start"), note.get("lb_end"))
+        meta = []
+        if note.get("place"):
+            meta.append(f"place: {note['place']}")
+        if note.get("n"):
+            meta.append(f"n: {note['n']}")
+        meta_html = (
+            f' <span class="apparatus-meta">{esc(" · ".join(meta))}</span>' if meta else ""
+        )
+        loc_html = (
+            f' <span class="apparatus-loc">lb {esc(loc)}</span>'
+            if loc
+            else ""
+        )
+        items.append(
+            f'<li class="apparatus-note" data-lb-start="{esc(note.get("lb_start") or "")}" '
+            f'data-lb-end="{esc(note.get("lb_end") or "")}">'
+            f'<span class="apparatus-kind">Note</span> '
+            f'<span class="apparatus-text" lang="zh-Hant">{esc(note.get("text", ""))}</span>'
+            f'{meta_html}{loc_html}</li>'
+        )
+    for variant in variants:
+        loc = apparatus_location(variant.get("lb_start"), variant.get("lb_end"))
+        witness_html = (
+            f' <span class="witness">{esc(variant["witness"])}</span>'
+            if variant.get("witness")
+            else ""
+        )
+        loc_html = (
+            f' <span class="apparatus-loc">lb {esc(loc)}</span>'
+            if loc
+            else ""
+        )
+        items.append(
+            f'<li class="apparatus-variant" data-lb-start="{esc(variant.get("lb_start") or "")}" '
+            f'data-lb-end="{esc(variant.get("lb_end") or "")}">'
+            f'<span class="apparatus-kind">Variant</span> '
+            f'<span class="lemma" lang="zh-Hant">{esc(variant.get("lemma", ""))}</span> → '
+            f'<span class="reading" lang="zh-Hant">{esc(variant.get("reading", ""))}</span>'
+            f'{witness_html}{loc_html}</li>'
+        )
+    total = len(notes) + len(variants)
+    return (
+        f'<details class="apparatus"><summary>Apparatus ({total})</summary>'
+        f'<ul>{"".join(items)}</ul></details>'
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -202,12 +264,14 @@ def main() -> int:
     people_works: dict[str, list[str]] = {}
     total_units = 0
     total_chars = 0
+    corpus_rules: Counter = Counter()
 
     for seq, wid in enumerate(ordered_ids):
         work = load_json(CORPUS / f"{wid}.json")
         entry = entries[wid]
         if work["work_id"] != wid:
             raise ValueError(f"{wid}: corpus work_id mismatch")
+        corpus_rules[work["provenance"]["extraction_rule"]] += 1
         meta = {
             "work_id": wid,
             "cbeta_id": work["cbeta_id"],
@@ -271,6 +335,20 @@ def main() -> int:
             '<span class="small shortcut-hint">Shortcuts: j/k next/prev passage · [ / ] prev/next work · c copy work citation · d dark mode · t vertical text</span>',
             '</div>',
         ]
+        notes_by_unit: dict[str, list[dict]] = {}
+        variants_by_unit: dict[str, list[dict]] = {}
+        orphan_notes: list[dict] = []
+        orphan_variants: list[dict] = []
+        for note in work.get("notes", []):
+            if note.get("unit_id"):
+                notes_by_unit.setdefault(note["unit_id"], []).append(note)
+            else:
+                orphan_notes.append(note)
+        for variant in work.get("variants", []):
+            if variant.get("unit_id"):
+                variants_by_unit.setdefault(variant["unit_id"], []).append(variant)
+            else:
+                orphan_variants.append(variant)
         body_parts = ['<div class="body-text" lang="zh-Hant">']
         toc_items: list[tuple[str, str]] = []
         multi_juan = int(work["stats"].get("juans") or 1) > 1
@@ -309,6 +387,11 @@ def main() -> int:
             body_parts.append(
                 f'<div class="{cls}" id="{esc(u["id"])}" data-type="{esc(u["type"])}" data-juan="{esc(u["juan"])}" data-lb-start="{esc(lb0)}" data-lb-end="{esc(lb1)}">{lb_span}{body_html}</div>'
             )
+            unit_apparatus = render_apparatus(
+                notes_by_unit.get(u["id"]), variants_by_unit.get(u["id"])
+            )
+            if unit_apparatus:
+                body_parts.append(unit_apparatus)
             # Automatic corpus-derived person index (unverified).
             for m in PERSON_RE.finditer(u["text"]):
                 name, title = m.group(1), m.group(2)
@@ -331,6 +414,9 @@ def main() -> int:
                 f'<label class="toc-jump">Jump to <select id="work-jump">{options}</select></label></details>'
             )
         parts.extend(body_parts)
+        orphan_apparatus = render_apparatus(orphan_notes, orphan_variants)
+        if orphan_apparatus:
+            parts.append(f'<section class="work-apparatus">{orphan_apparatus}</section>')
         prev_wid = ordered_ids[seq - 1] if seq > 0 else None
         next_wid = ordered_ids[seq + 1] if seq + 1 < len(ordered_ids) else None
         pager = ['<nav class="work-pager" aria-label="Previous and next work">']
@@ -743,7 +829,7 @@ def main() -> int:
 <section>
 <h2>What this is</h2>
 <p>Chan Wiki is a read-only, statically generated corpus of Chinese Chan works (with Korean and Japanese Chan-primary works included where CBETA preserves them, especially through the 14th century). It is built from <a href="https://www.cbeta.org/">CBETA</a> XML P5 witnesses pinned at revision <code>{esc(revision)}</code>, with a dated inclusion/exclusion <a href="/data/manifest.json">manifest</a> across CBETA canons T47, T48, T51 and X.</p>
-<p>Displayed body text is mechanically extracted from the witness: CBETA structural headings and paragraphs/verse blocks become units; <code>lb</code> locators are preserved as start/end ranges; each unit is also stored in a normalized CJK-only form for search. No hand-invented speaker/dialogue segmentation is applied in this first ingest. Apparatus notes and variant readings are omitted from display body text in this release.</p>
+<p>Displayed body text is mechanically extracted from the witness: CBETA structural headings and paragraphs/verse blocks become units; <code>lb</code> locators are preserved as start/end ranges; each unit is also stored in a normalized CJK-only form for search. No hand-invented speaker/dialogue segmentation is applied. Under extraction rule <code>chanwiki.extract.v2</code>, apparatus notes (<code>note</code>) and variant readings (<code>app</code>/<code>rdg</code>) are captured separately with their own locators and shown on work pages collapsed by default; they are excluded from clean body text and search.</p>
 </section>
 <section>
 <h2>Selection snapshot ({esc(release_date)})</h2>
@@ -763,11 +849,12 @@ def main() -> int:
 <dt>Upstream repository</dt><dd><a href="https://github.com/cbeta-org/xml-p5">cbeta-org/xml-p5</a></dd>
 <dt>Pinned revision</dt><dd><code>{esc(revision)}</code></dd>
 <dt>Metadata repository</dt><dd><a href="https://github.com/DILA-edu/cbeta-metadata">DILA-edu/cbeta-metadata</a> at <code>{esc(manifest["source"].get("metadata_commit", ""))}</code></dd>
-<dt>Extraction rule</dt><dd><code>chanwiki.extract.v1</code> (mechanical, deterministic)</dd>
+<dt>Extraction rule</dt><dd><code>chanwiki.extract.v2</code> (mechanical, deterministic)</dd>
+<dt>Committed corpus rule(s)</dt><dd>{esc(", ".join(f"{rule} ({count} works)" for rule, count in sorted(corpus_rules.items())))}</dd>
 <dt>Corpus scale</dt><dd>{len(works_meta)} works · {total_units:,} units · {total_chars:,} CJK characters</dd>
 <dt>Reproducibility</dt><dd>Upstream XML is not stored in the repository; <code>scripts/fetch_upstream.py</code> fetches the pinned revision and verifies each committed source SHA-256 before <code>scripts/extract_corpus.py</code> re-extracts the committed corpus JSON.</dd>
 </dl>
-<p>Every work page shows its witness, source revision, source path, source SHA-256, extraction rule, extraction date, work digest, and inclusion reason. Every unit has a unit id, normalized CJK text, an <code>lb</code> start/end locator range, and a digest in the committed corpus JSON.</p>
+<p>Every work page shows its witness, source revision, source path, source SHA-256, extraction rule, extraction date, work digest, and inclusion reason. Every unit has a unit id, normalized CJK text, an <code>lb</code> start/end locator range, and a digest in the committed corpus JSON. Apparatus entries carry their unit id, primary <code>lb</code> locators, and are covered by the work digest.</p>
 </section>
 <section>
 <h2>Curated layers vs. automatic index</h2>
@@ -957,6 +1044,11 @@ code.hash { font-size: .75rem; }
 .work-stats { color: var(--muted); font-size: .86rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px 0; }
 details.toc { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; margin: 12px 0; }
 details.toc summary { cursor: pointer; font-weight: 600; }
+details.apparatus { margin: -4px 0 12px; font-size: .86rem; color: var(--muted); }
+details.apparatus summary { cursor: pointer; }
+details.apparatus ul { margin: 6px 0 0; padding-left: 20px; }
+details.apparatus .apparatus-kind { font-weight: 600; color: var(--accent2); }
+details.apparatus .apparatus-loc, details.apparatus .apparatus-meta, details.apparatus .witness { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .72rem; color: #8a8f94; margin-left: 6px; }
 .toc-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: .86rem; color: var(--muted); }
 .toc-jump select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--ink); max-width: 100%; min-width: 240px; }
 .body-text { margin-top: 18px; font-size: calc(1rem + var(--font-step, 0rem)); }

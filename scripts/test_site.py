@@ -9,6 +9,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_site as bs  # noqa: E402
+
 MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
 CURATED = ROOT / "data" / "curated"
 CORPUS = ROOT / "data" / "corpus"
@@ -142,9 +145,28 @@ def main() -> int:
     if "Search this work" not in gnh or 'href="/?work=' not in gnh:
         errors.append("gongan page missing search-this-work links")
     ah = (dist / "about.html").read_text(encoding="utf-8")
-    for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v1"]:
+    for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v2", "Committed corpus rule(s)", "collapsed by default"]:
         if needle not in ah:
             errors.append(f"about page missing {needle!r}")
+    # Apparatus renderer: collapsed by default, escaped, with locators and witness.
+    synth = bs.render_apparatus(
+        [{"unit_id": "u000001", "text": "注<b>", "place": "inline", "n": "1", "lb_start": "0001a02", "lb_end": "0001a02"}],
+        [{"unit_id": "u000001", "lemma": "州", "reading": "洲", "witness": "R142", "lb_start": "0001a03", "lb_end": "0001a03"}],
+    )
+    for needle in [
+        '<details class="apparatus">',
+        "<summary>Apparatus (2)</summary>",
+        "注&lt;b&gt;",
+        "lb 0001a02",
+        "lb 0001a03",
+        "R142",
+    ]:
+        if needle not in synth:
+            errors.append(f"apparatus renderer missing {needle!r}")
+    if " open" in synth or "注<b>" in synth:
+        errors.append("apparatus renderer is open by default or leaves HTML unescaped")
+    if bs.render_apparatus([], []) != "":
+        errors.append("apparatus renderer emits markup for empty apparatus")
     # Per-work exports.
     for ext in ("txt", "json"):
         if not (dist / "export" / "works" / f"{sample}.{ext}").exists():
@@ -263,7 +285,7 @@ def main() -> int:
     if "u[6].indexOf(qNorm)" not in js:
         errors.append("app.js does not search pre-normalized unit text")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
-    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]']:
+    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", "details.apparatus", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]']:
         if needle not in css:
             errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")
