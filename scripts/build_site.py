@@ -46,6 +46,7 @@ CJK_ONLY = re.compile(
     "[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]"
 )
 WORK_ID_RE = re.compile(r"^[a-z0-9]+$")
+SEARCH_SHARD_TARGET_BYTES = 4 * 1024 * 1024
 
 
 def esc(value) -> str:
@@ -193,7 +194,7 @@ def main() -> int:
 
     works_meta = []
     search_works = []
-    search_units = []
+    search_units_by_work: list[list] = []
     work_index = {wid: i for i, wid in enumerate(ordered_ids)}
     heading_ids: dict[str, int] = {}
     juan_ids: dict[str, int] = {}
@@ -436,6 +437,7 @@ def main() -> int:
         (out / "export" / "works" / f"{wid}.txt").write_text("\n".join(export_lines) + "\n", encoding="utf-8")
         (out / "export" / "works" / f"{wid}.json").write_text(pretty_json(work), encoding="utf-8")
 
+        work_search_units = []
         for u in work["units"]:
             h = u["heading"] or ""
             j = u["juan"] or ""
@@ -443,9 +445,10 @@ def main() -> int:
                 heading_ids[h] = len(heading_ids)
             if j not in juan_ids:
                 juan_ids[j] = len(juan_ids)
-            search_units.append(
+            work_search_units.append(
                 [work_index[wid], u["id"], juan_ids[j], heading_ids[h], u["lb_start"], u["lb_end"], u["normalized"]]
             )
+        search_units_by_work.append(work_search_units)
 
     # Automatic corpus-derived person index (explicitly unverified).
     people_entries = []
@@ -506,6 +509,13 @@ def main() -> int:
   <label>Work
     <select id="filter-work"><option value="">All</option>{work_opts}</select>
   </label>
+  <label>Order
+    <select id="sort-order">
+      <option value="relevance">Relevance (most passages per work)</option>
+      <option value="title">Work title</option>
+      <option value="work">Manifest order</option>
+    </select>
+  </label>
 </div>"""
     search_body = f"""
 <section class="hero">
@@ -515,9 +525,10 @@ def main() -> int:
 <form id="search-form" class="search-form" role="search">
   <label for="search-q">Search text, title, or author</label>
   <div class="search-row">
-    <input id="search-q" type="search" placeholder="e.g. 本來面目, 趙州, 無門關" autocomplete="off" autofocus>
+    <input id="search-q" type="search" placeholder="e.g. &quot;本來面目&quot; 趙州 -無門關" autocomplete="off" autofocus>
     <button type="submit">Search</button>
   </div>
+  <p class="small">Query syntax: quoted phrases (&quot;…&quot;), whitespace-separated AND terms, and -term exclusion over normalized CJK. Metadata loads first; passage shards load on demand.</p>
   {filters}
 </form>
 <p id="search-status" class="status" aria-live="polite">Loading search index…</p>
@@ -1035,16 +1046,70 @@ def main() -> int:
                 "h": hay,
             }
         )
+    # Passage shards: contiguous work ranges, each targeting SEARCH_SHARD_TARGET_BYTES.
+    shards_dir = out / "assets" / "search-shards"
+    if shards_dir.exists():
+        shutil.rmtree(shards_dir)
+    shards_dir.mkdir(parents=True, exist_ok=True)
+    shard_entries = []
+    work_shards = [0] * len(ordered_ids)
+    shard_rows: list = []
+    shard_start = 0
+    shard_est_bytes = 0
+
+    def flush_shard(start: int, end: int, rows: list) -> None:
+        sid = f"s{len(shard_entries):02d}"
+        shard_doc = {
+            "schema": "chanwiki.search_shard.v1",
+            "shard": sid,
+            "units": rows,
+        }
+        encoded = compact_json(shard_doc) + "\n"
+        data = encoded.encode("utf-8")
+        (shards_dir / f"{sid}.json").write_bytes(data)
+        shard_entries.append(
+            {
+                "id": sid,
+                "url": f"/assets/search-shards/{sid}.json",
+                "work_start": start,
+                "work_end": end,
+                "works": end - start,
+                "units": len(rows),
+                "bytes": len(data),
+            }
+        )
+        for wi in range(start, end):
+            work_shards[wi] = len(shard_entries) - 1
+
+    for wi, work_units in enumerate(search_units_by_work):
+        est = len(compact_json(work_units).encode("utf-8")) if work_units else 0
+        if shard_rows and shard_est_bytes + est > SEARCH_SHARD_TARGET_BYTES:
+            flush_shard(shard_start, wi, shard_rows)
+            shard_start = wi
+            shard_rows = []
+            shard_est_bytes = 0
+        shard_rows.extend(work_units)
+        shard_est_bytes += est
+    if shard_rows or not shard_entries:
+        flush_shard(shard_start, len(ordered_ids), shard_rows)
+
     search_index = {
-        "schema": "chanwiki.search.v2",
+        "schema": "chanwiki.search.v3",
         "release_date": release_date,
         "source_revision": revision,
         "work_ids": ordered_ids,
         "works": search_works,
         "headings": list(heading_ids),
         "juans": list(juan_ids),
-        "units": search_units,
         "curated": curated_search,
+        "totals": {
+            "works": len(works_meta),
+            "units": total_units,
+            "curated": len(curated_search),
+            "shards": len(shard_entries),
+        },
+        "shards": shard_entries,
+        "work_shards": work_shards,
     }
     (out / "assets" / "search-index.json").write_text(
         compact_json(search_index) + "\n", encoding="utf-8"
@@ -1060,11 +1125,17 @@ def main() -> int:
     (out / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
 
     # Small summary for build logs/tests.
+    search_meta_bytes = (out / "assets" / "search-index.json").stat().st_size
+    search_shard_bytes = sum(s["bytes"] for s in shard_entries)
     build_summary = {
         "works": len(works_meta),
         "units": total_units,
         "characters": total_chars,
-        "search_index_bytes": (out / "assets" / "search-index.json").stat().st_size,
+        "search_index_bytes": search_meta_bytes + search_shard_bytes,
+        "search_meta_bytes": search_meta_bytes,
+        "search_shard_bytes": search_shard_bytes,
+        "search_shards": len(shard_entries),
+        "search_shard_max_bytes": max(s["bytes"] for s in shard_entries),
         "release_date": release_date,
         "source_revision": revision,
     }
@@ -1675,9 +1746,12 @@ JS = r"""(function () {
   var dynSel = document.getElementById("filter-dynasty");
   var catSel = document.getElementById("filter-category");
   var workSel = document.getElementById("filter-work");
+  var sortSel = document.getElementById("sort-order");
   var index = null;
   var loaded = false;
   var state = null;
+  var shardStates = [];
+  var searchSeq = 0;
   var WORKS_PAGE = 20;
   var INITIAL_PER_WORK = 3;
   var STEP_PER_WORK = 20;
@@ -1693,6 +1767,7 @@ JS = r"""(function () {
     if (dynSel && p.get("dynasty") !== null) dynSel.value = p.get("dynasty");
     if (catSel && p.get("category") !== null) catSel.value = p.get("category");
     if (workSel && p.get("work") !== null) workSel.value = p.get("work");
+    if (sortSel && p.get("sort") !== null) sortSel.value = p.get("sort");
   }
 
   function syncLocation() {
@@ -1704,6 +1779,7 @@ JS = r"""(function () {
       if (dynSel && dynSel.value) p.set("dynasty", dynSel.value);
       if (catSel && catSel.value) p.set("category", catSel.value);
       if (workSel && workSel.value) p.set("work", workSel.value);
+      if (sortSel && sortSel.value && sortSel.value !== "relevance") p.set("sort", sortSel.value);
       var qs = p.toString();
       window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash);
     } catch (e) {}
@@ -1724,6 +1800,67 @@ JS = r"""(function () {
            (catSel && catSel.value) || (workSel && workSel.value);
   }
 
+  function parseQuery(raw) {
+    var include = [], exclude = [], includeNorms = [], excludeNorms = [];
+    var s = raw || "";
+    var i = 0;
+    while (i < s.length) {
+      while (i < s.length && /\s/.test(s.charAt(i))) i++;
+      if (i >= s.length) break;
+      var excluded = false;
+      if (s.charAt(i) === "-") { excluded = true; i++; }
+      var phrase = false;
+      var term = "";
+      if (i < s.length && (s.charAt(i) === '"' || s.charAt(i) === "\u201c" || s.charAt(i) === "\u300c")) {
+        phrase = true;
+        var first = s.charAt(i);
+        var close = first === '"' ? '"' : (first === "\u201c" ? "\u201d" : "\u300d");
+        i++;
+        while (i < s.length && s.charAt(i) !== close) { term += s.charAt(i); i++; }
+        if (i < s.length) i++;
+      } else {
+        while (i < s.length && !/\s/.test(s.charAt(i))) { term += s.charAt(i); i++; }
+      }
+      var rawLower = term.toLowerCase();
+      var norm = normCJK(term).toLowerCase();
+      if (!rawLower) continue;
+      var token = {raw: term, rawLower: rawLower, norm: norm, phrase: phrase, excluded: excluded};
+      if (excluded) {
+        exclude.push(token);
+        if (norm) excludeNorms.push(norm);
+      } else {
+        include.push(token);
+        if (norm) includeNorms.push(norm);
+      }
+    }
+    return {include: include, exclude: exclude, includeNorms: includeNorms, excludeNorms: excludeNorms};
+  }
+
+  function tokenInHays(tok, hayLower, hayNormLower) {
+    return hayLower.indexOf(tok.rawLower) !== -1 ||
+      (tok.norm && hayNormLower.indexOf(tok.norm) !== -1);
+  }
+
+  function queryMatchesHays(parsed, hayLower, hayNormLower) {
+    for (var i = 0; i < parsed.exclude.length; i++) {
+      if (tokenInHays(parsed.exclude[i], hayLower, hayNormLower)) return false;
+    }
+    for (var j = 0; j < parsed.include.length; j++) {
+      if (!tokenInHays(parsed.include[j], hayLower, hayNormLower)) return false;
+    }
+    return true;
+  }
+
+  function unitMatches(text, parsed) {
+    for (var i = 0; i < parsed.excludeNorms.length; i++) {
+      if (text.indexOf(parsed.excludeNorms[i]) !== -1) return false;
+    }
+    for (var j = 0; j < parsed.includeNorms.length; j++) {
+      if (text.indexOf(parsed.includeNorms[j]) === -1) return false;
+    }
+    return true;
+  }
+
   function workHay(wi) {
     var w = index.works[wi];
     if (w._h === undefined) {
@@ -1731,18 +1868,62 @@ JS = r"""(function () {
         index.work_ids[wi], w.t || "", w.a || "", w.b || "", w.m || "",
         w.tz || "", w.te || "", (w.al || []).join(" "), w.cat || "", w.c || "", w.d || ""
       ].join(" ").toLowerCase();
+      w._n = normCJK(w._h);
     }
     return w._h;
   }
 
-  function withMark(text, q, maxLen) {
-    var source = q ? text : text;
-    var pos = q ? source.indexOf(q) : -1;
+  function workNormHay(wi) {
+    workHay(wi);
+    return index.works[wi]._n;
+  }
+
+  function currentOrder() {
+    return sortSel && sortSel.value ? sortSel.value : "relevance";
+  }
+
+  function compareTitle(a, b) {
+    return index.works[a].t.localeCompare(index.works[b].t, "zh-Hans-CN");
+  }
+
+  function compareWorkMatches(a, b) {
+    if (currentOrder() === "work") return a - b;
+    return compareTitle(a, b);
+  }
+
+  function withMark(text, terms, maxLen) {
+    var list = terms || [];
+    var pos = -1;
+    for (var ti = 0; ti < list.length; ti++) {
+      if (!list[ti]) continue;
+      var p = text.indexOf(list[ti]);
+      if (p !== -1 && (pos === -1 || p < pos)) pos = p;
+    }
     var start = pos > 60 ? pos - 60 : 0;
-    var snippet = source.slice(start, start + (maxLen || 180));
-    if (pos === -1 || q === "") return escHtml(snippet);
-    var local = pos - start;
-    return escHtml(snippet.slice(0, local)) + "<mark>" + escHtml(snippet.slice(local, local + q.length)) + "</mark>" + escHtml(snippet.slice(local + q.length));
+    var snippet = text.slice(start, start + (maxLen || 180));
+    if (pos === -1 || !list.length) return escHtml(snippet);
+    var matches = [];
+    for (var a = 0; a < list.length; a++) {
+      var term = list[a];
+      if (!term) continue;
+      var idx = snippet.indexOf(term);
+      while (idx !== -1) {
+        matches.push({start: idx, end: idx + term.length, len: term.length});
+        idx = snippet.indexOf(term, idx + 1);
+      }
+    }
+    matches.sort(function (x, y) { return x.start - y.start || y.len - x.len; });
+    var out = [];
+    var cursor = 0;
+    for (var mi = 0; mi < matches.length; mi++) {
+      var m = matches[mi];
+      if (m.start < cursor) continue;
+      out.push(escHtml(snippet.slice(cursor, m.start)));
+      out.push("<mark>" + escHtml(snippet.slice(m.start, m.end)) + "</mark>");
+      cursor = m.end;
+    }
+    out.push(escHtml(snippet.slice(cursor)));
+    return out.join("");
   }
 
   function workCard(wi) {
@@ -1759,7 +1940,7 @@ JS = r"""(function () {
       (c.s ? '<div class="result-meta">' + escHtml(c.s) + '</div>' : '') + '</div>';
   }
 
-  function unitCard(u, qNorm) {
+  function unitCard(u, parsed) {
     var wi = u[0];
     var w = index.works[wi];
     var heading = index.headings[u[3]] || "";
@@ -1769,7 +1950,7 @@ JS = r"""(function () {
     return '<div class="result"><div class="result-title"><a href="' + escHtml(href) + '">' +
       escHtml(title) + '</a></div><div class="result-meta">' + escHtml(w.a || "—") +
       ' · lb ' + escHtml((u[4] || "") + "–" + (u[5] || "")) + '</div><div class="snippet">' +
-      withMark(u[6], qNorm, 190) + '</div></div>';
+      withMark(u[6], parsed.includeNorms, 190) + '</div></div>';
   }
 
   function renderResults() {
@@ -1786,8 +1967,11 @@ JS = r"""(function () {
         fmt(st.curatedMatches.length) + '</span></h2>' +
         st.curatedMatches.map(curatedCard).join("") + '</section>');
     }
-    if (st.qNorm) {
-      if (st.groups.length) {
+    if (st.hasPassages) {
+      if (st.passagesLoading) {
+        html.push('<section class="result-section"><h2>Passages by work</h2>' +
+          '<p class="small">Loading passage shards…</p></section>');
+      } else if (st.groups.length) {
         html.push('<section class="result-section"><h2>Passages by work <span class="small">' +
           fmt(st.totalPassages) + ' across ' + fmt(st.groups.length) + ' work(s)</span></h2>');
         var groups = st.groups.slice(0, st.worksShown);
@@ -1798,7 +1982,7 @@ JS = r"""(function () {
             escHtml(w.u) + '">' + escHtml(w.t) + '</a><span class="result-meta">' +
             escHtml(headMeta) + '</span><span class="badge">' + fmt(g.hits.length) +
             ' passage(s)</span></div>');
-          for (var i = 0; i < g.shown; i++) html.push(unitCard(g.hits[i], st.qNorm));
+          for (var i = 0; i < g.shown; i++) html.push(unitCard(g.hits[i], st.parsed));
           if (g.hits.length > g.shown) {
             if (g.shown < Math.min(g.hits.length, MAX_PER_WORK)) {
               html.push('<button type="button" class="more-btn" data-more-group="' + gi +
@@ -1826,53 +2010,113 @@ JS = r"""(function () {
     resultsEl.innerHTML = html.join("");
   }
 
+  function shardState(si) {
+    if (!shardStates[si]) shardStates[si] = {status: "idle", units: [], promise: null};
+    return shardStates[si];
+  }
+
+  function loadShard(si) {
+    var st = shardState(si);
+    if (st.status === "ready") return Promise.resolve(st);
+    if (st.status === "loading") return st.promise;
+    st.status = "loading";
+    var shard = index.shards[si];
+    st.promise = fetch(shard.url).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (data) {
+      st.units = data.units || [];
+      st.status = "ready";
+      return st;
+    }).catch(function (err) {
+      st.status = "idle";
+      st.promise = null;
+      throw err;
+    });
+    return st.promise;
+  }
+
+  function neededShardIndices() {
+    var seen = Object.create(null);
+    var out = [];
+    for (var wi = 0; wi < index.works.length; wi++) {
+      if (!workAllowed(wi)) continue;
+      var si = index.work_shards[wi];
+      if (!seen[si]) {
+        seen[si] = true;
+        out.push(si);
+      }
+    }
+    out.sort(function (a, b) { return a - b; });
+    return out;
+  }
+
   function runSearch() {
     if (!loaded) return;
+    var seq = ++searchSeq;
     var raw = (qInput && qInput.value || "").trim();
-    var rawL = raw.toLowerCase();
-    var qNorm = normCJK(raw);
+    var parsed = parseQuery(raw);
+    var hasQuery = parsed.include.length > 0 || parsed.exclude.length > 0;
+    var hasPassages = parsed.includeNorms.length > 0 || parsed.excludeNorms.length > 0;
     if (!raw && !hasUnitFilters()) {
       state = null;
       resultsEl.innerHTML = "";
       syncLocation();
-      setStatus("Enter a query or choose a filter. Full text is searched in the normalized CJK form; punctuation/spacing are ignored.");
+      setStatus("Enter a query or choose a filter. Full text is searched in the normalized CJK form; quoted phrases, AND terms, and -exclusions are supported.");
       return;
     }
     syncLocation();
     var workMatches = [];
     for (var wi = 0; wi < index.works.length; wi++) {
       if (!workAllowed(wi)) continue;
-      if (!rawL || workHay(wi).indexOf(rawL) !== -1) workMatches.push(wi);
+      if (!hasQuery || queryMatchesHays(parsed, workHay(wi), workNormHay(wi))) workMatches.push(wi);
     }
-    workMatches.sort(function (a, b) {
-      return index.works[a].t.localeCompare(index.works[b].t, "zh-Hans-CN");
-    });
+    workMatches.sort(compareWorkMatches);
     if (workMatches.length > 200) workMatches = workMatches.slice(0, 200);
     var curatedMatches = [];
-    if (!hasUnitFilters() && raw) {
+    if (!hasUnitFilters() && hasQuery) {
       var cs = index.curated || [];
-      var qNormLower = qNorm.toLowerCase();
       for (var ci = 0; ci < cs.length; ci++) {
         var c = cs[ci];
-        if (c._h.indexOf(rawL) !== -1 || (qNorm && c._n.indexOf(qNormLower) !== -1)) {
-          curatedMatches.push(c);
-        }
+        if (queryMatchesHays(parsed, c._h, c._n)) curatedMatches.push(c);
       }
       curatedMatches.sort(function (a, b) {
-        var am = (a._t.indexOf(rawL) !== -1 || (qNorm && a._tn.indexOf(qNormLower) !== -1)) ? 0 : 1;
-        var bm = (b._t.indexOf(rawL) !== -1 || (qNorm && b._tn.indexOf(qNormLower) !== -1)) ? 0 : 1;
+        var am = queryMatchesHays(parsed, a._t, a._tn) ? 0 : 1;
+        var bm = queryMatchesHays(parsed, b._t, b._tn) ? 0 : 1;
         return am - bm || a.t.localeCompare(b.t, "zh-Hans-CN");
       });
     }
     var groups = [];
     var totalPassages = 0;
-    if (qNorm) {
-      var units = index.units;
+    if (hasPassages) {
+      var needed = neededShardIndices();
+      var missing = 0;
+      for (var ni = 0; ni < needed.length; ni++) {
+        if (shardState(needed[ni]).status !== "ready") missing++;
+      }
+      if (missing > 0) {
+        state = {
+          raw: raw, parsed: parsed, hasPassages: true, passagesLoading: true,
+          workMatches: workMatches, curatedMatches: curatedMatches,
+          groups: [], totalPassages: 0, worksShown: WORKS_PAGE
+        };
+        renderResults();
+        setStatus("Loaded " + fmt(index.works.length) + " works metadata; loading " +
+          missing + " of " + needed.length + " passage shard(s)…");
+        Promise.all(needed.map(loadShard)).then(function () {
+          if (seq === searchSeq) runSearch();
+        }).catch(function (err) {
+          if (seq === searchSeq) setStatus("Could not load passage shard: " + err.message);
+        });
+        return;
+      }
       var byWork = Object.create(null);
-      for (var i = 0; i < units.length; i++) {
-        var u = units[i];
-        if (!workAllowed(u[0])) continue;
-        if (u[6].indexOf(qNorm) !== -1) {
+      for (var si = 0; si < needed.length; si++) {
+        var units = shardState(needed[si]).units;
+        for (var i = 0; i < units.length; i++) {
+          var u = units[i];
+          if (!workAllowed(u[0])) continue;
+          if (!unitMatches(u[6], parsed)) continue;
           totalPassages++;
           var arr = byWork[u[0]];
           if (!arr) {
@@ -1884,13 +2128,15 @@ JS = r"""(function () {
         }
       }
       groups.sort(function (a, b) {
-        return b.hits.length - a.hits.length ||
-          index.works[a.wi].t.localeCompare(index.works[b.wi].t, "zh-Hans-CN");
+        var order = currentOrder();
+        if (order === "work") return a.wi - b.wi;
+        if (order === "title") return compareTitle(a.wi, b.wi);
+        return b.hits.length - a.hits.length || compareTitle(a.wi, b.wi);
       });
       groups.forEach(function (g) { g.shown = Math.min(INITIAL_PER_WORK, g.hits.length); });
     }
     state = {
-      raw: raw, rawL: rawL, qNorm: qNorm,
+      raw: raw, parsed: parsed, hasPassages: hasPassages, passagesLoading: false,
       workMatches: workMatches, curatedMatches: curatedMatches,
       groups: groups, totalPassages: totalPassages, worksShown: WORKS_PAGE
     };
@@ -1898,7 +2144,7 @@ JS = r"""(function () {
     var bits = [];
     if (workMatches.length) bits.push(fmt(workMatches.length) + " matching work(s)");
     if (curatedMatches.length) bits.push(fmt(curatedMatches.length) + " curated match(es)");
-    if (qNorm) bits.push(fmt(totalPassages) + " passage(s) across " + fmt(groups.length) + " work(s)");
+    if (hasPassages) bits.push(fmt(totalPassages) + " passage(s) across " + fmt(groups.length) + " work(s)");
     setStatus((bits.length ? bits.join(" · ") : "No matches") +
       (raw ? " for “" + raw + "”" : "") + (hasUnitFilters() ? " (filters applied)" : ""));
   }
@@ -1937,15 +2183,16 @@ JS = r"""(function () {
       c._t = title.toLowerCase();
       c._tn = normCJK(title).toLowerCase();
     });
-    setStatus(fmt(index.units.length) + " units loaded across " + fmt(index.works.length) +
-      " works. Search is done locally in your browser.");
+    var totalUnits = index.totals ? index.totals.units : 0;
+    setStatus(fmt(totalUnits) + " units across " + fmt(index.works.length) +
+      " works (" + fmt(index.shards.length) + " passage shard(s), loaded on demand). Search is done locally in your browser.");
     runSearch();
   }).catch(function (err) {
     setStatus("Could not load search index: " + err.message);
   });
   searchForm.addEventListener("submit", function (e) { e.preventDefault(); runSearch(); });
   if (qInput) qInput.addEventListener("input", schedule);
-  [canonSel, dynSel, catSel, workSel].forEach(function (el) {
+  [canonSel, dynSel, catSel, workSel, sortSel].forEach(function (el) {
     if (el) el.addEventListener("change", schedule);
   });
 })();
