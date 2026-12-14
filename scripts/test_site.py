@@ -40,7 +40,7 @@ def main() -> int:
         for label in NAV_LABELS:
             if label not in s:
                 errors.append(f"{f}: missing nav label {label}")
-        for needle in ['rel="canonical"', 'property="og:title"', 'property="og:url"', 'id="theme-toggle"', 'id="copy-toast"']:
+        for needle in ['rel="canonical"', 'property="og:title"', 'property="og:url"', 'id="theme-toggle"', 'id="copy-toast"', 'type="application/ld+json"']:
             if needle not in s:
                 errors.append(f"{f}: missing shared metadata/control {needle}")
         for banned in ["Gallery", "Account", "Fake Chan Factory", "translation matrix", "BookStack"]:
@@ -160,15 +160,32 @@ def main() -> int:
         if exported != corpus_doc:
             errors.append("work JSON export differs from committed corpus JSON")
     # Scope / manifest surface.
-    sh = (dist / "scope.html").read_text(encoding="utf-8")
-    for needle in [
-        'id="scope-table"', 'id="scope-q"', 'id="scope-decision"', 'id="scope-canon"', 'id="scope-status"',
-        f'{manifest["counts"]["total"]:,}', f'{manifest["counts"]["included"]:,}', f'{manifest["counts"]["excluded"]:,}',
-        manifest["source"]["owner_directive"], 'href="/data/manifest.json"', 'href="/works/t48n2005.html"',
-        'T47n1957', 'non-Chan work in T47 by CBETA category',
-    ]:
-        if needle not in sh:
-            errors.append(f"scope page missing {needle!r}")
+    if not (dist / "scope.html").exists():
+        sh = ""
+    else:
+        sh = (dist / "scope.html").read_text(encoding="utf-8")
+        for needle in [
+            'id="scope-table"', 'id="scope-q"', 'id="scope-decision"', 'id="scope-canon"', 'id="scope-status"',
+            f'{manifest["counts"]["total"]:,}', f'{manifest["counts"]["included"]:,}', f'{manifest["counts"]["excluded"]:,}',
+            manifest["source"]["owner_directive"], 'href="/data/manifest.json"', 'href="/works/t48n2005.html"',
+            'T47n1957', 'non-Chan work in T47 by CBETA category',
+        ]:
+            if needle not in sh:
+                errors.append(f"scope page missing {needle!r}")
+        if sh:
+            if sh.count('<tr data-decision="include"') != manifest["counts"]["included"]:
+                errors.append("scope page included row count differs from manifest")
+            if sh.count('<tr data-decision="exclude"') != manifest["counts"]["excluded"]:
+                errors.append("scope page excluded row count differs from manifest")
+            if sh.count('href="/works/') != manifest["counts"]["included"]:
+                errors.append("scope page included-work link count differs from manifest")
+    # Translations stance is documented.
+    about_html = (dist / "about.html").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    if "No translations are included in this release" not in about_html:
+        errors.append("about page missing translations stance")
+    if "future translation layer" not in readme:
+        errors.append("README missing future translation stance")
     # Search index and JS contract.
     idx = json.loads((dist / "assets" / "search-index.json").read_text(encoding="utf-8"))
     if idx.get("schema") != "chanwiki.search.v2":

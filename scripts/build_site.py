@@ -93,8 +93,16 @@ def page(
         f'<meta property="og:type" content="{esc(og_type)}">',
         f'<meta property="og:url" content="{esc(canonical)}">',
     ]
-    if structured is not None:
-        meta.append(f'<script type="application/ld+json">{json_for_script(structured)}</script>')
+    if structured is None:
+        structured = {
+            "@context": "https://schema.org",
+            "@type": "WebSite" if path == "/" else "WebPage",
+            "name": f"{title} — Chan Wiki" if path != "/" else "Chan Wiki",
+            "url": canonical,
+            "description": desc,
+            "inLanguage": "en",
+        }
+    meta.append(f'<script type="application/ld+json">{json_for_script(structured)}</script>')
     if extra_head:
         meta.append(extra_head)
     head_extra = "\n".join(meta)
