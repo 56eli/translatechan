@@ -4,7 +4,7 @@
 Reads:
   data/manifest/cbeta_chan_manifest.json
   data/corpus/<work_id>.json
-  data/curated/{masters,glossary,gongan,aliases}.json
+  data/curated/{masters,glossary,gongan,aliases,corpus_links}.json
 
 Writes a deterministic, read-only static site to dist/ (or --out PATH).
 No Node/npm, no framework, no external CDN, no network access at build time.
@@ -18,7 +18,6 @@ import re
 import shutil
 from collections import Counter
 from pathlib import Path
-from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
@@ -170,6 +169,10 @@ def main() -> int:
     glossary = load_json(CURATED / "glossary.json")
     gongan = load_json(CURATED / "gongan.json")
     aliases_data = load_json(CURATED / "aliases.json")
+    curated_links_data = load_json(CURATED / "corpus_links.json")
+    links_by_target: dict[str, list[dict]] = {}
+    for link in curated_links_data["links"]:
+        links_by_target.setdefault(link["target"], []).append(link)
 
     # Maps from compact/full CBETA identifiers to lowercase work ids.
     id_map: dict[str, str] = {}
@@ -580,6 +583,38 @@ def main() -> int:
 """
     (out / "works.html").write_text(page("Works", "works", works_body, path="/works.html", description=f"Browse {len(works_meta)} included Chan works with metadata, locators and provenance."), encoding="utf-8")
 
+    # ---------- Curated-to-corpus evidence ----------
+    link_works: dict[str, dict] = {}
+
+    def curated_evidence(target: str, heading: str) -> str:
+        links = links_by_target.get(target)
+        if not links:
+            raise ValueError(f"missing curated corpus link for {target}")
+        verified_date = curated_links_data["verified_date"]
+        items = []
+        for link in links:
+            wid = link["work_id"]
+            if wid not in link_works:
+                link_works[wid] = load_json(CORPUS / f"{wid}.json")
+            work = link_works[wid]
+            unit = next((u for u in work["units"] if u["id"] == link["unit_id"]), None)
+            if unit is None:
+                raise ValueError(f"{target}: missing unit {wid}/{link['unit_id']}")
+            href = f'/works/{esc(wid)}.html#{esc(link["unit_id"])}'
+            note = f'<p class="small link-note">{esc(link["note"])}</p>' if link.get("note") else ""
+            items.append(
+                f'<div class="curated-link">'
+                f'<p class="small"><a class="corpus-locator" href="{href}" data-work-id="{esc(wid)}" data-unit-id="{esc(link["unit_id"])}" data-lb-start="{esc(link["lb_start"])}" data-lb-end="{esc(link["lb_end"])}">'
+                f'{esc(work["title"])} ({esc(work["cbeta_id"])}) · {esc(link["unit_id"])} · lb {esc(link["lb_start"])}–{esc(link["lb_end"])}</a></p>'
+                f'<blockquote class="curated-passage" lang="zh-Hant" cite="{href}">{esc(link["quote"])}</blockquote>'
+                f'{note}</div>'
+            )
+        return (
+            f'<div class="curated-links" data-target="{esc(target)}">'
+            f'<p class="small"><span class="badge">curated map</span> {esc(heading)} · verified {esc(verified_date)}</p>'
+            f'{"".join(items)}</div>'
+        )
+
     # ---------- Masters & lineage ----------
     master_cards = []
     master_id_set = {m["id"] for m in masters}
@@ -614,7 +649,9 @@ def main() -> int:
             f'<dt>Texts</dt><dd>{esc("; ".join(m.get("texts") or []) or "—")}</dd>'
             f'<dt>CBETA links</dt><dd>{" ".join(links) if links else "—"}</dd>'
             + (f'<dt>Key quote</dt><dd class="zh" lang="zh-Hant">{esc(m["key_quote_zh"])}</dd>' if m.get("key_quote_zh") else "")
-            + '</dl></article>'
+            + '</dl>'
+            + curated_evidence(f'master:{m["id"]}', "Verified corpus passage(s)")
+            + '</article>'
         )
     # ---------- Interactive lineage tree (deterministic layout) ----------
     master_by_id = {m["id"]: m for m in masters}
@@ -802,7 +839,7 @@ def main() -> int:
         )
     masters_body = f"""
 <h1>Masters &amp; Lineage</h1>
-<p class="lead">Two layers are kept deliberately separate: {len(masters)} curated lineage profiles (hand-maintained metadata), and an automatic corpus-derived person index marked unverified.</p>
+<p class="lead">Two layers are kept deliberately separate: {len(masters)} curated lineage profiles (hand-maintained metadata, each with verified corpus passage links from the dated locator map), and an automatic corpus-derived person index marked unverified.</p>
 {lineage_section}
 <section>
 <h2>Curated lineage profiles <span class="badge">curated</span></h2>
@@ -829,12 +866,12 @@ def main() -> int:
             f'<p class="small">{esc(term.get("literal", ""))} · {esc(term.get("category", ""))}' + (f' · {esc(term["sanskrit"])}' if term.get("sanskrit") else "") + '</p>'
             f'<p>{esc(term.get("definition", ""))}</p>'
             + (f'<p class="small">Occurrences / references: {esc("; ".join(occ))}</p>' if occ else "")
-            + f'<p class="small"><a href="/?q={quote(term["term"], safe="")}">Search this term in the corpus</a></p>'
+            + curated_evidence(f'glossary:{term["id"]}', "Verified corpus passage(s)")
             + '</article>'
         )
     glossary_body = f"""
 <h1>Glossary</h1>
-<p class="lead">{len(glossary)} curated Chan terms. Definitions and references are the curated layer; corpus text itself is Chinese with locators on each work page.</p>
+<p class="lead">{len(glossary)} curated Chan terms. Definitions and references are the curated layer; corpus text itself is Chinese with locators on each work page. Passage links below come from the dated curated-to-corpus locator map (<a href="/about.html#curated-links">verified locators</a>).</p>
 <div class="cards">{''.join(gloss_cards)}</div>
 """
     (out / "glossary.html").write_text(page("Glossary", "glossary", glossary_body, path="/glossary.html", description=f"{len(glossary)} curated Classical Chinese Chan terms and references."), encoding="utf-8")
@@ -850,19 +887,18 @@ def main() -> int:
         corpus_note = ""
         if cid:
             corpus_note = f" · CBETA {cbeta_link}"
-            if wid:
-                corpus_note += f' · <a href="/?work={esc(wid)}">Search this work</a>'
         gongan_cards.append(
             f'<article class="card" id="gongan-{esc(g["id"])}">'
             f'<h2 lang="zh-Hant">{esc(g.get("title_zh", ""))} <span class="small">Case {esc(g.get("case_no", ""))}</span></h2>'
             f'<p class="small">{esc(g.get("title_en", ""))} · {esc(g.get("collection", ""))} · {esc(g.get("theme", ""))}' + corpus_note + '</p>'
             f'<p>{esc(g.get("summary", ""))}</p>'
             + (f'<p class="small">Cross-refs: {esc("; ".join(g.get("cross_refs") or []))}</p>' if g.get("cross_refs") else "")
+            + curated_evidence(f'gongan:{g["id"]}', "Verified corpus passage")
             + '</article>'
         )
     gongan_body = f"""
 <h1>Gong'an</h1>
-<p class="lead">{len(gongan)} curated gong'an entries from the existing curated layer. Full body texts and locators live on the <a href="/works.html">Works</a> pages.</p>
+<p class="lead">{len(gongan)} curated gong'an entries from the existing curated layer, each linked to an exact verified corpus passage (unit and <code>lb</code> range) from the dated curated-to-corpus locator map.</p>
 <div class="cards">{''.join(gongan_cards)}</div>
 """
     (out / "gongan.html").write_text(page("Gong'an", "gongan", gongan_body, path="/gongan.html", description=f"{len(gongan)} curated gong'an entries cross-linked to the Chan corpus."), encoding="utf-8")
@@ -955,9 +991,10 @@ def main() -> int:
 </dl>
 <p>Every work page shows its witness, source revision, source path, source SHA-256, extraction rule, extraction date, work digest, and inclusion reason. Every unit has a unit id, normalized CJK text, an <code>lb</code> start/end locator range, and a digest in the committed corpus JSON.</p>
 </section>
-<section>
+<section id="curated-links">
 <h2>Curated layers vs. automatic index</h2>
 <p>Lineage profiles ({len(masters)}), glossary entries ({len(glossary)}), gong'an entries ({len(gongan)}), and aliases are curated metadata carried alongside the witness corpus. The corpus-derived person and work indexes at <a href="/index/people.json">/index/people.json</a> and <a href="/index/works.json">/index/works.json</a> are marked unverified; they are generated automatically and are not a substitute for the curated lineage layer or the dated manifest.</p>
+<p>Curated gong'an, glossary and master entries link to exact corpus work, unit and <code>lb</code> locators through a dated curated-to-corpus locator map (<code>data/curated/corpus_links.json</code>, verified {esc(curated_links_data["verified_date"])}): {len(curated_links_data["links"])} links covering {len(gongan)} gong'an, {len(glossary)} glossary terms and {len(masters)} masters. Each link records the work id, unit id, matching <code>lb</code> range, quoted passage and a SHA-256 digest of the normalized quote; <code>scripts/validate_curated_links.py</code> verifies every locator and quote against the committed corpus on each gate run. Matched passages are shown inline on the <a href="/gongan.html">Gong'an</a>, <a href="/glossary.html">Glossary</a> and <a href="/masters.html">Masters</a> pages.</p>
 </section>
 <section>
 <h2>Translations</h2>
@@ -1243,6 +1280,11 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .passage-group .result:first-of-type { border-top: 0; }
 .more-btn { background: var(--card); color: var(--accent); border: 1px solid var(--accent); padding: 6px 10px; font-size: .85rem; margin-top: 6px; }
 .more-btn:hover { background: var(--accent); color: #fff; }
+.curated-links { margin: 10px 0 2px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.curated-link { margin: 6px 0 8px; }
+.curated-link .small { margin-bottom: 3px; }
+.curated-passage { margin: 4px 0 0; padding: 6px 10px; border-left: 3px solid var(--accent2); background: var(--code-bg); border-radius: 4px; font-size: .95rem; }
+.link-note { margin-top: 4px; }
 .results .result-section + .result-section { margin-top: 8px; }
 .copy-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .86rem; z-index: 50; transition: opacity .18s ease, transform .18s ease; max-width: calc(100vw - 32px); }
 .copy-toast.show { opacity: .96; transform: translateX(-50%) translateY(0); }

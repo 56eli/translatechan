@@ -212,13 +212,92 @@ def main() -> int:
     gh = (dist / "glossary.html").read_text(encoding="utf-8")
     if f"{len(glossary)} curated" not in gh or glossary[0]["term"] not in gh:
         errors.append("glossary page missing curated content/count")
-    if "Search this term in the corpus" not in gh or 'href="/?q=' not in gh:
-        errors.append("glossary page missing corpus search links")
+    if "Search this term in the corpus" in gh or 'href="/?q=' in gh:
+        errors.append("glossary page still has generic corpus search links")
     gnh = (dist / "gongan.html").read_text(encoding="utf-8")
     if f"{len(gongan)} curated" not in gnh or gongan[0]["title_zh"] not in gnh:
         errors.append("gongan page missing curated content/count")
-    if "Search this work" not in gnh or 'href="/?work=' not in gnh:
-        errors.append("gongan page missing search-this-work links")
+    if "Search this work" in gnh or 'href="/?work=' in gnh:
+        errors.append("gongan page still has generic work search links")
+    # Curated-to-corpus deep links: every mapping appears inline on its surface,
+    # points at a real unit anchor in a generated work page, and carries lb/quotes.
+    links_doc = json.loads((CURATED / "corpus_links.json").read_text(encoding="utf-8"))
+    if links_doc.get("schema") != "chanwiki.curated_corpus_links.v1" or not re.match(
+        r"^\d{4}-\d{2}-\d{2}$", links_doc.get("verified_date", "")
+    ):
+        errors.append("curated links map missing schema or verified_date")
+    curated_links = links_doc.get("links") or []
+    surface_html = {"gongan": gnh, "glossary": gh, "master": mh}
+    work_html: dict[str, str | None] = {}
+    expected_link_counts = {"gongan": 0, "glossary": 0, "master": 0}
+    expected_targets: dict[str, set[str]] = {"gongan": set(), "glossary": set(), "master": set()}
+    for link in curated_links:
+        target = link.get("target", "")
+        if ":" not in target:
+            errors.append(f"curated link has malformed target {target!r}")
+            continue
+        kind, tid = target.split(":", 1)
+        if kind not in surface_html:
+            errors.append(f"curated link has unknown target kind {target!r}")
+            continue
+        expected_link_counts[kind] += 1
+        expected_targets[kind].add(tid)
+        page_html = surface_html[kind]
+        wid, uid = link["work_id"], link["unit_id"]
+        href = f'/works/{wid}.html#{uid}'
+        anchor = (
+            f'<a class="corpus-locator" href="{href}" data-work-id="{wid}" '
+            f'data-unit-id="{uid}" data-lb-start="{link["lb_start"]}" '
+            f'data-lb-end="{link["lb_end"]}">'
+        )
+        quote = html.escape(link["quote"], quote=True)
+        block = f'<blockquote class="curated-passage" lang="zh-Hant" cite="{href}">{quote}</blockquote>'
+        # Confirm the target card (not just some card) carries this evidence.
+        card_id = (
+            f"gongan-{tid}" if kind == "gongan" else
+            f"term-{tid}" if kind == "glossary" else
+            f"master-{tid}"
+        )
+        card_match = re.search(
+            rf'<article class="card[^"]*" id="{re.escape(card_id)}">(.*?)</article>',
+            page_html,
+            re.S,
+        )
+        if not card_match:
+            errors.append(f"{kind} page missing card #{card_id}")
+            continue
+        card_html = card_match.group(1)
+        if anchor not in card_html:
+            errors.append(f"{kind} card {card_id} missing locator link for {wid}/{uid}")
+        if block not in card_html:
+            errors.append(f"{kind} card {card_id} missing inline matched passage for {wid}/{uid}")
+        if wid not in work_html:
+            wp = dist / "works" / f"{wid}.html"
+            work_html[wid] = wp.read_text(encoding="utf-8") if wp.exists() else None
+            if work_html[wid] is None:
+                errors.append(f"curated link {target} points to missing work page {wid}.html")
+        if work_html[wid] is not None:
+            unit_re = re.compile(
+                rf'id="{re.escape(uid)}" data-type="[^"]*" data-juan="[^"]*" '
+                rf'data-lb-start="{re.escape(link["lb_start"])}" '
+                rf'data-lb-end="{re.escape(link["lb_end"])}"'
+            )
+            if not unit_re.search(work_html[wid]):
+                errors.append(
+                    f"curated link {target}: unit anchor/lb for {wid}/{uid} missing from work page"
+                )
+    if len(curated_links) != sum(expected_link_counts.values()):
+        errors.append("curated links map contains malformed entries")
+    for kind, n in expected_link_counts.items():
+        if not n:
+            errors.append(f"curated links map has no {kind} links")
+    for page_html, kind in ((gnh, "gongan"), (gh, "glossary"), (mh, "master")):
+        if page_html.count('class="corpus-locator"') != expected_link_counts[kind]:
+            errors.append(f"{kind} page corpus-locator count differs from map")
+        if page_html.count('class="curated-links"') != len(expected_targets[kind]):
+            errors.append(f"{kind} page curated-links count differs from mapped targets")
+        if 'class="badge">curated map</span>' not in page_html:
+            errors.append(f"{kind} page missing curated map label")
     ah = (dist / "about.html").read_text(encoding="utf-8")
     for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v1"]:
         if needle not in ah:
@@ -424,7 +503,7 @@ def main() -> int:
     if "index.units" in js:
         errors.append("app.js still expects whole units in the metadata index")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
-    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]', ".lineage-node:focus", ".lineage-edge-active", ".lineage-tree-wrap", ".lineage-hidden"]:
+    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", ".curated-links", ".curated-passage", 'html[data-theme="dark"]', 'html[data-font-size="4"]', ".lineage-node:focus", ".lineage-edge-active", ".lineage-tree-wrap", ".lineage-hidden"]:
         if needle not in css:
             errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")
