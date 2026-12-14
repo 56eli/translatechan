@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -121,6 +122,7 @@ def main() -> int:
     glossary = json.loads((CURATED / "glossary.json").read_text(encoding="utf-8"))
     gongan = json.loads((CURATED / "gongan.json").read_text(encoding="utf-8"))
     mh = (dist / "masters.html").read_text(encoding="utf-8")
+    js_text = (dist / "assets" / "app.js").read_text(encoding="utf-8")
     if f"{len(masters)} curated" not in mh:
         errors.append("masters page does not state curated count")
     if "unverified" not in mh.lower() or "Automatic corpus-derived person index" not in mh:
@@ -131,6 +133,82 @@ def main() -> int:
         errors.append("masters page missing teacher/disciple profile links")
     if 'href="/masters.html#master-daoyu"' in mh:
         errors.append("masters page links daoyu although no profile exists")
+    # Interactive lineage tree: deterministic nodes/edges, filters, fallback table, keyboard hooks.
+    master_by_id = {m["id"]: m for m in masters}
+    teacher_edges = {(m["teacher"], m["id"]) for m in masters if m.get("teacher") in master_by_id}
+    disciple_edges = {
+        (m["id"], d)
+        for m in masters
+        for d in (m.get("disciples") or [])
+        if d in master_by_id
+    }
+    if teacher_edges != disciple_edges:
+        errors.append("masters.json teacher/disciples links are asymmetric")
+    expected_edges = teacher_edges | disciple_edges
+    parent_of = {b: a for a, b in expected_edges}
+    def _depth(mid, stack=()):
+        if mid in stack:
+            raise ValueError("lineage cycle: " + " -> ".join(stack + (mid,)))
+        parent = parent_of.get(mid)
+        return 0 if parent is None else 1 + _depth(parent, stack + (mid,))
+    try:
+        depths = {m["id"]: _depth(m["id"]) for m in masters}
+    except ValueError as exc:
+        errors.append(f"masters.json lineage is not acyclic: {exc}")
+        depths = {}
+    if 'id="lineage-tree"' not in mh:
+        errors.append("masters page missing lineage SVG tree")
+    node_ids = re.findall(r'class="lineage-node"[^>]*data-id="([^"]+)"', mh)
+    if len(node_ids) != len(masters) or set(node_ids) != set(master_by_id):
+        errors.append(f"lineage tree nodes differ from 60 curated masters ({len(node_ids)} nodes)")
+    transforms = re.findall(r'class="lineage-node"[^>]*transform="translate\(([^)]+)\)"', mh)
+    if len(transforms) != len(masters) or len(set(transforms)) != len(masters):
+        errors.append("lineage tree node layout is missing or overlapping")
+    edge_pairs = set(re.findall(r'class="lineage-edge" data-from="([^"]+)" data-to="([^"]+)"', mh))
+    if edge_pairs != expected_edges or mh.count('class="lineage-edge"') != len(expected_edges):
+        errors.append(f"lineage tree edges differ from masters.json ({len(edge_pairs)} vs {len(expected_edges)})")
+    if depths and max(depths.values()) != 18:
+        errors.append(f"unexpected lineage tree max depth {max(depths.values())}")
+    for needle in ['id="lineage-school"', 'id="lineage-era"', 'id="lineage-reset"', 'id="lineage-status"', 'id="lineage-detail"', 'id="lineage-table"', 'id="lineage-data"']:
+        if needle not in mh:
+            errors.append(f"masters page missing lineage control/fallback {needle!r}")
+    for opt in sorted({m["school"] for m in masters if m.get("school")}):
+        eopt = html.escape(opt, quote=True)
+        if f'<option value="{eopt}">{eopt}</option>' not in mh:
+            errors.append(f"lineage school filter missing {opt!r}")
+    for opt in sorted({m["era"] for m in masters if m.get("era")}):
+        eopt = html.escape(opt, quote=True)
+        if f'<option value="{eopt}">{eopt}</option>' not in mh:
+            errors.append(f"lineage era filter missing {opt!r}")
+    table_match = re.search(r'<table id="lineage-table">(.*?)</table>', mh, re.S)
+    if not table_match:
+        errors.append("masters page missing accessible lineage table")
+    else:
+        table_html = table_match.group(1)
+        row_ids = re.findall(r'<tr data-id="([^"]+)"', table_html)
+        if len(row_ids) != len(masters) or set(row_ids) != set(master_by_id):
+            errors.append("lineage fallback table rows differ from curated masters")
+        for mid in master_by_id:
+            row_match = re.search(
+                rf'<tr data-id="{re.escape(mid)}"[^>]*>(.*?)</tr>', table_html, re.S
+            )
+            if not row_match or f'href="/masters.html#master-{mid}"' not in row_match.group(1):
+                errors.append(f"lineage fallback table row missing own profile link for {mid}")
+                break
+    js_start = js_text.find("// Masters page interactive lineage tree.")
+    js_end = js_text.find("// Search page.", js_start)
+    lineage_js = js_text[js_start:js_end] if js_start != -1 and js_end != -1 else ""
+    if not lineage_js:
+        errors.append("app.js missing lineage interaction block")
+    for needle in [
+        'document.getElementById("lineage-tree")', "lineage-school", "lineage-era",
+        "lineage-detail", "lineage-data", 'classList.add("lineage-edge-active")',
+        'classList.toggle("lineage-hidden"', 'setAttribute("aria-pressed", "true")',
+        'n.addEventListener("focus"', 'n.addEventListener("keydown"', "mouseenter",
+        'ev.key === "Escape"', "#master-", "lineage-selected",
+    ]:
+        if needle not in lineage_js:
+            errors.append(f"app.js lineage block missing interaction {needle!r}")
     gh = (dist / "glossary.html").read_text(encoding="utf-8")
     if f"{len(glossary)} curated" not in gh or glossary[0]["term"] not in gh:
         errors.append("glossary page missing curated content/count")
@@ -346,7 +424,7 @@ def main() -> int:
     if "index.units" in js:
         errors.append("app.js still expects whole units in the metadata index")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
-    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]']:
+    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]', ".lineage-node:focus", ".lineage-edge-active", ".lineage-tree-wrap", ".lineage-hidden"]:
         if needle not in css:
             errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")
