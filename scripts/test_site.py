@@ -186,15 +186,20 @@ def main() -> int:
         errors.append("about page missing translations stance")
     if "future translation layer" not in readme:
         errors.append("README missing future translation stance")
-    # Search index and JS contract.
-    idx = json.loads((dist / "assets" / "search-index.json").read_text(encoding="utf-8"))
-    if idx.get("schema") != "chanwiki.search.v2":
-        errors.append("bad search index schema")
+    # Search metadata index, passage shards, and JS contract.
+    meta_path = dist / "assets" / "search-index.json"
+    idx = json.loads(meta_path.read_text(encoding="utf-8"))
+    if idx.get("schema") != "chanwiki.search.v3":
+        errors.append("bad search meta schema")
+    if "units" in idx:
+        errors.append("search metadata index still embeds passage units")
     work_ids = idx.get("work_ids", [])
     works = idx.get("works", [])
     headings = idx.get("headings", [])
     juans = idx.get("juans", [])
     curated = idx.get("curated", [])
+    shards = idx.get("shards", [])
+    work_shards = idx.get("work_shards", [])
     if set(work_ids) != expected_ids or len(work_ids) != len(expected_ids) or len(works) != len(work_ids):
         errors.append("search index works set differs from manifest")
     for w in works:
@@ -203,71 +208,136 @@ def main() -> int:
                 errors.append(f"search work metadata missing {key}")
                 break
     if not headings or not juans or not isinstance(curated, list):
-        errors.append("search index missing compact tables or curated entries")
+        errors.append("search metadata missing compact tables or curated entries")
     for kind, expected_n in [("Master", len(masters)), ("Glossary", len(glossary)), ("Gong'an", len(gongan))]:
         if sum(1 for c in curated if c.get("k") == kind) != expected_n:
-            errors.append(f"search index has wrong curated count for {kind}")
+            errors.append(f"search metadata has wrong curated count for {kind}")
+    meta_size = meta_path.stat().st_size
+    if meta_size > 1_500_000:
+        errors.append(f"search metadata too large for metadata-first loading ({meta_size} bytes)")
+    if not shards or len(work_shards) != len(work_ids):
+        errors.append("search metadata missing shards or work_shards mapping")
     summary = json.loads((dist / "build-summary.json").read_text(encoding="utf-8"))
-    if len(idx.get("units", [])) != summary["units"]:
-        errors.append("search index unit count differs from summary")
     unit_ids = set()
     phrase_found = False
-    for u in idx.get("units", []):
-        if not isinstance(u, list) or len(u) != 7:
-            errors.append("search unit has wrong shape")
+    shard_total_units = 0
+    shard_total_bytes = 0
+    shard_max_bytes = 0
+    prev_end = 0
+    for si, sh in enumerate(shards):
+        if not isinstance(sh, dict) or sh.get("id") != f"s{si:02d}":
+            errors.append("search shard id/order mismatch")
             break
-        wi, uid, ji, hi, lb0, lb1, text = u
-        if not isinstance(wi, int) or not (0 <= wi < len(work_ids)):
-            errors.append(f"search unit unknown work index {wi}")
-            break
-        wid = work_ids[wi]
-        if not isinstance(ji, int) or not (0 <= ji < len(juans)) or not isinstance(hi, int) or not (0 <= hi < len(headings)):
-            errors.append(f"search unit invalid metadata index {wid}/{uid}")
-            break
-        if not re.match(r"^u\d{6}$", uid) or not text:
-            errors.append(f"search unit invalid {wid}/{uid}")
-            break
-        if CJK_ONLY_RE.search(text):
-            errors.append(f"search unit text not normalized {wid}/{uid}")
-            break
-        if not (LB_RE.match(lb0) and LB_RE.match(lb1)):
-            errors.append(f"search unit invalid lb {wid}/{uid}")
-            break
-        if not isinstance(headings[hi], str) or not isinstance(juans[ji], str):
-            errors.append("search unit bad strings")
-            break
-        unit_ids.add((wid, uid))
-        if "本來面目" in text:
-            phrase_found = True
+        url = sh.get("url", "")
+        if not re.match(r"^/assets/search-shards/s\d{2}\.json$", url):
+            errors.append(f"search shard bad url {url!r}")
+            continue
+        sp = dist / url.lstrip("/")
+        if not sp.exists():
+            errors.append(f"search shard missing {url}")
+            continue
+        shard_size = sp.stat().st_size
+        shard_total_bytes += shard_size
+        shard_max_bytes = max(shard_max_bytes, shard_size)
+        if shard_size != sh.get("bytes"):
+            errors.append(f"search shard {url} byte size mismatch")
+        if shard_size > 4_500_000:
+            errors.append(f"search shard {url} too large ({shard_size} bytes)")
+        sd = json.loads(sp.read_text(encoding="utf-8"))
+        if sd.get("schema") != "chanwiki.search_shard.v1" or sd.get("shard") != sh.get("id"):
+            errors.append(f"search shard {url} bad schema or id")
+        ws, we = sh.get("work_start"), sh.get("work_end")
+        if not (isinstance(ws, int) and isinstance(we, int) and ws == prev_end and we > ws and we <= len(work_ids)):
+            errors.append(f"search shard {url} work range invalid or non-contiguous")
+            continue
+        prev_end = we
+        if sh.get("works") != we - ws:
+            errors.append(f"search shard {url} work count mismatch")
+        for wi in range(ws, we):
+            if work_shards[wi] != si:
+                errors.append(f"search work_shards mapping wrong at {work_ids[wi]}")
+                break
+        units = sd.get("units", [])
+        if sh.get("units") != len(units):
+            errors.append(f"search shard {url} unit count mismatch")
+        for u in units:
+            if not isinstance(u, list) or len(u) != 7:
+                errors.append(f"search shard {url} unit has wrong shape")
+                break
+            wi, uid, ji, hi, lb0, lb1, text = u
+            if not isinstance(wi, int) or not (ws <= wi < we):
+                errors.append(f"search shard {url} unit work index {wi} outside its work range")
+                break
+            wid = work_ids[wi]
+            if not isinstance(ji, int) or not (0 <= ji < len(juans)) or not isinstance(hi, int) or not (0 <= hi < len(headings)):
+                errors.append(f"search unit invalid metadata index {wid}/{uid}")
+                break
+            if not re.match(r"^u\d{6}$", uid) or not text:
+                errors.append(f"search unit invalid {wid}/{uid}")
+                break
+            if CJK_ONLY_RE.search(text):
+                errors.append(f"search unit text not normalized {wid}/{uid}")
+                break
+            if not (LB_RE.match(lb0) and LB_RE.match(lb1)):
+                errors.append(f"search unit invalid lb {wid}/{uid}")
+                break
+            if not isinstance(headings[hi], str) or not isinstance(juans[ji], str):
+                errors.append("search unit bad strings")
+                break
+            unit_ids.add((wid, uid))
+            if "本來面目" in text:
+                phrase_found = True
+        shard_total_units += len(units)
+    if prev_end != len(work_ids):
+        errors.append("search shards do not cover all works")
+    if shard_total_units != summary["units"] or shard_total_units != idx.get("totals", {}).get("units"):
+        errors.append("search shard unit count differs from summary/metadata totals")
+    if len(unit_ids) != shard_total_units:
+        errors.append("search shards have duplicate unit ids")
     if not phrase_found:
-        errors.append("expected phrase 本來面目 not found in search index")
-    if len(unit_ids) != len(idx.get("units", [])):
-        errors.append("search index has duplicate unit ids")
+        errors.append("expected phrase 本來面目 not found in search shards")
+    if summary.get("search_meta_bytes") != meta_size:
+        errors.append("build summary search_meta_bytes differs from metadata file size")
+    if summary.get("search_shard_bytes") != shard_total_bytes:
+        errors.append("build summary search_shard_bytes differs from shard sizes")
+    if summary.get("search_shards") != len(shards):
+        errors.append("build summary search_shards differs from metadata shard count")
+    if summary.get("search_shard_max_bytes") != shard_max_bytes:
+        errors.append("build summary search_shard_max_bytes differs from largest shard")
+    if summary.get("search_index_bytes") != meta_size + shard_total_bytes:
+        errors.append("build summary search_index_bytes differs from metadata plus shards")
+    if meta_size * 10 >= shard_total_bytes:
+        errors.append("search metadata is not substantially lighter than passage shards")
     js = (dist / "assets" / "app.js").read_text(encoding="utf-8")
     for needle in [
         "search-index.json", "filter-canon", "filter-dynasty", "filter-category", "filter-work",
-        "normCJK", "works-table", "work-jump", "URLSearchParams", "history.replaceState",
+        "sort-order", "normCJK", "works-table", "work-jump", "URLSearchParams", "history.replaceState",
         "data-more-group", "data-more-works", "Passages by work", "Curated matches", "curated",
         "applyLocationState();", "syncLocation();",
         'resultsEl.addEventListener("click"', 't.getAttribute("data-more-group")',
         't.getAttribute("data-more-works")', "state.groups[parseInt(mg, 10)]",
         "state.worksShown += WORKS_PAGE", "g.shown = Math.min(Math.min(g.hits.length, MAX_PER_WORK)",
+        "function parseQuery", "phrase", "excluded", "includeNorms", "excludeNorms",
+        "function unitMatches", "function queryMatchesHays", "withMark(u[6], parsed.includeNorms",
+        "p.get(\"sort\")", "p.set(\"sort\"", "currentOrder", "compareWorkMatches",
+        "index.work_shards", "index.shards", "function loadShard", "function neededShardIndices",
+        "Promise.all(", "shardStates", "passagesLoading", "searchSeq",
         "scope-table", "scope-status", "filterScope", "copyText", "navigator.clipboard",
         "data-copy-target", "work-citation", "vertical-toggle", "font-larger",
         "theme-toggle", "chanwiki.theme", "pager-prev", "keydown", "showToast",
     ]:
         if needle not in js:
             errors.append(f"app.js missing {needle}")
-    if "normCJK(u[6])" in js:
+    if "normCJK(u[6])" in js or "u[6].indexOf(qNorm)" in js:
         errors.append("app.js still normalizes unit text at search time")
-    if "u[6].indexOf(qNorm)" not in js:
-        errors.append("app.js does not search pre-normalized unit text")
+    if "index.units" in js:
+        errors.append("app.js still expects whole units in the metadata index")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
     for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]']:
         if needle not in css:
             errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")
-    for needle in ['id="search-form"', 'id="search-q"', 'id="filter-canon"', 'id="filter-dynasty"', 'id="filter-category"', 'id="filter-work"', "/assets/app.js"]:
+    for needle in ['id="search-form"', 'id="search-q"', 'id="filter-canon"', 'id="filter-dynasty"', 'id="filter-category"', 'id="filter-work"', 'id="sort-order"', "quoted phrases", "/assets/app.js"]:
         if needle not in html_index:
             errors.append(f"index.html missing {needle}")
     # Automatic indexes are explicitly marked unverified.
@@ -285,8 +355,8 @@ def main() -> int:
             print(" -", x, file=sys.stderr)
         return 1
     print(
-        f"OK site: {len(SURFACES)} surfaces + {len(pages)} work pages + search index "
-        f"({len(idx['units'])} units) + curated layers + provenance"
+        f"OK site: {len(SURFACES)} surfaces + {len(pages)} work pages + search metadata "
+        f"+ {len(shards)} passage shards ({shard_total_units} units) + curated layers + provenance"
     )
     return 0
 
