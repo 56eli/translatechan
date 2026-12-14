@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_site as bs  # noqa: E402
+import validate_corpus as vc  # noqa: E402
 
 MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
 CURATED = ROOT / "data" / "curated"
@@ -20,6 +24,116 @@ CJK_ONLY_RE = re.compile(r"[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U0002
 UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
 SURFACES = ["index.html", "works.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "about.html"]
 NAV_LABELS = ["Search", "Works", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "About &amp; Provenance"]
+
+
+def check_v2_site_integration(errors: list[str]) -> None:
+    """Build a one-work synthetic v2 site and check apparatus placement/rendering."""
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    entry = next(e for e in manifest["entries"] if e.get("included") and e["work_id"] == "t48n2005")
+    with tempfile.TemporaryDirectory() as td_s:
+        td = Path(td_s)
+        corpus_dir = td / "corpus"
+        curated_dir = td / "curated"
+        corpus_dir.mkdir()
+        curated_dir.mkdir()
+        work = json.loads((CORPUS / "t48n2005.json").read_text(encoding="utf-8"))
+        work["schema"] = "chanwiki.work.v2"
+        work["provenance"]["extraction_rule"] = "chanwiki.extract.v2"
+        lb = work["units"][0]["lb_start"]
+        work["notes"] = [
+            {
+                "unit_id": "u000001",
+                "text": "合成注釋",
+                "place": "inline",
+                "n": "1",
+                "lb_start": lb,
+                "lb_end": lb,
+            },
+            {
+                "unit_id": None,
+                "text": "合成孤注",
+                "place": "margin",
+                "n": "2",
+                "lb_start": lb,
+                "lb_end": lb,
+            },
+        ]
+        work["variants"] = [
+            {
+                "unit_id": "u000001",
+                "lemma": "州",
+                "reading": "合成異文",
+                "witness": "R142",
+                "lb_start": lb,
+                "lb_end": lb,
+            }
+        ]
+        work["stats"]["notes"] = len(work["notes"])
+        work["stats"]["variants"] = len(work["variants"])
+        work.pop("digest", None)
+        work["digest"] = vc.work_digest(work)
+        (corpus_dir / "t48n2005.json").write_text(
+            json.dumps(work, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
+        )
+        fixture_manifest = {
+            "schema": manifest["schema"],
+            "release_date": manifest["release_date"],
+            "source": manifest["source"],
+            "counts": {
+                "total": 1,
+                "included": 1,
+                "excluded": 0,
+                "pending_owner_ruling": 0,
+                "included_source_bytes": entry.get("source_size", 0),
+            },
+            "entries": [entry],
+        }
+        manifest_path = td / "manifest.json"
+        manifest_path.write_text(json.dumps(fixture_manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+        for name, value in [
+            ("masters.json", []),
+            ("glossary.json", []),
+            ("gongan.json", []),
+            ("aliases.json", {"works": []}),
+        ]:
+            (curated_dir / name).write_text(json.dumps(value), encoding="utf-8")
+        out = td / "dist"
+        old = (bs.MANIFEST, bs.CORPUS, bs.CURATED, sys.argv)
+        try:
+            bs.MANIFEST = manifest_path
+            bs.CORPUS = corpus_dir
+            bs.CURATED = curated_dir
+            sys.argv = ["build_site.py", "--clean", "--out", str(out)]
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = bs.main()
+        finally:
+            bs.MANIFEST, bs.CORPUS, bs.CURATED, sys.argv = old
+        if rc != 0:
+            errors.append(f"synthetic v2 build returned {rc}")
+            return
+        page = (out / "works" / "t48n2005.html").read_text(encoding="utf-8")
+        for needle in [
+            '<details class="apparatus">',
+            "<summary>Apparatus (2)</summary>",
+            "合成注釋",
+            "合成異文",
+            "R142",
+            f"lb {lb}",
+            '<section class="work-apparatus">',
+            "<summary>Apparatus (1)</summary>",
+            "合成孤注",
+        ]:
+            if needle not in page:
+                errors.append(f"synthetic v2 work page missing {needle!r}")
+        unit_pos = page.find('id="u000001"')
+        unit_app_pos = page.find('<details class="apparatus">')
+        orphan_pos = page.find('<section class="work-apparatus">')
+        if not (0 <= unit_pos < unit_app_pos < orphan_pos):
+            errors.append("synthetic v2 page does not place per-unit apparatus after its unit and orphan apparatus in its section")
+        search = (out / "assets" / "search-index.json").read_text(encoding="utf-8")
+        for leaked in ("合成注釋", "合成異文", "合成孤注"):
+            if leaked in search:
+                errors.append(f"apparatus text leaked into search index: {leaked!r}")
 
 
 def main() -> int:
@@ -167,6 +281,7 @@ def main() -> int:
         errors.append("apparatus renderer is open by default or leaves HTML unescaped")
     if bs.render_apparatus([], []) != "":
         errors.append("apparatus renderer emits markup for empty apparatus")
+    check_v2_site_integration(errors)
     # Per-work exports.
     for ext in ("txt", "json"):
         if not (dist / "export" / "works" / f"{sample}.{ext}").exists():
@@ -285,7 +400,7 @@ def main() -> int:
     if "u[6].indexOf(qNorm)" not in js:
         errors.append("app.js does not search pre-normalized unit text")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
-    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", "details.apparatus", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]']:
+    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", "details.apparatus {", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", 'html[data-theme="dark"]', 'html[data-font-size="4"]']:
         if needle not in css:
             errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")

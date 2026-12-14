@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import extract_corpus as ec  # noqa: E402
+import validate_corpus as vc  # noqa: E402
 
 FIXTURE = """<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0" xmlns:cb="http://www.cbeta.org/ns/1.0">
@@ -25,6 +26,8 @@ FIXTURE = """<?xml version="1.0" encoding="UTF-8"?>
 <lb n="0001a06" ed="T"/>
 <lb n="0010b01" ed="R999"/>
 </cb:div>
+<note place="margin" n="2">孤注不應入正文</note>
+<rdg wit="R777">異文</rdg>
 </body></text></TEI>
 """
 
@@ -58,7 +61,7 @@ def main() -> int:
         assert work["schema"] == "chanwiki.work.v2"
         assert work["provenance"]["extraction_rule"] == "chanwiki.extract.v2"
         assert work["stats"]["units"] == 2, work["stats"]
-        assert work["stats"]["notes"] == 2 and work["stats"]["variants"] == 2, work["stats"]
+        assert work["stats"]["notes"] == 3 and work["stats"]["variants"] == 3, work["stats"]
         assert work["stats"]["first_lb"] == "0001a01"
         assert work["stats"]["last_lb"] == "0001a06"
         u1, u2 = work["units"]
@@ -91,6 +94,14 @@ def main() -> int:
                 "lb_start": "0001a04",
                 "lb_end": "0001a04",
             },
+            {
+                "unit_id": None,
+                "text": "孤注不應入正文",
+                "place": "margin",
+                "n": "2",
+                "lb_start": "0001a06",
+                "lb_end": "0001a06",
+            },
         ], work["notes"]
         assert work["variants"] == [
             {
@@ -109,9 +120,17 @@ def main() -> int:
                 "lb_start": "0001a03",
                 "lb_end": "0001a03",
             },
+            {
+                "unit_id": None,
+                "lemma": "",
+                "reading": "異文",
+                "witness": "R777",
+                "lb_start": "0001a06",
+                "lb_end": "0001a06",
+            },
         ], work["variants"]
         assert "注釋" not in u1["text"] and "洲" not in u1["text"]
-        assert "偈注" not in u2["text"]
+        assert "偈注" not in u2["text"] and "異文" not in u1["text"] and "異文" not in u2["text"]
         # deterministic re-extraction
         work2 = ec.extract_work(p, entry)
         assert work2 == work
@@ -119,12 +138,54 @@ def main() -> int:
         bad = json.loads(json.dumps(work))
         bad["units"][0]["text"] += "改"
         assert ec.sha256_text(json.dumps({k: bad["units"][0][k] for k in ("id", "type", "juan", "heading", "text", "normalized", "lb_start", "lb_end")}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))) != bad["units"][0]["digest"]
-        # apparatus is covered by the work digest: changing a variant breaks it.
+        # stored work digest covers the full work document, including apparatus.
+        canonical = json.dumps({k: v for k, v in work.items() if k != "digest"}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        assert ec.sha256_text(canonical) == work["digest"]
+        assert vc.work_digest(work) == work["digest"]
         bad2 = json.loads(json.dumps(work))
         bad2["variants"][0]["reading"] += "改"
-        bad2.pop("digest", None)
-        assert ec.sha256_text(json.dumps(bad2, ensure_ascii=False, sort_keys=True, separators=(",", ":"))) != work["digest"]
-    print("OK extraction rule tests (fixture, notes/rdg/variants separated with locators, clean body unchanged, lb ranges, determinism)")
+        assert vc.work_digest(bad2) != work["digest"]
+        # v2 validation accepts the extracted fixture and rejects malformed shapes.
+        def reseal(doc):
+            doc = json.loads(json.dumps(doc))
+            doc.pop("digest", None)
+            doc["digest"] = vc.work_digest(doc)
+            return doc
+
+        vb = []
+        errs, summary = vc.validate_work(
+            entry["work_id"], entry, work, entry["manifest_revision"], entry["manifest_release_date"], vb
+        )
+        assert errs == [], errs
+        assert summary == {
+            "units": 2,
+            "characters": work["stats"]["characters"],
+            "rule": "chanwiki.extract.v2",
+        }, summary
+        for key in ("unit_id", "lb_start", "lb_end"):
+            bad_missing = json.loads(json.dumps(work))
+            del bad_missing["notes"][0][key]
+            errs, _ = vc.validate_work(
+                entry["work_id"], entry, reseal(bad_missing),
+                entry["manifest_revision"], entry["manifest_release_date"], [],
+            )
+            assert any(f"missing {key}" in e for e in errs), (key, errs)
+        bad_null = json.loads(json.dumps(work))
+        bad_null["notes"] = None
+        bad_null["variants"] = None
+        errs, _ = vc.validate_work(
+            entry["work_id"], entry, reseal(bad_null),
+            entry["manifest_revision"], entry["manifest_release_date"], [],
+        )
+        assert any("missing notes/variants lists" in e for e in errs), errs
+        bad_uid = json.loads(json.dumps(work))
+        bad_uid["notes"][0]["unit_id"] = "u999999"
+        errs, _ = vc.validate_work(
+            entry["work_id"], entry, reseal(bad_uid),
+            entry["manifest_revision"], entry["manifest_release_date"], [],
+        )
+        assert any("unknown unit_id" in e for e in errs), errs
+    print("OK extraction rule tests (fixture, notes/rdg/variants separated with locators, orphan apparatus, clean body unchanged, lb ranges, digest coverage, v2 validation, determinism)")
     return 0
 
 
