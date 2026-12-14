@@ -1,12 +1,14 @@
-# Python bytecode created by local validation tools
+# Local Python bytecode
 __pycache__/
 *.py[cod]
 
-# Common local editor/OS noise
+# Generated static site (committed corpus is in data/corpus)
+dist/
+
+# Local upstream witness cache (never committed)
+.cache/
+*.part
+
+# Editor / OS noise
 .DS_Store
 node_modules/
-
-# Disposable per-session working summary (never a permanent repo file; see
-# HANDOFF.md §11 documentation rule). Archive a session's copy under
-# sessions/ instead of committing this at root.
-/response_summary.md

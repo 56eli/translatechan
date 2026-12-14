@@ -1,46 +1,22 @@
 # Pull Request
 
-> **Agent contract:** see [`AGENTS.md`](../AGENTS.md) and
-> [`HANDOFF.md`](../HANDOFF.md) before opening this PR.
-
 ## Summary
 
-<!-- What does this PR do? Why? Link the relevant session report in sessions/
-     and the affected blocker in HANDOFF.md, if any. -->
+<!-- What changed and why? For corpus/manifest changes, name the extraction rule/manifest date and any owner ruling. -->
 
-## Workflow edits
+## Provenance / manifest impact
 
-- [ ] No workflow edits needed
-- [ ] Workflow edits explicitly owner-authorized and documented in [`OPERATIONS.md`](../OPERATIONS.md)
-
-> Agents must not edit `.github/workflows/*` unless explicitly instructed by the
-> owner. The 2026-11-12 layout demolition authorized the Quality update recorded
-> in OPERATIONS.md Edit 7.
+- [ ] No corpus or manifest change
+- [ ] Corpus re-extracted deterministically from the pinned witness set (digests update)
+- [ ] Manifest inclusion/exclusion decision changed with a dated reason (owner quote recorded where required)
 
 ## Checks run
 
-- [ ] `python3 -m py_compile scripts/*.py`
-- [ ] `python3 scripts/validate_data.py`
-- [ ] `python3 scripts/build_pages.py`
-- [ ] `python3 scripts/test_source_preservation.py`
-- [ ] `python3 scripts/test_source_review_rules.py`
-- [ ] `python3 scripts/test_pages_contract.py`
+- [ ] `./bin/gate`
 - [ ] `git diff --check`
 - [ ] Not applicable
 
-## Release impact
+## Hosting impact
 
-Does this PR change any blocker listed in [`HANDOFF.md`](../HANDOFF.md)?
-
-- [ ] No — blockers unchanged
-- [ ] Yes — describe which blocker and how:
-
-## Files intentionally not changed
-
-List any files intentionally not changed and why (e.g. historical session logs,
-corpus data, rights records, GitHub settings):
-
-## Risk flags touched
-
-If this PR touches an active risk described in [`HANDOFF.md`](../HANDOFF.md),
-list them here:
+- [ ] No live-host/DuckDNS/Caddy change
+- [ ] Host change covered by an explicit owner-approved botrunner work order (see `docs/HOSTING.md`)

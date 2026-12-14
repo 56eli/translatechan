@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Contract tests for the generated Chan Wiki static site."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
+CURATED = ROOT / "data" / "curated"
+CORPUS = ROOT / "data" / "corpus"
+LB_RE = re.compile(r"^\d{4}[a-z]\d{2}$")
+UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
+SURFACES = ["index.html", "works.html", "masters.html", "glossary.html", "gongan.html", "about.html"]
+NAV_LABELS = ["Search", "Works", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "About &amp; Provenance"]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dist", type=Path, default=ROOT / "dist")
+    args = ap.parse_args()
+    dist: Path = args.dist
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    included = [e for e in manifest["entries"] if e.get("included")]
+    expected_ids = {e["work_id"] for e in included}
+    errors = []
+
+    for f in SURFACES:
+        if not (dist / f).exists():
+            errors.append(f"missing page {f}")
+    for f in SURFACES:
+        p = dist / f
+        if not p.exists():
+            continue
+        s = p.read_text(encoding="utf-8")
+        for label in ["Search", "Works", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "About &amp; Provenance"]:
+            if label not in s:
+                errors.append(f"{f}: missing nav label {label}")
+        for banned in ["Gallery", "Account", "Fake Chan Factory", "translation matrix", "BookStack"]:
+            if banned.lower() in s.lower():
+                errors.append(f"{f}: banned retired surface/text {banned!r}")
+    # Work pages.
+    pages = {p.stem for p in (dist / "works").glob("*.html")}
+    if pages != expected_ids:
+        errors.append(f"work page set differs: missing={sorted(expected_ids-pages)[:5]} extra={sorted(pages-expected_ids)[:5]}")
+    sample = "t48n2005"
+    sp = dist / "works" / f"{sample}.html"
+    if sp.exists():
+        s = sp.read_text(encoding="utf-8")
+        w = json.loads((CORPUS / f"{sample}.json").read_text(encoding="utf-8"))
+        for needle in [
+            "無門關",
+            w["digest"],
+            w["provenance"]["source_revision"],
+            w["provenance"]["source_sha256"],
+            w["provenance"]["extraction_rule"],
+            w["inclusion_reason"],
+            'id="u000001"',
+            f'id="lb-{w["units"][0]["lb_start"]}"',
+        ]:
+            if needle not in s:
+                errors.append(f"sample work page missing {needle!r}")
+        if "Gallery" in s:
+            errors.append("sample work page contains Gallery")
+    # Works listing.
+    works_html = (dist / "works.html").read_text(encoding="utf-8")
+    for title in ["無門關", "景德傳燈錄", "祖堂集" if "祖堂集" in works_html else "五燈會元"]:
+        if title not in works_html:
+            errors.append(f"works page missing {title}")
+    # Curated surfaces.
+    masters = json.loads((CURATED / "masters.json").read_text(encoding="utf-8"))
+    glossary = json.loads((CURATED / "glossary.json").read_text(encoding="utf-8"))
+    gongan = json.loads((CURATED / "gongan.json").read_text(encoding="utf-8"))
+    mh = (dist / "masters.html").read_text(encoding="utf-8")
+    if f"{len(masters)} curated" not in mh:
+        errors.append("masters page does not state curated count")
+    if "unverified" not in mh.lower() or "Automatic corpus-derived person index" not in mh:
+        errors.append("masters page missing unverified automatic index disclosure")
+    if masters[0]["name_zh"] not in mh:
+        errors.append("masters page missing curated master")
+    gh = (dist / "glossary.html").read_text(encoding="utf-8")
+    if f"{len(glossary)} curated" not in gh or glossary[0]["term"] not in gh:
+        errors.append("glossary page missing curated content/count")
+    gnh = (dist / "gongan.html").read_text(encoding="utf-8")
+    if f"{len(gongan)} curated" not in gnh or gongan[0]["title_zh"] not in gnh:
+        errors.append("gongan page missing curated content/count")
+    ah = (dist / "about.html").read_text(encoding="utf-8")
+    for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v1"]:
+        if needle not in ah:
+            errors.append(f"about page missing {needle!r}")
+    # Search index and JS contract.
+    idx = json.loads((dist / "assets" / "search-index.json").read_text(encoding="utf-8"))
+    if idx.get("schema") != "chanwiki.search.v1":
+        errors.append("bad search index schema")
+    if set(idx.get("works", {})) != expected_ids:
+        errors.append("search index works set differs from manifest")
+    summary = json.loads((dist / "build-summary.json").read_text(encoding="utf-8"))
+    if len(idx.get("units", [])) != summary["units"]:
+        errors.append("search index unit count differs from summary")
+    unit_ids = set()
+    phrase_found = False
+    for u in idx.get("units", []):
+        if not isinstance(u, list) or len(u) != 7:
+            errors.append("search unit has wrong shape")
+            break
+        wid, uid, juan, heading, lb0, lb1, text = u
+        if wid not in expected_ids:
+            errors.append(f"search unit unknown work {wid}")
+            break
+        if not re.match(r"^u\d{6}$", uid) or not text:
+            errors.append(f"search unit invalid {wid}/{uid}")
+            break
+        if not (LB_RE.match(lb0) and LB_RE.match(lb1)):
+            errors.append(f"search unit invalid lb {wid}/{uid}")
+            break
+        if not isinstance(heading, str) or not isinstance(juan, str):
+            errors.append("search unit bad strings")
+            break
+        unit_ids.add((wid, uid))
+        if "本來面目" in text:
+            phrase_found = True
+    if not phrase_found:
+        errors.append("expected phrase 本來面目 not found in search index")
+    if len(unit_ids) != len(idx.get("units", [])):
+        errors.append("search index has duplicate unit ids")
+    js = (dist / "assets" / "app.js").read_text(encoding="utf-8")
+    for needle in ["search-index.json", "filter-canon", "filter-dynasty", "filter-category", "filter-work", "normCJK", "works-table"]:
+        if needle not in js:
+            errors.append(f"app.js missing {needle}")
+    html_index = (dist / "index.html").read_text(encoding="utf-8")
+    for needle in ['id="search-form"', 'id="search-q"', 'id="filter-canon"', 'id="filter-dynasty"', 'id="filter-category"', 'id="filter-work"', "/assets/app.js"]:
+        if needle not in html_index:
+            errors.append(f"index.html missing {needle}")
+    # Automatic indexes are explicitly marked unverified.
+    for name in ["people.json", "works.json"]:
+        d = json.loads((dist / "index" / name).read_text(encoding="utf-8"))
+        if d.get("verified") is not False or "unverified" not in d.get("note", "").lower():
+            errors.append(f"index/{name} not marked unverified")
+    if not (dist / "data" / "manifest.json").exists():
+        errors.append("manifest copy missing from site")
+    if "https://chanwiki.duckdns.org" not in (dist / "sitemap.xml").read_text(encoding="utf-8"):
+        errors.append("sitemap missing chanwiki domain")
+    if errors:
+        print("SITE CONTRACT FAILED", file=sys.stderr)
+        for x in errors[:50]:
+            print(" -", x, file=sys.stderr)
+        return 1
+    print(
+        f"OK site: {len(SURFACES)} surfaces + {len(pages)} work pages + search index "
+        f"({len(idx['units'])} units) + curated layers + provenance"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
