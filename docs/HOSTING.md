@@ -16,7 +16,8 @@ Status: **live** at `https://chanwiki.duckdns.org` (verified 2026-12-14). The br
 ## Disk measurements (2026-12-14 UTC)
 
 - `/` is a 45 GB filesystem with ~1.7 GB free before deployment (97% used).
-- Extracted corpus tree: ~155 MB committed JSON; generated `dist/` is 421.3 MB (61.3 MB compact search index + 114.3 MB work pages + 243.1 MB per-work citation/JSON exports under `/export/works/`). A repo clone plus one built/deployed copy is roughly 0.8 GB, and gate build plus deploy plus scratch can exceed 1 GB; check free space before redeploying.
+- Extracted corpus tree: ~155 MB committed JSON; generated `dist/` is ~404 MiB (~424 MB decimal: 61.3 MB search data split into 1.0 MB metadata `assets/search-index.json` + 16 lazy passage shards under `assets/search-shards/` (max 4.2 MB) + 114.3 MB work pages + 243.1 MB per-work citation/JSON exports under `/export/works/`). A repo clone plus one built/deployed copy is roughly 0.8 GB, and gate build plus deploy plus scratch can exceed 1 GB; check free space before redeploying.
+- Mobile transfer/parse baseline (Node `JSON.parse`, 2026-12-14 UTC): full old 61.3 MB index 604 ms / 28.3 MB gzip vs 1.0 MB metadata 9 ms / 0.37 MB gzip; one work-filter shard 4.2 MB 23 ms / 1.9 MB gzip.
 
 ## Applied host state (2026-12-14)
 
@@ -25,7 +26,7 @@ Status: **live** at `https://chanwiki.duckdns.org` (verified 2026-12-14). The br
 3. The live botrunner checkout was fast-forwarded to `1453fcd8` (PR #1008); `caddy` and `duckdns` were recreated; `bin/post-pull-check` confirmed Caddy config parity and running declarations (the only live-inventory FAILs were pre-existing unrelated drift rows in `/etc/cron.d/botrunner-heartbeat` and `/home/oc1/bin/br1-clean`).
 4. `curl -sSI https://chanwiki.duckdns.org/` returns HTTP 200 with the four security headers; `/works/t48n2005.html`, all six surfaces, `/assets/search-index.json` (gzip), `/index/people.json` and `/data/manifest.json` return 200.
 
-Maintenance: update the canonical clone, run `./bin/gate`, then `./bin/deploy-chanwiki /srv/chanwiki`; no Caddy restart is needed for static file updates (the container mount is read-only and the site files are replaced in place). The deploy publishes seven HTML surfaces, 266 work pages, per-work `.txt`/`.json` exports, and the client-side search index.
+Maintenance: update the canonical clone, run `./bin/gate`, then `./bin/deploy-chanwiki /srv/chanwiki`; no Caddy restart is needed for static file updates (the container mount is read-only and the site files are replaced in place). The deploy publishes seven HTML surfaces, 266 work pages, per-work `.txt`/`.json` exports, the client-side search metadata index, and its passage shards.
 
 ## Rollback
 

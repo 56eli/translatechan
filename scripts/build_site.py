@@ -45,6 +45,7 @@ CJK_ONLY = re.compile(
     "[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]"
 )
 WORK_ID_RE = re.compile(r"^[a-z0-9]+$")
+SEARCH_SHARD_TARGET_BYTES = 4 * 1024 * 1024
 
 
 def esc(value) -> str:
@@ -196,7 +197,7 @@ def main() -> int:
 
     works_meta = []
     search_works = []
-    search_units = []
+    search_units_by_work: list[list] = []
     work_index = {wid: i for i, wid in enumerate(ordered_ids)}
     heading_ids: dict[str, int] = {}
     juan_ids: dict[str, int] = {}
@@ -439,6 +440,7 @@ def main() -> int:
         (out / "export" / "works" / f"{wid}.txt").write_text("\n".join(export_lines) + "\n", encoding="utf-8")
         (out / "export" / "works" / f"{wid}.json").write_text(pretty_json(work), encoding="utf-8")
 
+        work_search_units = []
         for u in work["units"]:
             h = u["heading"] or ""
             j = u["juan"] or ""
@@ -446,9 +448,10 @@ def main() -> int:
                 heading_ids[h] = len(heading_ids)
             if j not in juan_ids:
                 juan_ids[j] = len(juan_ids)
-            search_units.append(
+            work_search_units.append(
                 [work_index[wid], u["id"], juan_ids[j], heading_ids[h], u["lb_start"], u["lb_end"], u["normalized"]]
             )
+        search_units_by_work.append(work_search_units)
 
     # Automatic corpus-derived person index (explicitly unverified).
     people_entries = []
@@ -509,6 +512,13 @@ def main() -> int:
   <label>Work
     <select id="filter-work"><option value="">All</option>{work_opts}</select>
   </label>
+  <label>Order
+    <select id="sort-order">
+      <option value="relevance">Relevance (most passages per work)</option>
+      <option value="title">Work title</option>
+      <option value="work">Manifest order</option>
+    </select>
+  </label>
 </div>"""
     search_body = f"""
 <section class="hero">
@@ -518,9 +528,10 @@ def main() -> int:
 <form id="search-form" class="search-form" role="search">
   <label for="search-q">Search text, title, or author</label>
   <div class="search-row">
-    <input id="search-q" type="search" placeholder="e.g. 本來面目, 趙州, 無門關" autocomplete="off" autofocus>
+    <input id="search-q" type="search" placeholder="e.g. &quot;本來面目&quot; 趙州 -無門關" autocomplete="off" autofocus>
     <button type="submit">Search</button>
   </div>
+  <p class="small">Query syntax: quoted phrases (&quot;…&quot;), whitespace-separated AND terms, and -term exclusion over normalized CJK. Metadata loads first; passage shards load on demand.</p>
   {filters}
 </form>
 <p id="search-status" class="status" aria-live="polite">Loading search index…</p>
@@ -642,6 +653,180 @@ def main() -> int:
             + curated_evidence(f'master:{m["id"]}', "Verified corpus passage(s)")
             + '</article>'
         )
+    # ---------- Interactive lineage tree (deterministic layout) ----------
+    master_by_id = {m["id"]: m for m in masters}
+    lineage_edges: set[tuple[str, str]] = set()
+    for m in masters:
+        teacher = m.get("teacher")
+        if teacher in master_by_id:
+            lineage_edges.add((teacher, m["id"]))
+        for d in m.get("disciples") or []:
+            if d in master_by_id:
+                lineage_edges.add((m["id"], d))
+    for a, b in lineage_edges:
+        if a == b:
+            raise ValueError(f"lineage self-edge in masters.json: {a}")
+    parent_of: dict[str, str] = {}
+    for a, b in sorted(lineage_edges):
+        if b in parent_of and parent_of[b] != a:
+            raise ValueError(f"multiple teachers for {b} in masters.json: {parent_of[b]}, {a}")
+        parent_of[b] = a
+    depth_of: dict[str, int] = {}
+
+    def lineage_depth(mid: str, stack: tuple[str, ...] = ()) -> int:
+        if mid in depth_of:
+            return depth_of[mid]
+        if mid in stack:
+            raise ValueError("lineage cycle in masters.json: " + " -> ".join(stack + (mid,)))
+        parent = parent_of.get(mid)
+        depth = 0 if parent is None else 1 + lineage_depth(parent, stack + (mid,))
+        depth_of[mid] = depth
+        return depth
+
+    for m in masters:
+        lineage_depth(m["id"])
+
+    NODE_W, NODE_H = 152, 34
+    COL_PITCH, ROW_PITCH = 204, 44
+    MARGIN_X, MARGIN_Y = 24, 28
+    layers: dict[int, list[str]] = {}
+    for m in masters:
+        layers.setdefault(depth_of[m["id"]], []).append(m["id"])
+    max_depth = max(layers)
+    row_index: dict[str, int] = {}
+    for d in range(max_depth + 1):
+        ids = layers.get(d, [])
+        if d == 0:
+            ids.sort()
+        else:
+            def barycenter(mid: str) -> tuple[int, str]:
+                parent = parent_of.get(mid)
+                return (row_index.get(parent, 0) if parent is not None else 0, mid)
+            ids.sort(key=barycenter)
+        for idx, mid in enumerate(ids):
+            row_index[mid] = idx
+        layers[d] = ids
+    positions: dict[str, tuple[int, int]] = {}
+    for d, ids in layers.items():
+        for idx, mid in enumerate(ids):
+            positions[mid] = (MARGIN_X + d * COL_PITCH, MARGIN_Y + idx * ROW_PITCH)
+    max_rows = max(len(v) for v in layers.values())
+    svg_w = MARGIN_X * 2 + max_depth * COL_PITCH + NODE_W
+    svg_h = MARGIN_Y * 2 + (max_rows - 1) * ROW_PITCH + NODE_H
+
+    lineage_edge_svg = []
+    for a, b in sorted(lineage_edges):
+        ax, ay = positions[a]
+        bx, by = positions[b]
+        x1, y1 = ax + NODE_W, ay + NODE_H / 2
+        x2, y2 = bx, by + NODE_H / 2
+        mx = (x1 + x2) / 2
+        path_d = f"M {x1:.1f} {y1:.1f} C {mx:.1f} {y1:.1f}, {mx:.1f} {y2:.1f}, {x2:.1f} {y2:.1f}"
+        lineage_edge_svg.append(
+            f'<path class="lineage-edge" data-from="{esc(a)}" data-to="{esc(b)}" d="{path_d}" marker-end="url(#lineage-arrow)"/>'
+        )
+    lineage_node_svg = []
+    for m in sorted(masters, key=lambda x: x["id"]):
+        mid = m["id"]
+        x, y = positions[mid]
+        label = m.get("name_en") or m.get("name_romaji") or mid
+        if len(label) > 22:
+            label = label[:21].rstrip() + "…"
+        aria_label = ", ".join(
+            filter(None, [
+                m.get("name_en") or mid,
+                m.get("name_zh"),
+                m.get("dates"),
+                m.get("school"),
+                m.get("era"),
+            ])
+        )
+        lineage_node_svg.append(
+            f'<g class="lineage-node" tabindex="0" role="button" aria-pressed="false" '
+            f'data-id="{esc(mid)}" data-school="{esc(m.get("school", ""))}" data-era="{esc(m.get("era", ""))}" '
+            f'transform="translate({x} {y})" aria-label="{esc(aria_label)}">'
+            f'<title>{esc(m.get("name_en") or mid)} — {esc(m.get("dates", ""))} · {esc(m.get("school", ""))}</title>'
+            f'<rect width="{NODE_W}" height="{NODE_H}" rx="7"></rect>'
+            f'<text x="10" y="{NODE_H / 2 + 4:.0f}">{esc(label)}</text>'
+            f'</g>'
+        )
+    school_opts = sorted({m.get("school", "") for m in masters if m.get("school")})
+    era_opts = sorted({m.get("era", "") for m in masters if m.get("era")})
+    lineage_rows = []
+    for m in masters:
+        mid = m["id"]
+        teacher = m.get("teacher")
+        teacher_html = master_ref(teacher) if teacher else "—"
+        disciples = m.get("disciples") or []
+        disciples_html = ", ".join(master_ref(d) for d in disciples) if disciples else "—"
+        lineage_rows.append(
+            f'<tr data-id="{esc(mid)}" data-school="{esc(m.get("school", ""))}" data-era="{esc(m.get("era", ""))}">'
+            f'<td><a href="/masters.html#master-{esc(mid)}">{esc(m.get("name_en") or mid)}</a> '
+            f'<span class="small" lang="zh-Hant">{esc(m.get("name_zh", ""))}</span></td>'
+            f'<td>{teacher_html}</td><td>{disciples_html}</td>'
+            f'<td>{esc(m.get("school", ""))}</td><td>{esc(m.get("era", ""))}</td></tr>'
+        )
+    lineage_detail_data = {
+        "masters": {
+            m["id"]: {
+                "id": m["id"],
+                "zh": m.get("name_zh", ""),
+                "en": m.get("name_en", ""),
+                "pinyin": m.get("name_pinyin", ""),
+                "title": m.get("title", ""),
+                "dates": m.get("dates", ""),
+                "era": m.get("era", ""),
+                "school": m.get("school", ""),
+                "summary": m.get("summary", ""),
+                "teacher": parent_of.get(m["id"]),
+                "teacher_raw": m.get("teacher") or "",
+                "disciples": [
+                    {"id": d if d in master_by_id else None, "name": d}
+                    for d in (m.get("disciples") or [])
+                ],
+            }
+            for m in masters
+        },
+        "edges": [list(e) for e in sorted(lineage_edges)],
+    }
+    lineage_data_json = compact_json(lineage_detail_data).replace("</", "<\\/")
+    lineage_section = f"""
+<section id="lineage" class="lineage-section">
+<h2>Interactive lineage tree <span class="badge">curated</span></h2>
+<p class="lead">{len(masters)} curated masters connected by {len(lineage_edges)} teacher–disciple edges between profiled masters. Select or focus a node to highlight its teacher and disciples, filter by school or era, and open each master's profile from the tree or the accessible table fallback (works without JavaScript).</p>
+<div class="filters lineage-filters">
+  <label>School <select id="lineage-school"><option value="">All schools</option>{''.join(f'<option value="{esc(x)}">{esc(x)}</option>' for x in school_opts)}</select></label>
+  <label>Era <select id="lineage-era"><option value="">All eras</option>{''.join(f'<option value="{esc(x)}">{esc(x)}</option>' for x in era_opts)}</select></label>
+  <button type="button" id="lineage-reset">Reset view</button>
+</div>
+<p id="lineage-status" class="status" aria-live="polite">Showing all {len(masters)} masters and {len(lineage_edges)} lineage edges.</p>
+<div class="lineage-layout">
+  <div class="lineage-tree-wrap" tabindex="0" role="region" aria-label="Interactive lineage tree; scroll horizontally for later generations">
+    <svg id="lineage-tree" class="lineage-tree" xmlns="http://www.w3.org/2000/svg" width="{svg_w}" height="{svg_h}" viewBox="0 0 {svg_w} {svg_h}" role="group" aria-labelledby="lineage-tree-title lineage-tree-desc">
+      <title id="lineage-tree-title">Curated Chan lineage tree</title>
+      <desc id="lineage-tree-desc">{len(masters)} masters and {len(lineage_edges)} teacher–disciple edges laid out by generation. Use Tab to move between masters, Enter or Space to select, and Escape to clear.</desc>
+      <defs><marker id="lineage-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 8 4 L 0 8 z" fill="#9aa4ac"></path></marker></defs>
+      <g class="lineage-edges">{''.join(lineage_edge_svg)}</g>
+      <g class="lineage-nodes">{''.join(lineage_node_svg)}</g>
+    </svg>
+  </div>
+  <aside id="lineage-detail" class="lineage-detail" aria-live="polite">
+    <h3>Selected master</h3>
+    <p class="small">Select a node in the tree to see its details and profile link.</p>
+  </aside>
+</div>
+<details class="lineage-table-details">
+  <summary>Accessible lineage table fallback ({len(masters)} masters, {len(lineage_edges)} edges)</summary>
+  <div class="table-wrap"><table id="lineage-table">
+  <caption class="small">Curated lineage table with teacher and disciple profile links; works without JavaScript.</caption>
+  <thead><tr><th>Master</th><th>Teacher</th><th>Disciples</th><th>School</th><th>Era</th></tr></thead>
+  <tbody>
+  {''.join(lineage_rows)}
+  </tbody></table></div>
+</details>
+<script type="application/json" id="lineage-data">{lineage_data_json}</script>
+</section>
+"""
     people_rows = []
     for p in people_entries[:300]:
         ws = ", ".join(
@@ -655,6 +840,7 @@ def main() -> int:
     masters_body = f"""
 <h1>Masters &amp; Lineage</h1>
 <p class="lead">Two layers are kept deliberately separate: {len(masters)} curated lineage profiles (hand-maintained metadata, each with verified corpus passage links from the dated locator map), and an automatic corpus-derived person index marked unverified.</p>
+{lineage_section}
 <section>
 <h2>Curated lineage profiles <span class="badge">curated</span></h2>
 <div class="cards">{''.join(master_cards)}</div>
@@ -897,16 +1083,70 @@ def main() -> int:
                 "h": hay,
             }
         )
+    # Passage shards: contiguous work ranges, each targeting SEARCH_SHARD_TARGET_BYTES.
+    shards_dir = out / "assets" / "search-shards"
+    if shards_dir.exists():
+        shutil.rmtree(shards_dir)
+    shards_dir.mkdir(parents=True, exist_ok=True)
+    shard_entries = []
+    work_shards = [0] * len(ordered_ids)
+    shard_rows: list = []
+    shard_start = 0
+    shard_est_bytes = 0
+
+    def flush_shard(start: int, end: int, rows: list) -> None:
+        sid = f"s{len(shard_entries):02d}"
+        shard_doc = {
+            "schema": "chanwiki.search_shard.v1",
+            "shard": sid,
+            "units": rows,
+        }
+        encoded = compact_json(shard_doc) + "\n"
+        data = encoded.encode("utf-8")
+        (shards_dir / f"{sid}.json").write_bytes(data)
+        shard_entries.append(
+            {
+                "id": sid,
+                "url": f"/assets/search-shards/{sid}.json",
+                "work_start": start,
+                "work_end": end,
+                "works": end - start,
+                "units": len(rows),
+                "bytes": len(data),
+            }
+        )
+        for wi in range(start, end):
+            work_shards[wi] = len(shard_entries) - 1
+
+    for wi, work_units in enumerate(search_units_by_work):
+        est = len(compact_json(work_units).encode("utf-8")) if work_units else 0
+        if shard_rows and shard_est_bytes + est > SEARCH_SHARD_TARGET_BYTES:
+            flush_shard(shard_start, wi, shard_rows)
+            shard_start = wi
+            shard_rows = []
+            shard_est_bytes = 0
+        shard_rows.extend(work_units)
+        shard_est_bytes += est
+    if shard_rows or not shard_entries:
+        flush_shard(shard_start, len(ordered_ids), shard_rows)
+
     search_index = {
-        "schema": "chanwiki.search.v2",
+        "schema": "chanwiki.search.v3",
         "release_date": release_date,
         "source_revision": revision,
         "work_ids": ordered_ids,
         "works": search_works,
         "headings": list(heading_ids),
         "juans": list(juan_ids),
-        "units": search_units,
         "curated": curated_search,
+        "totals": {
+            "works": len(works_meta),
+            "units": total_units,
+            "curated": len(curated_search),
+            "shards": len(shard_entries),
+        },
+        "shards": shard_entries,
+        "work_shards": work_shards,
     }
     (out / "assets" / "search-index.json").write_text(
         compact_json(search_index) + "\n", encoding="utf-8"
@@ -922,11 +1162,17 @@ def main() -> int:
     (out / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
 
     # Small summary for build logs/tests.
+    search_meta_bytes = (out / "assets" / "search-index.json").stat().st_size
+    search_shard_bytes = sum(s["bytes"] for s in shard_entries)
     build_summary = {
         "works": len(works_meta),
         "units": total_units,
         "characters": total_chars,
-        "search_index_bytes": (out / "assets" / "search-index.json").stat().st_size,
+        "search_index_bytes": search_meta_bytes + search_shard_bytes,
+        "search_meta_bytes": search_meta_bytes,
+        "search_shard_bytes": search_shard_bytes,
+        "search_shards": len(shard_entries),
+        "search_shard_max_bytes": max(s["bytes"] for s in shard_entries),
         "release_date": release_date,
         "source_revision": revision,
     }
@@ -1042,6 +1288,25 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .results .result-section + .result-section { margin-top: 8px; }
 .copy-toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .86rem; z-index: 50; transition: opacity .18s ease, transform .18s ease; max-width: calc(100vw - 32px); }
 .copy-toast.show { opacity: .96; transform: translateX(-50%) translateY(0); }
+.lineage-section { margin-top: 18px; }
+.lineage-filters button { border-radius: 5px; padding: 6px 12px; font-size: .85rem; }
+.lineage-layout { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 10px; }
+.lineage-tree-wrap { flex: 1 1 620px; min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 6px; }
+.lineage-tree { display: block; }
+.lineage-edge { fill: none; stroke: #b9c0c6; stroke-width: 1.4; }
+.lineage-edge-active { stroke: var(--accent); stroke-width: 2.3; }
+.lineage-edge.lineage-hidden { display: none; }
+.lineage-node { cursor: pointer; outline: none; }
+.lineage-node rect { fill: #fff; stroke: #b9c0c6; stroke-width: 1.2; }
+.lineage-node text { font-size: 11px; fill: var(--ink); pointer-events: none; user-select: none; }
+.lineage-node:hover rect, .lineage-node.lineage-related rect { fill: #f2f6f4; stroke: var(--accent2); }
+.lineage-node:focus rect { stroke: var(--accent2); stroke-width: 2; }
+.lineage-node.lineage-active rect, .lineage-node.lineage-selected rect { fill: #fff3c4; stroke: var(--accent); stroke-width: 2; }
+.lineage-node.lineage-hidden { display: none; }
+.lineage-detail { flex: 0 1 300px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.lineage-detail h3 { margin-top: 0; }
+.lineage-table-details { margin-top: 12px; }
+.lineage-table-details summary { cursor: pointer; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .copy-toast { transition: none; } }
 @media (max-width: 640px) { .meta-grid { grid-template-columns: 1fr; } .search-row { flex-direction: column; } main { padding-top: 18px; } }
 """
@@ -1327,6 +1592,192 @@ JS = r"""(function () {
     filterScope();
   }
 
+  // Masters page interactive lineage tree.
+  var lineageSvg = document.getElementById("lineage-tree");
+  if (lineageSvg) {
+    var lineageDataEl = document.getElementById("lineage-data");
+    var lineageData = null;
+    try { lineageData = lineageDataEl ? JSON.parse(lineageDataEl.textContent) : null; } catch (e) {}
+    var nodeEls = Array.prototype.slice.call(lineageSvg.querySelectorAll(".lineage-node"));
+    var edgeEls = Array.prototype.slice.call(lineageSvg.querySelectorAll(".lineage-edge"));
+    var schoolSel = document.getElementById("lineage-school");
+    var eraSel = document.getElementById("lineage-era");
+    var resetBtn = document.getElementById("lineage-reset");
+    var lineageStatus = document.getElementById("lineage-status");
+    var detailEl = document.getElementById("lineage-detail");
+    var tableEl = document.getElementById("lineage-table");
+    var rowEls = tableEl ? Array.prototype.slice.call(tableEl.querySelectorAll("tbody tr")) : [];
+    var nodeById = Object.create(null);
+    var parents = Object.create(null);
+    var children = Object.create(null);
+    var selectedId = null;
+    var focusedId = null;
+    nodeEls.forEach(function (n) {
+      nodeById[n.getAttribute("data-id")] = n;
+    });
+    edgeEls.forEach(function (e) {
+      var a = e.getAttribute("data-from"), b = e.getAttribute("data-to");
+      (parents[b] = parents[b] || []).push(a);
+      (children[a] = children[a] || []).push(b);
+    });
+    function lineageVisible(el) {
+      return (!schoolSel || !schoolSel.value || el.getAttribute("data-school") === schoolSel.value) &&
+             (!eraSel || !eraSel.value || el.getAttribute("data-era") === eraSel.value);
+    }
+    function applyLineageFilter() {
+      var vis = Object.create(null);
+      var shown = 0;
+      nodeEls.forEach(function (n) {
+        var id = n.getAttribute("data-id");
+        var ok = lineageVisible(n);
+        vis[id] = ok;
+        n.classList.toggle("lineage-hidden", !ok);
+        if (ok) shown++;
+      });
+      var shownEdges = 0;
+      edgeEls.forEach(function (e) {
+        var ok = vis[e.getAttribute("data-from")] && vis[e.getAttribute("data-to")];
+        e.classList.toggle("lineage-hidden", !ok);
+        if (ok) shownEdges++;
+      });
+      rowEls.forEach(function (r) { r.hidden = !lineageVisible(r); });
+      if (lineageStatus) {
+        var filtered = (schoolSel && schoolSel.value) || (eraSel && eraSel.value);
+        lineageStatus.textContent = "Showing " + shown + " of " + nodeEls.length + " masters and " +
+          shownEdges + " of " + edgeEls.length + " lineage edges" + (filtered ? " (filtered)" : "") + ".";
+      }
+    }
+    function clearHighlight() {
+      nodeEls.forEach(function (n) { n.classList.remove("lineage-related", "lineage-active"); });
+      edgeEls.forEach(function (e) { e.classList.remove("lineage-edge-active"); });
+    }
+    function highlightLineage(id) {
+      clearHighlight();
+      if (!id || !nodeById[id]) return;
+      nodeById[id].classList.add("lineage-active");
+      (parents[id] || []).forEach(function (p) {
+        if (nodeById[p]) nodeById[p].classList.add("lineage-related");
+      });
+      (children[id] || []).forEach(function (c) {
+        if (nodeById[c]) nodeById[c].classList.add("lineage-related");
+      });
+      edgeEls.forEach(function (e) {
+        if (e.getAttribute("data-from") === id || e.getAttribute("data-to") === id) {
+          e.classList.add("lineage-edge-active");
+        }
+      });
+    }
+    function showLineageDetail(id) {
+      if (!detailEl) return;
+      while (detailEl.firstChild) detailEl.removeChild(detailEl.firstChild);
+      var h = document.createElement("h3");
+      detailEl.appendChild(h);
+      var m = (id && lineageData && lineageData.masters) ? lineageData.masters[id] : null;
+      if (!m) {
+        h.textContent = "Selected master";
+        var hint = document.createElement("p");
+        hint.className = "small";
+        hint.textContent = "Select a node in the tree to see its details and profile link.";
+        detailEl.appendChild(hint);
+        return;
+      }
+      h.textContent = (m.zh || "") + (m.en ? " · " + m.en : "");
+      var meta = document.createElement("p");
+      meta.className = "small";
+      meta.textContent = [m.dates, m.era, m.school].filter(Boolean).join(" · ");
+      detailEl.appendChild(meta);
+      if (m.summary) {
+        var summary = document.createElement("p");
+        summary.textContent = m.summary;
+        detailEl.appendChild(summary);
+      }
+      var dl = document.createElement("dl");
+      dl.className = "meta-grid compact";
+      function addRow(label, nodes) {
+        var dt = document.createElement("dt");
+        dt.textContent = label;
+        dl.appendChild(dt);
+        var dd = document.createElement("dd");
+        if (!nodes || !nodes.length) {
+          dd.textContent = "—";
+        } else {
+          nodes.forEach(function (item, idx) {
+            if (idx) dd.appendChild(document.createTextNode(", "));
+            dd.appendChild(item);
+          });
+        }
+        dl.appendChild(dd);
+      }
+      function refNode(rid, raw) {
+        if (rid && lineageData.masters[rid]) {
+          var a = document.createElement("a");
+          a.href = "#master-" + rid;
+          a.textContent = lineageData.masters[rid].en || lineageData.masters[rid].zh || rid;
+          return a;
+        }
+        return document.createTextNode(raw || "");
+      }
+      var teacherNodes = m.teacher ? [refNode(m.teacher, m.teacher_raw)] : (m.teacher_raw ? [document.createTextNode(m.teacher_raw)] : []);
+      addRow("Teacher", teacherNodes);
+      addRow("Disciples", (m.disciples || []).map(function (d) { return refNode(d.id, d.name); }));
+      detailEl.appendChild(dl);
+      var prof = document.createElement("p");
+      var pa = document.createElement("a");
+      pa.href = "#master-" + id;
+      pa.textContent = "Open full profile for " + (m.en || m.zh || id);
+      prof.appendChild(pa);
+      detailEl.appendChild(prof);
+    }
+    function selectLineage(id) {
+      if (selectedId && nodeById[selectedId]) {
+        nodeById[selectedId].classList.remove("lineage-selected");
+        nodeById[selectedId].setAttribute("aria-pressed", "false");
+      }
+      selectedId = id;
+      if (id && nodeById[id]) {
+        nodeById[id].classList.add("lineage-selected");
+        nodeById[id].setAttribute("aria-pressed", "true");
+        highlightLineage(id);
+      } else {
+        clearHighlight();
+        if (focusedId) highlightLineage(focusedId);
+      }
+      showLineageDetail(id);
+    }
+    nodeEls.forEach(function (n) {
+      var id = n.getAttribute("data-id");
+      n.addEventListener("mouseenter", function () { focusedId = id; highlightLineage(id); });
+      n.addEventListener("mouseleave", function () { focusedId = null; highlightLineage(selectedId); });
+      n.addEventListener("focus", function () { focusedId = id; highlightLineage(id); });
+      n.addEventListener("blur", function () { focusedId = null; highlightLineage(selectedId); });
+      n.addEventListener("click", function () { selectLineage(selectedId === id ? null : id); });
+      n.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") {
+          ev.preventDefault();
+          selectLineage(selectedId === id ? null : id);
+        } else if (ev.key === "Escape") {
+          selectLineage(null);
+        }
+      });
+    });
+    [schoolSel, eraSel].forEach(function (el) {
+      if (el) el.addEventListener("change", applyLineageFilter);
+    });
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        if (schoolSel) schoolSel.value = "";
+        if (eraSel) eraSel.value = "";
+        selectLineage(null);
+        applyLineageFilter();
+      });
+    }
+    applyLineageFilter();
+    if (window.location.hash && window.location.hash.indexOf("#master-") === 0) {
+      var hashId = window.location.hash.slice("#master-".length);
+      if (nodeById[hashId]) selectLineage(hashId);
+    }
+  }
+
   // Search page.
   var searchForm = document.getElementById("search-form");
   if (!searchForm) return;
@@ -1337,9 +1788,12 @@ JS = r"""(function () {
   var dynSel = document.getElementById("filter-dynasty");
   var catSel = document.getElementById("filter-category");
   var workSel = document.getElementById("filter-work");
+  var sortSel = document.getElementById("sort-order");
   var index = null;
   var loaded = false;
   var state = null;
+  var shardStates = [];
+  var searchSeq = 0;
   var WORKS_PAGE = 20;
   var INITIAL_PER_WORK = 3;
   var STEP_PER_WORK = 20;
@@ -1355,6 +1809,7 @@ JS = r"""(function () {
     if (dynSel && p.get("dynasty") !== null) dynSel.value = p.get("dynasty");
     if (catSel && p.get("category") !== null) catSel.value = p.get("category");
     if (workSel && p.get("work") !== null) workSel.value = p.get("work");
+    if (sortSel && p.get("sort") !== null) sortSel.value = p.get("sort");
   }
 
   function syncLocation() {
@@ -1366,6 +1821,7 @@ JS = r"""(function () {
       if (dynSel && dynSel.value) p.set("dynasty", dynSel.value);
       if (catSel && catSel.value) p.set("category", catSel.value);
       if (workSel && workSel.value) p.set("work", workSel.value);
+      if (sortSel && sortSel.value && sortSel.value !== "relevance") p.set("sort", sortSel.value);
       var qs = p.toString();
       window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash);
     } catch (e) {}
@@ -1386,6 +1842,67 @@ JS = r"""(function () {
            (catSel && catSel.value) || (workSel && workSel.value);
   }
 
+  function parseQuery(raw) {
+    var include = [], exclude = [], includeNorms = [], excludeNorms = [];
+    var s = raw || "";
+    var i = 0;
+    while (i < s.length) {
+      while (i < s.length && /\s/.test(s.charAt(i))) i++;
+      if (i >= s.length) break;
+      var excluded = false;
+      if (s.charAt(i) === "-") { excluded = true; i++; }
+      var phrase = false;
+      var term = "";
+      if (i < s.length && (s.charAt(i) === '"' || s.charAt(i) === "\u201c" || s.charAt(i) === "\u300c")) {
+        phrase = true;
+        var first = s.charAt(i);
+        var close = first === '"' ? '"' : (first === "\u201c" ? "\u201d" : "\u300d");
+        i++;
+        while (i < s.length && s.charAt(i) !== close) { term += s.charAt(i); i++; }
+        if (i < s.length) i++;
+      } else {
+        while (i < s.length && !/\s/.test(s.charAt(i))) { term += s.charAt(i); i++; }
+      }
+      var rawLower = term.toLowerCase();
+      var norm = normCJK(term).toLowerCase();
+      if (!rawLower) continue;
+      var token = {raw: term, rawLower: rawLower, norm: norm, phrase: phrase, excluded: excluded};
+      if (excluded) {
+        exclude.push(token);
+        if (norm) excludeNorms.push(norm);
+      } else {
+        include.push(token);
+        if (norm) includeNorms.push(norm);
+      }
+    }
+    return {include: include, exclude: exclude, includeNorms: includeNorms, excludeNorms: excludeNorms};
+  }
+
+  function tokenInHays(tok, hayLower, hayNormLower) {
+    return hayLower.indexOf(tok.rawLower) !== -1 ||
+      (tok.norm && hayNormLower.indexOf(tok.norm) !== -1);
+  }
+
+  function queryMatchesHays(parsed, hayLower, hayNormLower) {
+    for (var i = 0; i < parsed.exclude.length; i++) {
+      if (tokenInHays(parsed.exclude[i], hayLower, hayNormLower)) return false;
+    }
+    for (var j = 0; j < parsed.include.length; j++) {
+      if (!tokenInHays(parsed.include[j], hayLower, hayNormLower)) return false;
+    }
+    return true;
+  }
+
+  function unitMatches(text, parsed) {
+    for (var i = 0; i < parsed.excludeNorms.length; i++) {
+      if (text.indexOf(parsed.excludeNorms[i]) !== -1) return false;
+    }
+    for (var j = 0; j < parsed.includeNorms.length; j++) {
+      if (text.indexOf(parsed.includeNorms[j]) === -1) return false;
+    }
+    return true;
+  }
+
   function workHay(wi) {
     var w = index.works[wi];
     if (w._h === undefined) {
@@ -1393,18 +1910,62 @@ JS = r"""(function () {
         index.work_ids[wi], w.t || "", w.a || "", w.b || "", w.m || "",
         w.tz || "", w.te || "", (w.al || []).join(" "), w.cat || "", w.c || "", w.d || ""
       ].join(" ").toLowerCase();
+      w._n = normCJK(w._h);
     }
     return w._h;
   }
 
-  function withMark(text, q, maxLen) {
-    var source = q ? text : text;
-    var pos = q ? source.indexOf(q) : -1;
+  function workNormHay(wi) {
+    workHay(wi);
+    return index.works[wi]._n;
+  }
+
+  function currentOrder() {
+    return sortSel && sortSel.value ? sortSel.value : "relevance";
+  }
+
+  function compareTitle(a, b) {
+    return index.works[a].t.localeCompare(index.works[b].t, "zh-Hans-CN");
+  }
+
+  function compareWorkMatches(a, b) {
+    if (currentOrder() === "work") return a - b;
+    return compareTitle(a, b);
+  }
+
+  function withMark(text, terms, maxLen) {
+    var list = terms || [];
+    var pos = -1;
+    for (var ti = 0; ti < list.length; ti++) {
+      if (!list[ti]) continue;
+      var p = text.indexOf(list[ti]);
+      if (p !== -1 && (pos === -1 || p < pos)) pos = p;
+    }
     var start = pos > 60 ? pos - 60 : 0;
-    var snippet = source.slice(start, start + (maxLen || 180));
-    if (pos === -1 || q === "") return escHtml(snippet);
-    var local = pos - start;
-    return escHtml(snippet.slice(0, local)) + "<mark>" + escHtml(snippet.slice(local, local + q.length)) + "</mark>" + escHtml(snippet.slice(local + q.length));
+    var snippet = text.slice(start, start + (maxLen || 180));
+    if (pos === -1 || !list.length) return escHtml(snippet);
+    var matches = [];
+    for (var a = 0; a < list.length; a++) {
+      var term = list[a];
+      if (!term) continue;
+      var idx = snippet.indexOf(term);
+      while (idx !== -1) {
+        matches.push({start: idx, end: idx + term.length, len: term.length});
+        idx = snippet.indexOf(term, idx + 1);
+      }
+    }
+    matches.sort(function (x, y) { return x.start - y.start || y.len - x.len; });
+    var out = [];
+    var cursor = 0;
+    for (var mi = 0; mi < matches.length; mi++) {
+      var m = matches[mi];
+      if (m.start < cursor) continue;
+      out.push(escHtml(snippet.slice(cursor, m.start)));
+      out.push("<mark>" + escHtml(snippet.slice(m.start, m.end)) + "</mark>");
+      cursor = m.end;
+    }
+    out.push(escHtml(snippet.slice(cursor)));
+    return out.join("");
   }
 
   function workCard(wi) {
@@ -1421,7 +1982,7 @@ JS = r"""(function () {
       (c.s ? '<div class="result-meta">' + escHtml(c.s) + '</div>' : '') + '</div>';
   }
 
-  function unitCard(u, qNorm) {
+  function unitCard(u, parsed) {
     var wi = u[0];
     var w = index.works[wi];
     var heading = index.headings[u[3]] || "";
@@ -1431,7 +1992,7 @@ JS = r"""(function () {
     return '<div class="result"><div class="result-title"><a href="' + escHtml(href) + '">' +
       escHtml(title) + '</a></div><div class="result-meta">' + escHtml(w.a || "—") +
       ' · lb ' + escHtml((u[4] || "") + "–" + (u[5] || "")) + '</div><div class="snippet">' +
-      withMark(u[6], qNorm, 190) + '</div></div>';
+      withMark(u[6], parsed.includeNorms, 190) + '</div></div>';
   }
 
   function renderResults() {
@@ -1448,8 +2009,11 @@ JS = r"""(function () {
         fmt(st.curatedMatches.length) + '</span></h2>' +
         st.curatedMatches.map(curatedCard).join("") + '</section>');
     }
-    if (st.qNorm) {
-      if (st.groups.length) {
+    if (st.hasPassages) {
+      if (st.passagesLoading) {
+        html.push('<section class="result-section"><h2>Passages by work</h2>' +
+          '<p class="small">Loading passage shards…</p></section>');
+      } else if (st.groups.length) {
         html.push('<section class="result-section"><h2>Passages by work <span class="small">' +
           fmt(st.totalPassages) + ' across ' + fmt(st.groups.length) + ' work(s)</span></h2>');
         var groups = st.groups.slice(0, st.worksShown);
@@ -1460,7 +2024,7 @@ JS = r"""(function () {
             escHtml(w.u) + '">' + escHtml(w.t) + '</a><span class="result-meta">' +
             escHtml(headMeta) + '</span><span class="badge">' + fmt(g.hits.length) +
             ' passage(s)</span></div>');
-          for (var i = 0; i < g.shown; i++) html.push(unitCard(g.hits[i], st.qNorm));
+          for (var i = 0; i < g.shown; i++) html.push(unitCard(g.hits[i], st.parsed));
           if (g.hits.length > g.shown) {
             if (g.shown < Math.min(g.hits.length, MAX_PER_WORK)) {
               html.push('<button type="button" class="more-btn" data-more-group="' + gi +
@@ -1488,53 +2052,113 @@ JS = r"""(function () {
     resultsEl.innerHTML = html.join("");
   }
 
+  function shardState(si) {
+    if (!shardStates[si]) shardStates[si] = {status: "idle", units: [], promise: null};
+    return shardStates[si];
+  }
+
+  function loadShard(si) {
+    var st = shardState(si);
+    if (st.status === "ready") return Promise.resolve(st);
+    if (st.status === "loading") return st.promise;
+    st.status = "loading";
+    var shard = index.shards[si];
+    st.promise = fetch(shard.url).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (data) {
+      st.units = data.units || [];
+      st.status = "ready";
+      return st;
+    }).catch(function (err) {
+      st.status = "idle";
+      st.promise = null;
+      throw err;
+    });
+    return st.promise;
+  }
+
+  function neededShardIndices() {
+    var seen = Object.create(null);
+    var out = [];
+    for (var wi = 0; wi < index.works.length; wi++) {
+      if (!workAllowed(wi)) continue;
+      var si = index.work_shards[wi];
+      if (!seen[si]) {
+        seen[si] = true;
+        out.push(si);
+      }
+    }
+    out.sort(function (a, b) { return a - b; });
+    return out;
+  }
+
   function runSearch() {
     if (!loaded) return;
+    var seq = ++searchSeq;
     var raw = (qInput && qInput.value || "").trim();
-    var rawL = raw.toLowerCase();
-    var qNorm = normCJK(raw);
+    var parsed = parseQuery(raw);
+    var hasQuery = parsed.include.length > 0 || parsed.exclude.length > 0;
+    var hasPassages = parsed.includeNorms.length > 0 || parsed.excludeNorms.length > 0;
     if (!raw && !hasUnitFilters()) {
       state = null;
       resultsEl.innerHTML = "";
       syncLocation();
-      setStatus("Enter a query or choose a filter. Full text is searched in the normalized CJK form; punctuation/spacing are ignored.");
+      setStatus("Enter a query or choose a filter. Full text is searched in the normalized CJK form; quoted phrases, AND terms, and -exclusions are supported.");
       return;
     }
     syncLocation();
     var workMatches = [];
     for (var wi = 0; wi < index.works.length; wi++) {
       if (!workAllowed(wi)) continue;
-      if (!rawL || workHay(wi).indexOf(rawL) !== -1) workMatches.push(wi);
+      if (!hasQuery || queryMatchesHays(parsed, workHay(wi), workNormHay(wi))) workMatches.push(wi);
     }
-    workMatches.sort(function (a, b) {
-      return index.works[a].t.localeCompare(index.works[b].t, "zh-Hans-CN");
-    });
+    workMatches.sort(compareWorkMatches);
     if (workMatches.length > 200) workMatches = workMatches.slice(0, 200);
     var curatedMatches = [];
-    if (!hasUnitFilters() && raw) {
+    if (!hasUnitFilters() && hasQuery) {
       var cs = index.curated || [];
-      var qNormLower = qNorm.toLowerCase();
       for (var ci = 0; ci < cs.length; ci++) {
         var c = cs[ci];
-        if (c._h.indexOf(rawL) !== -1 || (qNorm && c._n.indexOf(qNormLower) !== -1)) {
-          curatedMatches.push(c);
-        }
+        if (queryMatchesHays(parsed, c._h, c._n)) curatedMatches.push(c);
       }
       curatedMatches.sort(function (a, b) {
-        var am = (a._t.indexOf(rawL) !== -1 || (qNorm && a._tn.indexOf(qNormLower) !== -1)) ? 0 : 1;
-        var bm = (b._t.indexOf(rawL) !== -1 || (qNorm && b._tn.indexOf(qNormLower) !== -1)) ? 0 : 1;
+        var am = queryMatchesHays(parsed, a._t, a._tn) ? 0 : 1;
+        var bm = queryMatchesHays(parsed, b._t, b._tn) ? 0 : 1;
         return am - bm || a.t.localeCompare(b.t, "zh-Hans-CN");
       });
     }
     var groups = [];
     var totalPassages = 0;
-    if (qNorm) {
-      var units = index.units;
+    if (hasPassages) {
+      var needed = neededShardIndices();
+      var missing = 0;
+      for (var ni = 0; ni < needed.length; ni++) {
+        if (shardState(needed[ni]).status !== "ready") missing++;
+      }
+      if (missing > 0) {
+        state = {
+          raw: raw, parsed: parsed, hasPassages: true, passagesLoading: true,
+          workMatches: workMatches, curatedMatches: curatedMatches,
+          groups: [], totalPassages: 0, worksShown: WORKS_PAGE
+        };
+        renderResults();
+        setStatus("Loaded " + fmt(index.works.length) + " works metadata; loading " +
+          missing + " of " + needed.length + " passage shard(s)…");
+        Promise.all(needed.map(loadShard)).then(function () {
+          if (seq === searchSeq) runSearch();
+        }).catch(function (err) {
+          if (seq === searchSeq) setStatus("Could not load passage shard: " + err.message);
+        });
+        return;
+      }
       var byWork = Object.create(null);
-      for (var i = 0; i < units.length; i++) {
-        var u = units[i];
-        if (!workAllowed(u[0])) continue;
-        if (u[6].indexOf(qNorm) !== -1) {
+      for (var si = 0; si < needed.length; si++) {
+        var units = shardState(needed[si]).units;
+        for (var i = 0; i < units.length; i++) {
+          var u = units[i];
+          if (!workAllowed(u[0])) continue;
+          if (!unitMatches(u[6], parsed)) continue;
           totalPassages++;
           var arr = byWork[u[0]];
           if (!arr) {
@@ -1546,13 +2170,15 @@ JS = r"""(function () {
         }
       }
       groups.sort(function (a, b) {
-        return b.hits.length - a.hits.length ||
-          index.works[a.wi].t.localeCompare(index.works[b.wi].t, "zh-Hans-CN");
+        var order = currentOrder();
+        if (order === "work") return a.wi - b.wi;
+        if (order === "title") return compareTitle(a.wi, b.wi);
+        return b.hits.length - a.hits.length || compareTitle(a.wi, b.wi);
       });
       groups.forEach(function (g) { g.shown = Math.min(INITIAL_PER_WORK, g.hits.length); });
     }
     state = {
-      raw: raw, rawL: rawL, qNorm: qNorm,
+      raw: raw, parsed: parsed, hasPassages: hasPassages, passagesLoading: false,
       workMatches: workMatches, curatedMatches: curatedMatches,
       groups: groups, totalPassages: totalPassages, worksShown: WORKS_PAGE
     };
@@ -1560,7 +2186,7 @@ JS = r"""(function () {
     var bits = [];
     if (workMatches.length) bits.push(fmt(workMatches.length) + " matching work(s)");
     if (curatedMatches.length) bits.push(fmt(curatedMatches.length) + " curated match(es)");
-    if (qNorm) bits.push(fmt(totalPassages) + " passage(s) across " + fmt(groups.length) + " work(s)");
+    if (hasPassages) bits.push(fmt(totalPassages) + " passage(s) across " + fmt(groups.length) + " work(s)");
     setStatus((bits.length ? bits.join(" · ") : "No matches") +
       (raw ? " for “" + raw + "”" : "") + (hasUnitFilters() ? " (filters applied)" : ""));
   }
@@ -1599,15 +2225,16 @@ JS = r"""(function () {
       c._t = title.toLowerCase();
       c._tn = normCJK(title).toLowerCase();
     });
-    setStatus(fmt(index.units.length) + " units loaded across " + fmt(index.works.length) +
-      " works. Search is done locally in your browser.");
+    var totalUnits = index.totals ? index.totals.units : 0;
+    setStatus(fmt(totalUnits) + " units across " + fmt(index.works.length) +
+      " works (" + fmt(index.shards.length) + " passage shard(s), loaded on demand). Search is done locally in your browser.");
     runSearch();
   }).catch(function (err) {
     setStatus("Could not load search index: " + err.message);
   });
   searchForm.addEventListener("submit", function (e) { e.preventDefault(); runSearch(); });
   if (qInput) qInput.addEventListener("input", schedule);
-  [canonSel, dynSel, catSel, workSel].forEach(function (el) {
+  [canonSel, dynSel, catSel, workSel, sortSel].forEach(function (el) {
     if (el) el.addEventListener("change", schedule);
   });
 })();
