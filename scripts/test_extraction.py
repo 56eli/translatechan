@@ -26,12 +26,17 @@ FIXTURE = """<?xml version="1.0" encoding="UTF-8"?>
 <lb n="0001a06" ed="T"/>
 <lb n="0010b01" ed="R999"/>
 </cb:div>
-<note place="margin" n="2">孤注不應入正文</note>
+<note place="margin" n="2"><anchor xml:id="begOrphan"/>孤注不應入正文</note>
 <rdg wit="R777">異文</rdg>
 </body>
 <back>
 <cb:div type="apparatus"><head>校注</head><p>
 <app from="#beg0001a03" to="#end0001a03"><lem>州</lem><rdg wit="R555">洲</rdg><note type="cf1">異文注</note></app>
+<app from="#begOrphan" to="#begOrphan"><lem>孤注</lem><rdg wit="R888">附注異文</rdg></app>
+<app from="#missing" to="#end0001a03"><lem>已</lem><rdg wit="R666">世</rdg></app>
+<app from="#missing2" to="#missing3"><lem>空</lem><rdg>空讀</rdg></app>
+<rdg from="#beg0001a03" to="#end0001a03" wit="R999">獨立</rdg>
+<rdg wit="R777">無錨</rdg>
 <note place="margin" n="x" target="#end0001a03">後置注</note>
 </p></cb:div>
 <cb:div type="taisho-notes"><p><note n="1">平板重複注</note></p></cb:div>
@@ -69,7 +74,7 @@ def main() -> int:
         assert work["schema"] == "chanwiki.work.v2"
         assert work["provenance"]["extraction_rule"] == "chanwiki.extract.v2"
         assert work["stats"]["units"] == 2, work["stats"]
-        assert work["stats"]["notes"] == 5 and work["stats"]["variants"] == 4, work["stats"]
+        assert work["stats"]["notes"] == 5 and work["stats"]["variants"] == 9, work["stats"]
         assert work["stats"]["first_lb"] == "0001a01"
         assert work["stats"]["last_lb"] == "0001a06"
         u1, u2 = work["units"]
@@ -159,6 +164,46 @@ def main() -> int:
                 "witness": "R555",
                 "lb_start": "0001a03",
                 "lb_end": "0001a03",
+            },
+            {
+                "unit_id": None,
+                "lemma": "孤注",
+                "reading": "附注異文",
+                "witness": "R888",
+                "lb_start": "0001a06",
+                "lb_end": "0001a06",
+            },
+            {
+                "unit_id": "u000001",
+                "lemma": "已",
+                "reading": "世",
+                "witness": "R666",
+                "lb_start": "0001a03",
+                "lb_end": "0001a03",
+            },
+            {
+                "unit_id": None,
+                "lemma": "空",
+                "reading": "空讀",
+                "witness": None,
+                "lb_start": None,
+                "lb_end": None,
+            },
+            {
+                "unit_id": "u000001",
+                "lemma": "",
+                "reading": "獨立",
+                "witness": "R999",
+                "lb_start": "0001a03",
+                "lb_end": "0001a03",
+            },
+            {
+                "unit_id": None,
+                "lemma": "",
+                "reading": "無錨",
+                "witness": "R777",
+                "lb_start": None,
+                "lb_end": None,
             },
         ], work["variants"]
         assert "注釋" not in u1["text"] and "洲" not in u1["text"]

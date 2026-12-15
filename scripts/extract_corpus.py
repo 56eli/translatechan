@@ -316,6 +316,11 @@ class Extractor:
         aid = ref[1:] if ref.startswith("#") else ref
         return self.anchor_by_id.get(aid)
 
+    def record_anchors_in(self, el):
+        for sub in el.iter():
+            if local(sub.tag) == "anchor":
+                self.record_anchor(sub)
+
     def app_notes(self, el, unit_id, lb_start, lb_end) -> list[dict]:
         out: list[dict] = []
 
@@ -338,7 +343,11 @@ class Extractor:
     def add_back_app(self, el):
         from_rec = self.apparatus_anchor(el.get("from"))
         to_rec = self.apparatus_anchor(el.get("to"))
-        unit_id = from_rec["unit_id"] if from_rec else None
+        unit_id = None
+        if from_rec and from_rec["unit_id"] is not None:
+            unit_id = from_rec["unit_id"]
+        elif to_rec and to_rec["unit_id"] is not None:
+            unit_id = to_rec["unit_id"]
         lb_start = from_rec["lb"] if from_rec else None
         lb_end = to_rec["lb"] if to_rec else lb_start
         if lb_start is None:
@@ -355,7 +364,16 @@ class Extractor:
             if tag == "app":
                 self.add_back_app(child)
             elif tag == "rdg":
-                entry = self.make_variant("", child, None, None, None)
+                from_rec = self.apparatus_anchor(child.get("from"))
+                to_rec = self.apparatus_anchor(child.get("to"))
+                uid = from_rec["unit_id"] if from_rec else (to_rec["unit_id"] if to_rec else None)
+                lb_start = from_rec["lb"] if from_rec else (to_rec["lb"] if to_rec else None)
+                lb_end = to_rec["lb"] if to_rec else lb_start
+                if lb_start is None:
+                    lb_start = lb_end
+                if lb_end is None:
+                    lb_end = lb_start
+                entry = self.make_variant("", child, uid, lb_start, lb_end)
                 if entry:
                     self.variants.append(entry)
             elif tag == "note":
@@ -376,6 +394,7 @@ class Extractor:
 
     def emit_apparatus(self, el) -> list[tuple[str, dict]]:
         """Capture apparatus that appears outside an emitted body block."""
+        self.record_anchors_in(el)
         tag = local(el.tag)
         found: list[tuple[str, dict]] = []
         if tag == "note":
