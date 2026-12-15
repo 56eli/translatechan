@@ -893,7 +893,7 @@ def main() -> int:
     reading_body = f"""
 <section class="daily-room">
   <h1>Daily Reading</h1>
-  <p class="lead">A quiet, static reading rhythm: each calendar day points to one passage from the Chan corpus in a fixed 366-day sequence. Every reader sees the same passage for the same date. The day is computed locally in your browser — no login, cookie, storage, or tracking.</p>
+  <p class="lead">A quiet, static reading rhythm: each calendar day points to one passage from the Chan corpus in a fixed 366-day sequence. Every reader sees the same passage for the same date. The day is computed locally in your browser — no login, no cookies, no reading state stored, and no tracking. Display preferences (theme, text size, line spacing, vertical text) may be kept in your browser's local storage.</p>
   <article class="card daily-reading" id="daily-reading" data-daily-page="1">
     <p class="small">Loading today's passage…</p>
   </article>
@@ -2323,7 +2323,7 @@ JS = r"""(function () {
     }
   }
 
-  // Deterministic daily reading (no cookies, storage, or tracking).
+  // Deterministic daily reading (no cookies, reading state, or tracking).
   var dailyHome = document.querySelector("[data-daily-home]");
   var dailyPage = document.querySelector("[data-daily-page]");
   if (dailyHome || dailyPage) {

@@ -765,7 +765,7 @@ def main() -> int:
         if needle not in html_search:
             errors.append(f"search.html missing {needle}")
     html_reading = (dist / "reading.html").read_text(encoding="utf-8")
-    for needle in ['id="daily-reading"', 'data-daily-page="1"', "Daily Reading", "chanwiki.daily.v1", "no login, cookie, storage, or tracking", 'href="/works.html"']:
+    for needle in ['id="daily-reading"', 'data-daily-page="1"', "Daily Reading", "chanwiki.daily.v1", "no reading state stored", "local storage", 'href="/works.html"']:
         if needle not in html_reading:
             errors.append(f"reading.html missing {needle}")
     # Deterministic daily reading index: fixed 366-day cycle of real corpus units.
