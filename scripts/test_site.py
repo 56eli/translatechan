@@ -23,8 +23,8 @@ CORPUS = ROOT / "data" / "corpus"
 LB_RE = re.compile(r"^\d{4}[a-z]\d{2}$")
 CJK_ONLY_RE = re.compile(r"[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]")
 UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
-SURFACES = ["index.html", "works.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "about.html"]
-NAV_LABELS = ["Search", "Works", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "About &amp; Provenance"]
+SURFACES = ["index.html", "works.html", "parallels.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "about.html"]
+NAV_LABELS = ["Search", "Works", "Parallels", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "About &amp; Provenance"]
 
 
 def check_v2_site_integration(errors: list[str]) -> None:
@@ -208,6 +208,7 @@ def main() -> int:
             'class="subtitle" lang="zh-Hant"',
             'class="work-actions"',
             'href="/?work=t48n2005"',
+            'href="/parallels.html#work-t48n2005"',
             'class="toc"',
             'id="work-jump"',
             'id="sec-1"',
@@ -501,6 +502,86 @@ def main() -> int:
         errors.append("about page missing translations stance")
     if "future translation layer" not in readme:
         errors.append("README missing future translation stance")
+    # Parallel passages index and surface.
+    parallel_path = dist / "index" / "parallels.json"
+    parallel_html = (dist / "parallels.html").read_text(encoding="utf-8") if (dist / "parallels.html").exists() else ""
+    for needle in [
+        "Parallel Passages", "textual evidence", "does not assert derivation",
+        "chanwiki.parallels.v1", "unverified", "/index/parallels.json",
+        f'id="work-{sample}"', "一切無有真不以見於真",
+    ]:
+        if needle not in parallel_html:
+            errors.append(f"parallels page missing {needle!r}")
+    if not parallel_path.exists():
+        errors.append("missing parallels index index/parallels.json")
+    else:
+        pd = json.loads(parallel_path.read_text(encoding="utf-8"))
+        if pd.get("schema") != "chanwiki.parallels.v1":
+            errors.append("bad parallels index schema")
+        if pd.get("verified") is not False or "unverified" not in pd.get("note", "").lower():
+            errors.append("parallels index not marked unverified")
+        if "derivation" not in pd.get("note", "").lower() or "does not assert" not in pd.get("note", "").lower():
+            errors.append("parallels index missing non-derivation framing")
+        pm = pd.get("method", {})
+        expected_method = {
+            "rule": "chanwiki.parallels.v1",
+            "shingle_chars": 8,
+            "min_overlap_chars": 30,
+            "anchor_division": 8,
+            "max_works_per_shingle": 12,
+            "max_occurrences_per_shingle": 40,
+            "excerpt_chars": 32,
+        }
+        for key, expected in expected_method.items():
+            if pm.get(key) != expected:
+                errors.append(f"parallels method {key} differs: {pm.get(key)!r} != {expected!r}")
+        if not pm.get("anchor_chars"):
+            errors.append("parallels method missing anchor_chars")
+        min_overlap = pm.get("min_overlap_chars")
+        ordered_expected = [e["work_id"] for e in included]
+        if pd.get("work_ids") != ordered_expected:
+            errors.append("parallels index work_ids differ from manifest order")
+        p_entries = pd.get("entries", [])
+        if not isinstance(p_entries, list) or not p_entries:
+            errors.append("parallels index has no entries")
+        if pd.get("counts", {}).get("entries") != len(p_entries):
+            errors.append("parallels index counts.entries mismatch")
+        sample_entry_found = False
+        prev_key = None
+        for entry in p_entries:
+            if not isinstance(entry, list) or len(entry) != 9:
+                errors.append("parallels entry has wrong shape")
+                break
+            w1, uid1, lb1a, lb1b, w2, uid2, lb2a, lb2b, overlap = entry
+            if not (isinstance(w1, int) and isinstance(w2, int) and 0 <= w1 < len(ordered_expected) and 0 <= w2 < len(ordered_expected)):
+                errors.append("parallels entry work index out of range")
+                break
+            if w1 == w2:
+                errors.append("parallels entry pairs units from the same work")
+                break
+            if not (re.match(r"^u\d{6}$", uid1) and re.match(r"^u\d{6}$", uid2)):
+                errors.append(f"parallels entry invalid unit id {uid1!r}/{uid2!r}")
+                break
+            if not (LB_RE.match(lb1a) and LB_RE.match(lb1b) and LB_RE.match(lb2a) and LB_RE.match(lb2b)):
+                errors.append(f"parallels entry invalid lb locator for {ordered_expected[w1]}/{uid1}")
+                break
+            if not isinstance(overlap, int) or overlap < min_overlap:
+                errors.append(f"parallels entry below min_overlap threshold: {overlap!r}")
+                break
+            key = (w1, w2, uid1, uid2, lb1a, lb1b, lb2a, lb2b, -overlap)
+            if prev_key is not None and key < prev_key:
+                errors.append("parallels index entries not deterministically sorted")
+                break
+            prev_key = key
+            if ordered_expected[w1] == "t48n2007" and uid1 == "u000058" and ordered_expected[w2] == "t48n2008" and uid2 == "u000128":
+                sample_entry_found = True
+                if (lb1a, lb1b, lb2a, lb2b) != ("0343c29", "0344a15", "0360c28", "0361a14") or overlap != 48:
+                    errors.append(f"known shared passage entry has wrong locator/length: {entry}")
+        if not sample_entry_found:
+            errors.append("known shared passage 一切無有真... (t48n2007/u000058 vs t48n2008/u000128) missing from parallels index")
+        summary = json.loads((dist / "build-summary.json").read_text(encoding="utf-8"))
+        if summary.get("parallel_entries") != len(p_entries) or summary.get("parallels_index_bytes") != parallel_path.stat().st_size:
+            errors.append("build summary parallels counts/bytes mismatch")
     # Search metadata index, passage shards, and JS contract.
     meta_path = dist / "assets" / "search-index.json"
     idx = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -675,8 +756,11 @@ def main() -> int:
             errors.append(f"index/{name} not marked unverified")
     if not (dist / "data" / "manifest.json").exists():
         errors.append("manifest copy missing from site")
-    if "https://chanwiki.duckdns.org" not in (dist / "sitemap.xml").read_text(encoding="utf-8"):
+    sitemap_text = (dist / "sitemap.xml").read_text(encoding="utf-8")
+    if "https://chanwiki.duckdns.org" not in sitemap_text:
         errors.append("sitemap missing chanwiki domain")
+    if "/parallels.html" not in sitemap_text:
+        errors.append("sitemap missing parallels surface")
     if errors:
         print("SITE CONTRACT FAILED", file=sys.stderr)
         for x in errors[:50]:
@@ -684,7 +768,7 @@ def main() -> int:
         return 1
     print(
         f"OK site: {len(SURFACES)} surfaces + {len(pages)} work pages + search metadata "
-        f"+ {len(shards)} passage shards ({shard_total_units} units) + curated layers + provenance"
+        f"+ {len(shards)} passage shards ({shard_total_units} units) + parallels index + curated layers + provenance"
     )
     return 0
 
