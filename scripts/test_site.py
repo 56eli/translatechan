@@ -23,8 +23,8 @@ CORPUS = ROOT / "data" / "corpus"
 LB_RE = re.compile(r"^\d{4}[a-z]\d{2}$")
 CJK_ONLY_RE = re.compile(r"[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]")
 UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
-SURFACES = ["index.html", "works.html", "parallels.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "about.html"]
-NAV_LABELS = ["Search", "Works", "Parallels", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "About &amp; Provenance"]
+SURFACES = ["index.html", "search.html", "reading.html", "works.html", "parallels.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "about.html"]
+NAV_LABELS = ["Home", "Search", "Daily Reading", "Works", "Parallels", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "About &amp; Provenance"]
 
 
 def check_v2_site_integration(errors: list[str]) -> None:
@@ -207,7 +207,7 @@ def main() -> int:
             'class="body-text" lang="zh-Hant"',
             'class="subtitle" lang="zh-Hant"',
             'class="work-actions"',
-            'href="/?work=t48n2005"',
+            'href="/search.html?work=t48n2005"',
             'href="/parallels.html#work-t48n2005"',
             'class="toc"',
             'id="work-jump"',
@@ -217,7 +217,10 @@ def main() -> int:
             'class="reading-tools"',
             'id="font-smaller"',
             'id="font-larger"',
+            'id="line-height-toggle"',
             'id="vertical-toggle"',
+            'id="quiet-toggle"',
+            'id="quiet-exit"',
             'id="cite"',
             'id="work-citation"',
             '/export/works/t48n2005.txt',
@@ -245,6 +248,9 @@ def main() -> int:
             'id="juan-2"',
             'value="#juan-1"',
             'value="#juan-2"',
+            'class="juan-nav"',
+            'href="#juan-1"',
+            'href="#juan-2"',
             'class="work-pager"',
             'class="pager-prev"',
             'class="pager-next"',
@@ -734,6 +740,9 @@ def main() -> int:
         "scope-table", "scope-status", "filterScope", "copyText", "navigator.clipboard",
         "data-copy-target", "work-citation", "vertical-toggle", "font-larger",
         "theme-toggle", "chanwiki.theme", "pager-prev", "keydown", "showToast",
+        "line-height-toggle", "cycleLineHeight", "quiet-toggle", "quiet-exit",
+        "quiet-reading", "applyQuiet", "data-daily-home", "data-daily-page",
+        "/index/daily.json", "dailyDayOfYear", "data-daily-copy",
     ]:
         if needle not in js:
             errors.append(f"app.js missing {needle}")
@@ -742,13 +751,105 @@ def main() -> int:
     if "index.units" in js:
         errors.append("app.js still expects whole units in the metadata index")
     css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
-    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", "details.apparatus {", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", ".curated-links", ".curated-passage", 'html[data-theme="dark"]', 'html[data-font-size="4"]', ".lineage-node:focus", ".lineage-edge-active", ".lineage-tree-wrap", ".lineage-hidden"]:
+    for needle in [".unit:target", ".passage-group", ".work-pager", ".toc", "details.apparatus {", ".citation-box", ".copy-toast", ".reading-tools", ".vertical-writing", ".curated-links", ".curated-passage", 'html[data-theme="dark"]', 'html[data-font-size="4"]', ".lineage-node:focus", ".lineage-edge-active", ".lineage-tree-wrap", ".lineage-hidden", "--reading-font", "--reading-line-height", "--reading-measure", ".juan-nav", ".sanctuary", ".daily-reading", ".entrances", ".quiet-exit", "body.quiet-reading .site-header", 'html[data-line-height="1"]']:
         if needle not in css:
             errors.append(f"style.css missing {needle}")
     html_index = (dist / "index.html").read_text(encoding="utf-8")
-    for needle in ['id="search-form"', 'id="search-q"', 'id="filter-canon"', 'id="filter-dynasty"', 'id="filter-category"', 'id="filter-work"', 'id="sort-order"', "quoted phrases", "/assets/app.js"]:
+    for needle in ['class="sanctuary"', 'id="home-search-form"', 'action="/search.html"', 'method="get"', 'name="q"', 'id="today-reading"', 'data-daily-home="1"', 'href="/reading.html"', 'href="/works.html"', 'href="/masters.html"', 'href="/about.html"']:
         if needle not in html_index:
             errors.append(f"index.html missing {needle}")
+    if 'id="search-form"' in html_index or 'id="search-results"' in html_index:
+        errors.append("index.html still hosts the search application instead of a quiet entrance")
+    html_search = (dist / "search.html").read_text(encoding="utf-8")
+    for needle in ['id="search-form"', 'id="search-q"', 'id="filter-canon"', 'id="filter-dynasty"', 'id="filter-category"', 'id="filter-work"', 'id="sort-order"', "quoted phrases", "/assets/app.js", 'action="/search.html"', 'name="q"']:
+        if needle not in html_search:
+            errors.append(f"search.html missing {needle}")
+    html_reading = (dist / "reading.html").read_text(encoding="utf-8")
+    for needle in ['id="daily-reading"', 'data-daily-page="1"', "Daily Reading", "chanwiki.daily.v1", "no login, cookie, storage, or tracking", 'href="/works.html"']:
+        if needle not in html_reading:
+            errors.append(f"reading.html missing {needle}")
+    # Deterministic daily reading index: fixed 366-day cycle of real corpus units.
+    daily_path = dist / "index" / "daily.json"
+    if not daily_path.exists():
+        errors.append("missing daily reading index index/daily.json")
+    else:
+        dd = json.loads(daily_path.read_text(encoding="utf-8"))
+        if dd.get("schema") != "chanwiki.daily.v1":
+            errors.append("bad daily index schema")
+        dm = dd.get("method", {})
+        if dm.get("rule") != "chanwiki.daily.v1" or dm.get("cycle_days") != 366:
+            errors.append("daily index method/rule mismatch")
+        if "tracking" not in dd.get("note", "").lower() or "no reading state" not in dd.get("note", "").lower():
+            errors.append("daily index note missing zero-tracking/no-state wording")
+        d_entries = dd.get("entries", [])
+        if dd.get("count") != len(d_entries) or len(d_entries) != 366:
+            errors.append(f"daily index count differs from 366-day cycle ({len(d_entries)})")
+        entries_by_work: dict[str, list[dict]] = {}
+        seen_daily = set()
+        for i, e in enumerate(d_entries, start=1):
+            if e.get("day") != i:
+                errors.append(f"daily entry day mismatch at index {i}")
+                break
+            for key in ("work_id", "title", "author", "cbeta_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text", "url"):
+                if key not in e:
+                    errors.append(f"daily entry day {i} missing {key}")
+                    break
+            else:
+                pair = (e["work_id"], e["unit_id"])
+                if pair in seen_daily:
+                    errors.append(f"daily index repeats passage {pair}")
+                    break
+                seen_daily.add(pair)
+                if e["url"] != f'/works/{e["work_id"]}.html#{e["unit_id"]}':
+                    errors.append(f"daily entry day {i} has wrong url")
+                    break
+                if not (LB_RE.match(e["lb_start"]) and LB_RE.match(e["lb_end"])):
+                    errors.append(f"daily entry day {i} has invalid lb")
+                    break
+                if not e["text"] or len(e["text"]) > 140:
+                    errors.append(f"daily entry day {i} text length out of bounds")
+                    break
+                if not (dist / "works" / f'{e["work_id"]}.html').exists():
+                    errors.append(f"daily entry day {i} points to missing work {e['work_id']}")
+                    break
+                entries_by_work.setdefault(e["work_id"], []).append(e)
+        works_index_meta = {
+            m["work_id"]: m
+            for m in json.loads((dist / "index" / "works.json").read_text(encoding="utf-8"))["entries"]
+        }
+        for wid, items in entries_by_work.items():
+            wp = CORPUS / f"{wid}.json"
+            if not wp.exists():
+                errors.append(f"daily index references non-corpus work {wid}")
+                continue
+            work_doc = json.loads(wp.read_text(encoding="utf-8"))
+            units_by_id = {u["id"]: u for u in work_doc["units"]}
+            meta = works_index_meta.get(wid, {})
+            for e in items:
+                u = units_by_id.get(e["unit_id"])
+                if u is None:
+                    errors.append(f"daily entry {wid}/{e['unit_id']} missing from corpus")
+                    continue
+                if (u["text"], u["lb_start"], u["lb_end"], u["juan"] or "", u["heading"] or "") != (e["text"], e["lb_start"], e["lb_end"], e["juan"] or "", e["heading"] or ""):
+                    errors.append(f"daily entry {wid}/{e['unit_id']} differs from corpus")
+                if e["title"] != work_doc["title"] or e["cbeta_id"] != work_doc["cbeta_id"] or e["author"] != (work_doc["author"] or ""):
+                    errors.append(f"daily entry {wid}/{e['unit_id']} metadata differs from corpus")
+                if meta and (e["title"] != meta.get("title") or e["cbeta_id"] != meta.get("cbeta_id")):
+                    errors.append(f"daily entry {wid}/{e['unit_id']} metadata differs from works index")
+        if len(entries_by_work) < 50:
+            errors.append(f"daily cycle covers too few works ({len(entries_by_work)})")
+        summary = json.loads((dist / "build-summary.json").read_text(encoding="utf-8"))
+        if summary.get("daily_entries") != len(d_entries):
+            errors.append("build summary daily_entries mismatch")
+        daily_start = js.find("// Deterministic daily reading")
+        daily_end = js.find("// Search page.", daily_start)
+        daily_js = js[daily_start:daily_end] if daily_start != -1 and daily_end != -1 else ""
+        if not daily_js:
+            errors.append("app.js missing deterministic daily reading block")
+        else:
+            for forbidden in ("localStorage", "sessionStorage", "storageGet(", "storageSet(", "document.cookie"):
+                if forbidden in daily_js:
+                    errors.append(f"daily reading block must not persist or track state ({forbidden})")
     # Automatic indexes are explicitly marked unverified.
     for name in ["people.json", "works.json"]:
         d = json.loads((dist / "index" / name).read_text(encoding="utf-8"))

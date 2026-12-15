@@ -29,7 +29,9 @@ DEFAULT_OUT = ROOT / "dist"
 SITE_URL = "https://chanwiki.duckdns.org"
 
 NAV = [
-    ("search", "/index.html", "Search"),
+    ("home", "/index.html", "Home"),
+    ("search", "/search.html", "Search"),
+    ("reading", "/reading.html", "Daily Reading"),
     ("works", "/works.html", "Works"),
     ("parallels", "/parallels.html", "Parallels"),
     ("masters", "/masters.html", "Masters & Lineage"),
@@ -57,6 +59,12 @@ PARALLEL_MAX_OCCURRENCES = 40
 PARALLEL_MIN_OVERLAP = 30
 PARALLEL_EXCERPT_CHARS = 32
 PARALLEL_TOP_PER_WORK = 10
+
+DAILY_RULE = "chanwiki.daily.v1"
+DAILY_DAYS = 366
+DAILY_MIN_CJK = 20
+DAILY_MAX_CJK = 90
+DAILY_MAX_DISPLAY = 140
 
 
 def esc(value) -> str:
@@ -433,6 +441,7 @@ def main() -> int:
     total_chars = 0
     corpus_rules: Counter = Counter()
     parallel_units: list[tuple] = []
+    daily_candidates: list[dict] = []
 
     for seq, wid in enumerate(ordered_ids):
         work = load_json(CORPUS / f"{wid}.json")
@@ -493,15 +502,18 @@ def main() -> int:
             f'<p class="crumbs"><a href="/works.html">Works</a> / {esc(work["cbeta_id"])}</p>',
             f'<h1 lang="zh-Hant">{esc(work["title"])}</h1>',
             f'<p class="subtitle" lang="zh-Hant">{esc(work["author"] or "Author not recorded")} · {esc(work["extent"] or "")} · {esc(work["dynasty"] or "dynasty not recorded")}</p>',
-            f'<p class="work-actions"><a href="/?work={esc(wid)}">Search within this work</a> · <a href="/parallels.html#work-{esc(wid)}">Parallel passages</a> · <a href="#cite">Cite &amp; export</a> · <a href="#provenance">Provenance</a></p>',
+            f'<p class="work-actions"><a href="/search.html?work={esc(wid)}">Search within this work</a> · <a href="/parallels.html#work-{esc(wid)}">Parallel passages</a> · <a href="#cite">Cite &amp; export</a> · <a href="#provenance">Provenance</a></p>',
             f'<p class="work-stats">{meta["units"]:,} units · {meta["juans"]} juan/fascicles · {meta["characters"]:,} CJK characters · lb {esc(meta["first_lb"])}–{esc(meta["last_lb"])}</p>',
             '<div class="reading-tools" role="group" aria-label="Reading display controls">',
             '<span class="small">Display:</span>',
             '<button type="button" class="tool-btn" id="font-smaller" title="Smaller text (-)">A−</button>',
             '<button type="button" class="tool-btn" id="font-larger" title="Larger text (+)">A+</button>',
+            '<button type="button" class="tool-btn" id="line-height-toggle" aria-pressed="false" title="Cycle line spacing (l)">Line spacing</button>',
             '<button type="button" class="tool-btn" id="vertical-toggle" aria-pressed="false" title="Toggle vertical writing (t)">Vertical text</button>',
-            '<span class="small shortcut-hint">Shortcuts: j/k next/prev passage · [ / ] prev/next work · c copy work citation · d dark mode · t vertical text</span>',
+            '<button type="button" class="tool-btn" id="quiet-toggle" aria-pressed="false" title="Quiet reading: hide page chrome (f)">Quiet reading</button>',
+            '<span class="small shortcut-hint">Shortcuts: j/k next/prev passage · [ / ] prev/next work · c copy work citation · d dark mode · l line spacing · t vertical text · f quiet reading · Esc exit quiet</span>',
             '</div>',
+            '<button type="button" class="tool-btn quiet-exit" id="quiet-exit" title="Exit quiet reading (Esc)">Exit quiet reading</button>',
         ]
         notes_by_unit: dict[str, list[dict]] = {}
         variants_by_unit: dict[str, list[dict]] = {}
@@ -519,6 +531,7 @@ def main() -> int:
                 orphan_variants.append(variant)
         body_parts = ['<div class="body-text" lang="zh-Hant">']
         toc_items: list[tuple[str, str]] = []
+        juan_links: list[tuple[str, str]] = []
         multi_juan = int(work["stats"].get("juans") or 1) > 1
         prev_heading = None
         prev_juan = None
@@ -534,6 +547,7 @@ def main() -> int:
                 jid = f"juan-{jslug}"
                 body_parts.append(f'<h2 class="juan-heading" id="{esc(jid)}">Juan {esc(u["juan"])}</h2>')
                 toc_items.append((jid, f"Juan {u['juan']}"))
+                juan_links.append((jid, f"Juan {u['juan']}"))
             if u["heading"] and u["heading"] != prev_heading:
                 sec_no += 1
                 hid = f"sec-{sec_no}"
@@ -555,6 +569,21 @@ def main() -> int:
             body_parts.append(
                 f'<div class="{cls}" id="{esc(u["id"])}" data-type="{esc(u["type"])}" data-juan="{esc(u["juan"])}" data-lb-start="{esc(lb0)}" data-lb-end="{esc(lb1)}">{lb_span}{body_html}</div>'
             )
+            if DAILY_MIN_CJK <= len(u["normalized"]) <= DAILY_MAX_CJK and len(u["text"]) <= DAILY_MAX_DISPLAY:
+                daily_candidates.append(
+                    {
+                        "work_id": wid,
+                        "title": work["title"],
+                        "author": work["author"] or "",
+                        "cbeta_id": work["cbeta_id"],
+                        "unit_id": u["id"],
+                        "juan": u["juan"],
+                        "heading": u["heading"] or "",
+                        "lb_start": lb0,
+                        "lb_end": lb1,
+                        "text": u["text"],
+                    }
+                )
             unit_apparatus = render_apparatus(
                 notes_by_unit.get(u["id"]), variants_by_unit.get(u["id"])
             )
@@ -581,6 +610,15 @@ def main() -> int:
                 f'<details class="toc"><summary>Contents <span class="small">({" · ".join(summary_parts)})</span></summary>'
                 f'<label class="toc-jump">Jump to <select id="work-jump">{options}</select></label></details>'
             )
+            if len(juan_links) > 1:
+                parts.append(
+                    '<nav class="juan-nav" aria-label="Juan navigation">'
+                    + " ".join(
+                        f'<a href="#{esc(jid)}">{esc(label)}</a>'
+                        for jid, label in juan_links
+                    )
+                    + '</nav>'
+                )
         parts.extend(body_parts)
         orphan_apparatus = render_apparatus(orphan_notes, orphan_variants)
         if orphan_apparatus:
@@ -758,7 +796,51 @@ def main() -> int:
     del parallel_entries
     (out / "data" / "manifest.json").write_text(pretty_json(manifest), encoding="utf-8")
 
-    # ---------- Search home ----------
+    # Deterministic daily reading rhythm: a fixed 366-day cycle over corpus units.
+    if not daily_candidates:
+        daily_selected = []
+    elif len(daily_candidates) >= DAILY_DAYS:
+        nc = len(daily_candidates)
+        daily_selected = [daily_candidates[(i * nc) // DAILY_DAYS] for i in range(DAILY_DAYS)]
+    else:
+        daily_selected = list(daily_candidates)
+    daily_entries = []
+    for i, cand in enumerate(daily_selected, start=1):
+        daily_entries.append(
+            {
+                "day": i,
+                "work_id": cand["work_id"],
+                "title": cand["title"],
+                "author": cand["author"],
+                "cbeta_id": cand["cbeta_id"],
+                "unit_id": cand["unit_id"],
+                "juan": cand["juan"],
+                "heading": cand["heading"],
+                "lb_start": cand["lb_start"],
+                "lb_end": cand["lb_end"],
+                "text": cand["text"],
+                "url": f'/works/{cand["work_id"]}.html#{cand["unit_id"]}',
+            }
+        )
+    daily_index = {
+        "schema": DAILY_RULE,
+        "release_date": release_date,
+        "source_revision": revision,
+        "note": "Static deterministic daily reading rhythm. Each calendar day maps to one passage in a fixed cycle over qualifying corpus units, the same for every reader. Selection happens in the browser from the local date; the site stores no reading state and performs no tracking.",
+        "method": {
+            "rule": DAILY_RULE,
+            "cycle_days": DAILY_DAYS,
+            "min_cjk_chars": DAILY_MIN_CJK,
+            "max_cjk_chars": DAILY_MAX_CJK,
+            "max_display_chars": DAILY_MAX_DISPLAY,
+            "selection": "qualifying units in manifest/unit order, sampled at evenly spaced positions for a full cycle",
+        },
+        "count": len(daily_entries),
+        "entries": daily_entries,
+    }
+    (out / "index" / "daily.json").write_text(compact_json(daily_index) + "\n", encoding="utf-8")
+
+    # ---------- Sanctuary home, daily reading, and Search ----------
     canon_opts = sorted({m["canon"] for m in works_meta})
     dynasty_opts = sorted({m["dynasty"] for m in works_meta if m["dynasty"]})
     cat_opts = sorted({m["orig_category"] or m["category"] for m in works_meta})
@@ -790,13 +872,13 @@ def main() -> int:
 </div>"""
     search_body = f"""
 <section class="hero">
-  <h1>Read the Chan records, with their locators intact.</h1>
+  <h1>Search the collection</h1>
   <p>Full-text client-side search across {len(works_meta)} works and {total_units:,} structurally extracted units ({total_chars:,} CJK characters) from the pinned CBETA XML P5 witness set. Search is performed in your browser; no login, no server query.</p>
 </section>
-<form id="search-form" class="search-form" role="search">
+<form id="search-form" class="search-form" role="search" method="get" action="/search.html">
   <label for="search-q">Search text, title, or author</label>
   <div class="search-row">
-    <input id="search-q" type="search" placeholder="e.g. &quot;本來面目&quot; 趙州 -無門關" autocomplete="off" autofocus>
+    <input id="search-q" name="q" type="search" placeholder="e.g. &quot;本來面目&quot; 趙州 -無門關" autocomplete="off" autofocus>
     <button type="submit">Search</button>
   </div>
   <p class="small">Query syntax: quoted phrases (&quot;…&quot;), whitespace-separated AND terms, and -term exclusion over normalized CJK. Metadata loads first; passage shards load on demand.</p>
@@ -806,7 +888,48 @@ def main() -> int:
 <div id="search-results" class="results"></div>
 <noscript><p>Client-side search requires JavaScript. You can still browse <a href="/works.html">Works</a>, <a href="/masters.html">Masters</a>, <a href="/glossary.html">Glossary</a>, and <a href="/gongan.html">Gong'an</a>.</p></noscript>
 """
-    (out / "index.html").write_text(page("Search", "search", search_body, path="/", description=f"Full-text client-side search across {len(works_meta)} works and {total_units:,} structurally extracted units from the pinned CBETA XML P5 Chan corpus."), encoding="utf-8")
+    (out / "search.html").write_text(page("Search", "search", search_body, path="/search.html", description=f"Full-text client-side search across {len(works_meta)} works and {total_units:,} structurally extracted units from the pinned CBETA XML P5 Chan corpus."), encoding="utf-8")
+
+    reading_body = f"""
+<section class="daily-room">
+  <h1>Daily Reading</h1>
+  <p class="lead">A quiet, static reading rhythm: each calendar day points to one passage from the Chan corpus in a fixed 366-day sequence. Every reader sees the same passage for the same date. The day is computed locally in your browser — no login, cookie, storage, or tracking.</p>
+  <article class="card daily-reading" id="daily-reading" data-daily-page="1">
+    <p class="small">Loading today's passage…</p>
+  </article>
+  <noscript><p>Selecting today's passage needs JavaScript to read the local date. You can still <a href="/works.html">browse the works</a> directly.</p></noscript>
+  <p class="small">The cycle is generated mechanically (<code>{DAILY_RULE}</code>) from qualifying corpus units in manifest order, sampled evenly across the full corpus. It is a reading rhythm, not a recommendation or a claim of authority. See <a href="/about.html">About &amp; Provenance</a>.</p>
+</section>
+"""
+    (out / "reading.html").write_text(page("Daily Reading", "reading", reading_body, path="/reading.html", description="A static, deterministic, zero-tracking daily reading rhythm over the Chan corpus."), encoding="utf-8")
+
+    sanctuary_body = f"""
+<section class="sanctuary">
+  <p class="eyebrow">Chan Wiki</p>
+  <h1>A quiet room for reading Chan.</h1>
+  <p class="sanctuary-lead">A provenance-first library of Classical Chinese Chan texts (600–1400 CE), mechanically extracted from pinned CBETA witnesses. Read slowly, cite precisely, and follow every passage back to its source.</p>
+  <form id="home-search-form" class="search-form sanctuary-search" role="search" method="get" action="/search.html">
+    <label for="home-search-q">Search the collection</label>
+    <div class="search-row">
+      <input id="home-search-q" name="q" type="search" placeholder="Text, title, or author" autocomplete="off">
+      <button type="submit">Search</button>
+    </div>
+    <p class="small">Searches the full corpus in your browser; no login, no server query.</p>
+  </form>
+  <section class="card today-card" id="today-reading" data-daily-home="1" aria-labelledby="today-reading-heading">
+    <h2 id="today-reading-heading">Today's reading</h2>
+    <p class="small">A fixed daily passage from the corpus, the same for every reader. <a href="/reading.html">Enter the daily reading room</a>.</p>
+    <div id="today-reading-body" class="daily-teaser"><p class="small">Open the <a href="/reading.html">daily reading room</a> to read today's passage.</p></div>
+  </section>
+  <nav class="entrances" aria-label="Library entrances">
+    <a class="entrance" href="/works.html"><span class="entrance-title">Begin with a work</span><span class="small">Read a full text with juan and heading navigation, locators, and citation exports.</span></a>
+    <a class="entrance" href="/reading.html"><span class="entrance-title">Daily Reading</span><span class="small">A deterministic, zero-tracking daily passage and reading rhythm.</span></a>
+    <a class="entrance" href="/masters.html"><span class="entrance-title">Masters &amp; Lineage</span><span class="small">Curated teacher/disciple profiles and lineage traces linked to verified passages.</span></a>
+    <a class="entrance" href="/about.html"><span class="entrance-title">About &amp; Provenance</span><span class="small">Witness pinning, dated inclusion decisions, extraction rules, and citation model.</span></a>
+  </nav>
+</section>
+"""
+    (out / "index.html").write_text(page("Home", "home", sanctuary_body, path="/", description="A quiet sanctuary entrance to a provenance-first Classical Chinese Chan corpus (600–1400 CE), with search one step away and a deterministic daily reading rhythm."), encoding="utf-8")
 
     # ---------- Works listing ----------
     rows = []
@@ -1301,6 +1424,10 @@ def main() -> int:
 <p>Displayed body text is mechanically extracted from the witness: CBETA structural headings and paragraphs/verse blocks become units; <code>lb</code> locators are preserved as start/end ranges; each unit is also stored in a normalized CJK-only form for search. No hand-invented speaker/dialogue segmentation is applied. Under extraction rule <code>chanwiki.extract.v2</code>, apparatus notes (<code>note</code>) and variant readings (<code>app</code>/<code>rdg</code>) are captured separately with their own locators and shown on work pages collapsed by default; they are excluded from clean body text and search.</p>
 </section>
 <section>
+<h2>Reading room and daily rhythm</h2>
+<p>The <a href="/index.html">home page</a> is a quiet sanctuary entrance with <a href="/search.html">search</a> one step away and no ads, popups, notifications, gamification, or engagement metrics. Work pages use a constrained reading column with juan/heading navigation, citations and exports, and optional reading controls (text size, line spacing, vertical text, dark mode, and quiet reading). <a href="/reading.html">Daily Reading</a> is a static deterministic 366-day cycle (<code>{DAILY_RULE}</code>) selected locally from your calendar date; it stores no reading state and performs no tracking. All pages remain static files with zero runtime dependencies.</p>
+</section>
+<section>
 <h2>Selection snapshot ({esc(release_date)})</h2>
 <ul>
 <li>Manifest entries reviewed: <strong>{manifest["counts"]["total"]:,}</strong> works across T47/T48/T51/X</li>
@@ -1490,7 +1617,7 @@ def main() -> int:
     (out / "assets" / "app.js").write_text(JS, encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for href in ["/", "/works.html", "/parallels.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
+    for href in ["/", "/search.html", "/reading.html", "/works.html", "/parallels.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
         sitemap.append(f"<url><loc>https://chanwiki.duckdns.org{href}</loc></url>")
     sitemap.append("</urlset>")
     (out / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
@@ -1509,6 +1636,7 @@ def main() -> int:
         "search_shard_max_bytes": max(s["bytes"] for s in shard_entries),
         "parallels_index_bytes": (out / "index" / "parallels.json").stat().st_size,
         "parallel_entries": parallel_stats["entries"],
+        "daily_entries": len(daily_entries),
         "release_date": release_date,
         "source_revision": revision,
     }
@@ -1517,10 +1645,12 @@ def main() -> int:
     return 0
 
 
-CSS = r""":root { --ink:#1e2328; --muted:#5e6770; --line:#d8dde2; --paper:#fbfaf7; --card:#fff; --accent:#7a3e24; --accent2:#2f5d50; --warn:#8a5a00; --code-bg:#f0eee9; --mark:#ffe9a8; --target:#fff3c4; --target-line:#e5c56a; --badge:#e7f0ec; --badge-warn:#fff0d2; }
+CSS = r""":root { --ink:#1e2328; --muted:#5e6770; --line:#d8dde2; --paper:#fbfaf7; --card:#fff; --accent:#7a3e24; --accent2:#2f5d50; --warn:#8a5a00; --code-bg:#f0eee9; --mark:#ffe9a8; --target:#fff3c4; --target-line:#e5c56a; --badge:#e7f0ec; --badge-warn:#fff0d2; --reading-font: "Noto Serif CJK TC", "Noto Serif TC", "Source Han Serif TC", "Songti TC", "STSong", "SimSun", Georgia, serif; --reading-line-height: 1.95; --reading-measure: 46rem; }
 html[data-theme="dark"] { --ink:#e7e2d8; --muted:#a9ada8; --line:#393f45; --paper:#15181b; --card:#20252a; --accent:#d79a76; --accent2:#8fc8b4; --warn:#e0b35a; --code-bg:#2b3036; --mark:#5c4b17; --target:#443a18; --target-line:#806c25; --badge:#24352f; --badge-warn:#3c3119; color-scheme: dark; }
+html[data-line-height="1"] { --reading-line-height: 2.2; }
+html[data-line-height="2"] { --reading-line-height: 1.7; }
 * { box-sizing: border-box; }
-html { background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif; line-height: 1.62; }
+html { background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif; line-height: 1.7; }
 body { margin: 0; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:hover { color: var(--accent2); }
@@ -1574,6 +1704,10 @@ code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-si
 code.hash { font-size: .75rem; }
 .work-actions { font-size: .9rem; margin: 0 0 10px; }
 .work-stats { color: var(--muted); font-size: .86rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px 0; }
+.work-page { max-width: var(--reading-measure); margin: 0 auto; }
+.juan-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.juan-nav a { font-size: .85rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); text-decoration: none; color: var(--muted); }
+.juan-nav a:hover, .juan-nav a:focus { color: var(--accent); border-color: var(--accent); }
 details.toc { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; margin: 12px 0; }
 details.toc summary { cursor: pointer; font-weight: 600; }
 details.apparatus { margin: -4px 0 12px; font-size: .86rem; color: var(--muted); }
@@ -1583,7 +1717,7 @@ details.apparatus .apparatus-kind { font-weight: 600; color: var(--accent2); }
 details.apparatus .apparatus-loc, details.apparatus .apparatus-meta, details.apparatus .witness { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .72rem; color: #8a8f94; margin-left: 6px; }
 .toc-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: .86rem; color: var(--muted); }
 .toc-jump select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: var(--ink); max-width: 100%; min-width: 240px; }
-.body-text { margin-top: 18px; font-size: calc(1rem + var(--font-step, 0rem)); }
+.body-text { margin: 18px auto 0; max-width: var(--reading-measure); font-family: var(--reading-font); font-size: calc(1.1rem + var(--font-step, 0rem)); line-height: var(--reading-line-height); letter-spacing: .01em; }
 html[data-font-size="1"] { --font-step: .1rem; }
 html[data-font-size="2"] { --font-step: .2rem; }
 html[data-font-size="3"] { --font-step: .32rem; }
@@ -1594,7 +1728,7 @@ html[data-font-size="4"] { --font-step: .46rem; }
 .section-heading { margin-top: 28px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--accent2); }
 .juan-heading { margin-top: 32px; padding-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--accent2); }
 .section-heading, .juan-heading, .unit { scroll-margin-top: 84px; }
-.unit { margin: 0 0 10px; position: relative; padding-left: 0; }
+.unit { margin: 0 0 .85em; position: relative; padding-left: 0; }
 .unit.verse { white-space: normal; font-family: inherit; }
 .unit .lb { display: inline-block; font-size: .68rem; color: var(--muted); margin-right: 6px; vertical-align: baseline; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; cursor: copy; border-bottom: 1px dotted var(--line); }
 .unit .lb:hover, .unit .lb:focus { color: var(--accent); outline: 1px solid var(--accent); border-radius: 2px; }
@@ -1653,8 +1787,31 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .lineage-detail h3 { margin-top: 0; }
 .lineage-table-details { margin-top: 12px; }
 .lineage-table-details summary { cursor: pointer; font-weight: 600; }
+.sanctuary { max-width: 720px; margin: 0 auto; padding: 18px 0 10px; }
+.eyebrow { font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.sanctuary h1 { font-size: 2rem; line-height: 1.2; margin-bottom: 12px; font-family: var(--reading-font); font-weight: 600; }
+.sanctuary-lead { font-size: 1.05rem; max-width: 38rem; margin-bottom: 22px; }
+.sanctuary-search { margin: 0 0 18px; }
+.today-card { margin: 18px 0; }
+.today-card h2 { margin-top: 0; font-family: var(--reading-font); }
+.daily-teaser .daily-text, .daily-text { font-family: var(--reading-font); font-size: 1.05rem; line-height: var(--reading-line-height); margin: 8px 0; white-space: pre-line; letter-spacing: .01em; }
+.daily-teaser .daily-meta, .daily-source { font-size: .84rem; color: var(--muted); }
+.daily-room { max-width: var(--reading-measure); margin: 0 auto; }
+.daily-reading h2 { margin-top: 0; font-family: var(--reading-font); }
+.daily-reading .daily-text { font-size: calc(1.15rem + var(--font-step, 0rem)); }
+.daily-date { font-size: .82rem; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.daily-source { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.daily-source a { font-weight: 600; }
+.entrances { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.entrance { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.entrance:hover, .entrance:focus { border-color: var(--accent); }
+.entrance-title { font-weight: 600; color: var(--accent); }
+.quiet-exit { display: none; }
+body.quiet-reading .site-header, body.quiet-reading .site-footer, body.quiet-reading .crumbs, body.quiet-reading .subtitle, body.quiet-reading .work-actions, body.quiet-reading .work-stats, body.quiet-reading .reading-tools, body.quiet-reading details.toc, body.quiet-reading .juan-nav, body.quiet-reading .work-pager, body.quiet-reading .citation-box, body.quiet-reading .aliases, body.quiet-reading .provenance-box { display: none; }
+body.quiet-reading .quiet-exit { display: inline-block; position: fixed; top: 10px; right: 12px; z-index: 60; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+body.quiet-reading main { padding-top: 18px; }
 @media (prefers-reduced-motion: reduce) { .copy-toast { transition: none; } }
-@media (max-width: 640px) { .meta-grid { grid-template-columns: 1fr; } .search-row { flex-direction: column; } main { padding-top: 18px; } }
+@media (max-width: 640px) { .meta-grid { grid-template-columns: 1fr; } .search-row { flex-direction: column; } main { padding-top: 18px; } .entrances { grid-template-columns: 1fr; } .sanctuary h1 { font-size: 1.7rem; } }
 """
 
 
@@ -1733,6 +1890,10 @@ JS = r"""(function () {
   // Work page reading controls, citations and shortcuts.
   var workArticle = document.querySelector(".work-page");
   var verticalBtn = document.getElementById("vertical-toggle");
+  var lineHeightBtn = document.getElementById("line-height-toggle");
+  var quietBtn = document.getElementById("quiet-toggle");
+  var quietExit = document.getElementById("quiet-exit");
+  var LINE_HEIGHT_LABELS = ["Comfortable", "Roomy", "Compact"];
   function applyFontSize(size) {
     var clamped = Math.max(0, Math.min(4, size));
     document.documentElement.setAttribute("data-font-size", String(clamped));
@@ -1763,7 +1924,35 @@ JS = r"""(function () {
     var raw = parseInt(storageGet("chanwiki.fontSize") || "0", 10);
     return isNaN(raw) ? 0 : raw;
   }
+  function applyLineHeight(level) {
+    var clamped = Math.max(0, Math.min(2, parseInt(level, 10) || 0));
+    document.documentElement.setAttribute("data-line-height", String(clamped));
+    if (lineHeightBtn) {
+      lineHeightBtn.textContent = "Line spacing: " + LINE_HEIGHT_LABELS[clamped];
+      lineHeightBtn.setAttribute("aria-pressed", clamped === 0 ? "false" : "true");
+    }
+    return clamped;
+  }
+  function currentLineHeight() {
+    var v = parseInt(document.documentElement.getAttribute("data-line-height") || "0", 10);
+    return isNaN(v) ? 0 : v;
+  }
+  function setLineHeight(level) {
+    var v = applyLineHeight(level);
+    storageSet("chanwiki.lineHeight", String(v));
+  }
+  function cycleLineHeight() { setLineHeight((currentLineHeight() + 1) % LINE_HEIGHT_LABELS.length); }
+  function applyQuiet(on) {
+    document.body.classList.toggle("quiet-reading", !!on);
+    if (quietBtn) quietBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  function toggleQuiet() {
+    var on = !document.body.classList.contains("quiet-reading");
+    applyQuiet(on);
+    if (on) showToast("Quiet reading — press Esc or the exit button to return");
+  }
   applyFontSize(savedFontSize());
+  applyLineHeight(parseInt(storageGet("chanwiki.lineHeight") || "0", 10));
   applyVertical(storageGet("chanwiki.vertical") === "1");
 
   if (workArticle) {
@@ -1771,7 +1960,10 @@ JS = r"""(function () {
     var lgBtn = document.getElementById("font-larger");
     if (smBtn) smBtn.addEventListener("click", function () { setFontSize(currentFontSize() - 1); });
     if (lgBtn) lgBtn.addEventListener("click", function () { setFontSize(currentFontSize() + 1); });
+    if (lineHeightBtn) lineHeightBtn.addEventListener("click", cycleLineHeight);
     if (verticalBtn) verticalBtn.addEventListener("click", toggleVertical);
+    if (quietBtn) quietBtn.addEventListener("click", toggleQuiet);
+    if (quietExit) quietExit.addEventListener("click", function () { applyQuiet(false); });
 
     Array.prototype.forEach.call(document.querySelectorAll(".copy-btn"), function (btn) {
       btn.addEventListener("click", function () {
@@ -1828,7 +2020,14 @@ JS = r"""(function () {
       var tag = t && t.tagName ? t.tagName.toUpperCase() : "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
       if (e.key === "d") { e.preventDefault(); toggleTheme(); return; }
+      if (e.key === "l") { e.preventDefault(); cycleLineHeight(); return; }
       if (e.key === "t") { e.preventDefault(); toggleVertical(); return; }
+      if (e.key === "f") { e.preventDefault(); toggleQuiet(); return; }
+      if (e.key === "Escape" && document.body.classList.contains("quiet-reading")) {
+        e.preventDefault();
+        applyQuiet(false);
+        return;
+      }
       if (e.key === "+" || e.key === "=") { e.preventDefault(); setFontSize(currentFontSize() + 1); return; }
       if (e.key === "-") { e.preventDefault(); setFontSize(currentFontSize() - 1); return; }
       if (e.key === "c") {
@@ -2122,6 +2321,101 @@ JS = r"""(function () {
       var hashId = window.location.hash.slice("#master-".length);
       if (nodeById[hashId]) selectLineage(hashId);
     }
+  }
+
+  // Deterministic daily reading (no cookies, storage, or tracking).
+  var dailyHome = document.querySelector("[data-daily-home]");
+  var dailyPage = document.querySelector("[data-daily-page]");
+  if (dailyHome || dailyPage) {
+    var dailyCitation = "";
+    function dailyPad(n) { return n < 10 ? "0" + n : String(n); }
+    function dailyIso(d) {
+      return d.getFullYear() + "-" + dailyPad(d.getMonth() + 1) + "-" + dailyPad(d.getDate());
+    }
+    function dailySelectedDate() {
+      var now = new Date();
+      try {
+        var raw = new URLSearchParams(window.location.search).get("day");
+        if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+          var parts = raw.split("-");
+          var y = parseInt(parts[0], 10), m = parseInt(parts[1], 10), day = parseInt(parts[2], 10);
+          var d = new Date(y, m - 1, day);
+          if (!isNaN(d.getTime()) && d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day) return d;
+        }
+      } catch (e) {}
+      return now;
+    }
+    function dailyDayOfYear(d) {
+      var start = Date.UTC(d.getFullYear(), 0, 1);
+      var cur = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+      return Math.floor((cur - start) / 86400000) + 1;
+    }
+    function dailyShift(d, delta) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta);
+    }
+    function dailyMeta(entry) {
+      return [entry.author, entry.cbeta_id, entry.juan ? "juan " + entry.juan : "", entry.heading]
+        .filter(Boolean).join(" · ");
+    }
+    function renderDaily(entry, total, data) {
+      var lb = (entry.lb_start || "") + "–" + (entry.lb_end || "");
+      var today = dailySelectedDate();
+      var iso = dailyIso(today);
+      dailyCitation = "Chan Wiki. 《" + entry.title + "》 (CBETA " + entry.cbeta_id + "), juan " +
+        entry.juan + ", lb " + lb + ". " + (window.location.origin || "https://chanwiki.duckdns.org") + entry.url;
+      if (dailyHome && dailyHome.getAttribute("data-daily-home") === "1") {
+        var homeBody = document.getElementById("today-reading-body");
+        if (homeBody) {
+          homeBody.innerHTML =
+            '<p class="daily-text" lang="zh-Hant">' + escHtml(entry.text) + '</p>' +
+            '<p class="daily-meta"><a href="' + escHtml(entry.url) + '">' + escHtml(entry.title) +
+            '</a>' + (dailyMeta(entry) ? ' · ' + escHtml(dailyMeta(entry)) : '') +
+            ' · lb ' + escHtml(lb) + '</p>';
+        }
+      }
+      if (dailyPage && dailyPage.getAttribute("data-daily-page") === "1") {
+        dailyPage.innerHTML =
+          '<p class="daily-date">' + escHtml(iso) + ' · Day ' + escHtml(entry.day) + ' of ' +
+          escHtml(total) + '</p>' +
+          '<h2 lang="zh-Hant"><a href="' + escHtml(entry.url) + '">' + escHtml(entry.title) + '</a></h2>' +
+          '<p class="small">' + escHtml(dailyMeta(entry)) + '</p>' +
+          '<p class="daily-text" lang="zh-Hant">' + escHtml(entry.text) + '</p>' +
+          '<p class="daily-source">lb ' + escHtml(lb) + ' · <a href="' + escHtml(entry.url) +
+          '">Read in context</a> · <a href="/works/' + escHtml(entry.work_id) + '.html">Work page</a></p>' +
+          '<p class="small citation-text">' + escHtml(dailyCitation) + '</p>' +
+          '<p><button type="button" class="tool-btn" data-daily-copy="1">Copy passage citation</button></p>' +
+          '<nav class="work-pager daily-nav" aria-label="Reading rhythm days">' +
+          '<a class="pager-prev" href="/reading.html?day=' + escHtml(dailyIso(dailyShift(today, -1))) + '">← Previous day</a>' +
+          '<a href="/reading.html">Today</a>' +
+          '<a class="pager-next" href="/reading.html?day=' + escHtml(dailyIso(dailyShift(today, 1))) + '">Next day →</a>' +
+          '</nav>';
+      }
+    }
+    if (dailyPage) {
+      dailyPage.addEventListener("click", function (e) {
+        var t = e.target;
+        if (!t || !t.getAttribute || t.getAttribute("data-daily-copy") === null) return;
+        copyText(dailyCitation, function (ok) {
+          showToast(ok ? "Copied daily passage citation" : "Copy failed; select the citation text to copy");
+        });
+      });
+    }
+    fetch("/index/daily.json").then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (data) {
+      var entries = (data && data.entries) || [];
+      if (!entries.length) return;
+      var today = dailySelectedDate();
+      var entry = entries[(dailyDayOfYear(today) - 1) % entries.length];
+      renderDaily(entry, entries.length, data);
+    }).catch(function () {
+      if (dailyPage) dailyPage.innerHTML = '<p class="small">Could not load the daily reading index. You can still <a href="/works.html">browse the works</a>.</p>';
+      if (dailyHome) {
+        var homeBody = document.getElementById("today-reading-body");
+        if (homeBody) homeBody.innerHTML = '<p class="small">Could not load today\'s passage; you can still <a href="/works.html">browse the works</a>.</p>';
+      }
+    });
   }
 
   // Search page.

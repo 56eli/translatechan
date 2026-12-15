@@ -26,7 +26,7 @@ Status: **live** at `https://chanwiki.duckdns.org` (verified 2026-12-14). The br
 3. The live botrunner checkout was fast-forwarded to `1453fcd8` (PR #1008); `caddy` and `duckdns` were recreated; `bin/post-pull-check` confirmed Caddy config parity and running declarations (the only live-inventory FAILs were pre-existing unrelated drift rows in `/etc/cron.d/botrunner-heartbeat` and `/home/oc1/bin/br1-clean`).
 4. `curl -sSI https://chanwiki.duckdns.org/` returns HTTP 200 with the four security headers; `/works/t48n2005.html`, all six surfaces, `/assets/search-index.json` (gzip), `/index/people.json` and `/data/manifest.json` return 200.
 
-Maintenance: update the canonical clone, run `./bin/gate`, then `./bin/deploy-chanwiki /srv/chanwiki`; no Caddy restart is needed for static file updates (the container mount is read-only and the site files are replaced in place). The deploy publishes seven HTML surfaces, 266 work pages, per-work `.txt`/`.json` exports, the client-side search metadata index, and its passage shards.
+Maintenance: update the canonical clone, run `./bin/gate`, then `./bin/deploy-chanwiki /srv/chanwiki`; no Caddy restart is needed for static file updates (the container mount is read-only and the site files are replaced in place). The deploy publishes ten HTML surfaces (Sanctuary home, Search, Daily Reading, Works, Parallels, Masters & Lineage, Glossary, Gong'an, Scope & Manifest, About & Provenance), 266 work pages, per-work `.txt`/`.json` exports, `index/daily.json`, the client-side search metadata index, and its passage shards.
 
 ## Rollback
 
