@@ -20,7 +20,7 @@ FIXTURE = """<?xml version="1.0" encoding="UTF-8"?>
 <cb:div type="other"><cb:mulu level="1" type="其他">趙州狗子</cb:mulu><head>趙州狗子</head>
 <lb n="0001a02" ed="T"/>
 <p>僧問：「狗子還有佛性也無？」師云：「無。」<note place="inline" n="1">注釋不應入正文</note>
-<lb n="0001a03" ed="T"/><app><lem>州</lem><rdg wit="R142">洲</rdg><rdg>洲洲</rdg></app>云：「無門關。」</p>
+<lb n="0001a03" ed="T"/><anchor xml:id="beg0001a03"/><app><lem>州</lem><rdg wit="R142">洲</rdg><rdg>洲洲</rdg></app>云：「無門關。」<anchor xml:id="end0001a03"/></p>
 <lb n="0001a04" ed="T"/>
 <lg><l>大道無門、<caesura/>千差有路，<note place="foot">偈注不應入正文</note></l><l>透得此關，<lb n="0001a05" ed="T"/>乾坤獨步。</l></lg>
 <lb n="0001a06" ed="T"/>
@@ -28,7 +28,15 @@ FIXTURE = """<?xml version="1.0" encoding="UTF-8"?>
 </cb:div>
 <note place="margin" n="2">孤注不應入正文</note>
 <rdg wit="R777">異文</rdg>
-</body></text></TEI>
+</body>
+<back>
+<cb:div type="apparatus"><head>校注</head><p>
+<app from="#beg0001a03" to="#end0001a03"><lem>州</lem><rdg wit="R555">洲</rdg><note type="cf1">異文注</note></app>
+<note place="margin" n="x" target="#end0001a03">後置注</note>
+</p></cb:div>
+<cb:div type="taisho-notes"><p><note n="1">平板重複注</note></p></cb:div>
+</back>
+</text></TEI>
 """
 
 
@@ -61,7 +69,7 @@ def main() -> int:
         assert work["schema"] == "chanwiki.work.v2"
         assert work["provenance"]["extraction_rule"] == "chanwiki.extract.v2"
         assert work["stats"]["units"] == 2, work["stats"]
-        assert work["stats"]["notes"] == 3 and work["stats"]["variants"] == 3, work["stats"]
+        assert work["stats"]["notes"] == 5 and work["stats"]["variants"] == 4, work["stats"]
         assert work["stats"]["first_lb"] == "0001a01"
         assert work["stats"]["last_lb"] == "0001a06"
         u1, u2 = work["units"]
@@ -102,6 +110,22 @@ def main() -> int:
                 "lb_start": "0001a06",
                 "lb_end": "0001a06",
             },
+            {
+                "unit_id": "u000001",
+                "text": "異文注",
+                "place": None,
+                "n": None,
+                "lb_start": "0001a03",
+                "lb_end": "0001a03",
+            },
+            {
+                "unit_id": "u000001",
+                "text": "後置注",
+                "place": "margin",
+                "n": "x",
+                "lb_start": "0001a03",
+                "lb_end": "0001a03",
+            },
         ], work["notes"]
         assert work["variants"] == [
             {
@@ -127,6 +151,14 @@ def main() -> int:
                 "witness": "R777",
                 "lb_start": "0001a06",
                 "lb_end": "0001a06",
+            },
+            {
+                "unit_id": "u000001",
+                "lemma": "州",
+                "reading": "洲",
+                "witness": "R555",
+                "lb_start": "0001a03",
+                "lb_end": "0001a03",
             },
         ], work["variants"]
         assert "注釋" not in u1["text"] and "洲" not in u1["text"]

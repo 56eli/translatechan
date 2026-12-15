@@ -126,6 +126,21 @@ class Extractor:
         self.seen_primary_lb = False
         self.lb_first: str | None = None
         self.lb_last: str | None = None
+        self.anchors: list[dict] = []
+        self.anchor_by_id: dict[str, dict] = {}
+
+    def record_anchor(self, el, unit_id: str | None = None):
+        aid = el.get("{http://www.w3.org/XML/1998/namespace}id")
+        if not aid:
+            return
+        rec = {"id": aid, "lb": self.last_lb, "unit_id": unit_id}
+        self.anchors.append(rec)
+        self.anchor_by_id[aid] = rec
+
+    def stamp_anchors(self, start: int, unit_id: str | None):
+        for rec in self.anchors[start:]:
+            if rec["unit_id"] is None:
+                rec["unit_id"] = unit_id
 
     def on_lb(self, el):
         n = (el.get("n") or "").strip()
@@ -245,6 +260,8 @@ class Extractor:
                 if tag == "lb":
                     if track_lb:
                         self.on_lb(child)
+                elif tag == "anchor":
+                    self.record_anchor(child)
                 elif tag == "note":
                     if in_note:
                         visit(child, in_app, True)
@@ -292,6 +309,70 @@ class Extractor:
                 self.notes.append(entry)
             else:
                 self.variants.append(entry)
+
+    def apparatus_anchor(self, ref: str | None) -> dict | None:
+        if not ref:
+            return None
+        aid = ref[1:] if ref.startswith("#") else ref
+        return self.anchor_by_id.get(aid)
+
+    def app_notes(self, el, unit_id, lb_start, lb_end) -> list[dict]:
+        out: list[dict] = []
+
+        def visit(node, in_note: bool):
+            for child in node:
+                if local(child.tag) == "note":
+                    if in_note:
+                        visit(child, True)
+                        continue
+                    entry = self.make_note(child, unit_id, lb_start, lb_end)
+                    if entry:
+                        out.append(entry)
+                    visit(child, True)
+                else:
+                    visit(child, in_note)
+
+        visit(el, False)
+        return out
+
+    def add_back_app(self, el):
+        from_rec = self.apparatus_anchor(el.get("from"))
+        to_rec = self.apparatus_anchor(el.get("to"))
+        unit_id = from_rec["unit_id"] if from_rec else None
+        lb_start = from_rec["lb"] if from_rec else None
+        lb_end = to_rec["lb"] if to_rec else lb_start
+        if lb_start is None:
+            lb_start = lb_end
+        if lb_end is None:
+            lb_end = lb_start
+        for entry in self.app_entries(el, unit_id, lb_start, lb_end):
+            self.variants.append(entry)
+        self.notes.extend(self.app_notes(el, unit_id, lb_start, lb_end))
+
+    def walk_apparatus_div(self, el):
+        for child in el:
+            tag = local(child.tag)
+            if tag == "app":
+                self.add_back_app(child)
+            elif tag == "rdg":
+                entry = self.make_variant("", child, None, None, None)
+                if entry:
+                    self.variants.append(entry)
+            elif tag == "note":
+                rec = self.apparatus_anchor(child.get("target"))
+                uid = rec["unit_id"] if rec else None
+                lb = rec["lb"] if rec else None
+                entry = self.make_note(child, uid, lb, lb)
+                if entry:
+                    self.notes.append(entry)
+            else:
+                self.walk_apparatus_div(child)
+
+    def walk_back(self, back):
+        """Capture structured CBETA apparatus (<app>/<rdg>/<note>) from <back>."""
+        for div in back:
+            if local(div.tag) == "div" and (div.get("type") or "") == "apparatus":
+                self.walk_apparatus_div(div)
 
     def emit_apparatus(self, el) -> list[tuple[str, dict]]:
         """Capture apparatus that appears outside an emitted body block."""
@@ -342,6 +423,9 @@ class Extractor:
         if tag == "lb":
             self.on_lb(el)
             return
+        if tag == "anchor":
+            self.record_anchor(el)
+            return
         if tag == "pb":
             return
         if tag == "juan":
@@ -374,6 +458,7 @@ class Extractor:
         if tag == "p":
             # p is a leaf body block; collect primary lb position within it.
             start = self.last_lb
+            a0 = len(self.anchors)
             found = self.scan_apparatus(el)
             end = self.last_lb
             self.ensure_primary_lb_seen()
@@ -383,20 +468,24 @@ class Extractor:
                 start,
                 end,
             )
+            self.stamp_anchors(a0, uid)
             self.attach_apparatus(uid, found, start, end)
             return
         if tag == "lg":
             start = self.last_lb
+            a0 = len(self.anchors)
             found = self.scan_apparatus(el)
             end = self.last_lb
             self.ensure_primary_lb_seen()
             raw = extract_text(el, verse=True)
             uid = self.add_unit("verse", format_display(raw, verse=True), start, end)
+            self.stamp_anchors(a0, uid)
             self.attach_apparatus(uid, found, start, end)
             return
         if tag in ("byline", "sp", "item", "entry", "ab", "seg"):
             if not self.has_emit_descendant(el):
                 start = self.last_lb
+                a0 = len(self.anchors)
                 found = self.scan_apparatus(el)
                 end = self.last_lb
                 self.ensure_primary_lb_seen()
@@ -407,6 +496,7 @@ class Extractor:
                     start,
                     end,
                 )
+                self.stamp_anchors(a0, uid)
                 self.attach_apparatus(uid, found, start, end)
                 return
             for c in el:
@@ -422,6 +512,7 @@ class Extractor:
                 self.walk(c)
         elif el.text and el.text.strip():
             start = self.last_lb
+            a0 = len(self.anchors)
             found = self.scan_apparatus(el)
             self.ensure_primary_lb_seen()
             uid = self.add_unit(
@@ -430,6 +521,7 @@ class Extractor:
                 start,
                 self.last_lb,
             )
+            self.stamp_anchors(a0, uid)
             self.attach_apparatus(uid, found, start, self.last_lb)
 
 
@@ -441,6 +533,9 @@ def extract_work(xml_path: Path, entry: dict) -> dict:
     ex = Extractor(entry, entry["canon"])
     ex.walk(body)
     ex.ensure_primary_lb_seen()
+    back = root.find(f".//{{{TEI}}}text/{{{TEI}}}back")
+    if back is not None:
+        ex.walk_back(back)
     if not ex.units:
         raise ValueError(f"{entry['cbeta_id']}: no units extracted")
     provenance = {
