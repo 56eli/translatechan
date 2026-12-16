@@ -6,6 +6,7 @@ python3 -m py_compile scripts/*.py
 python3 scripts/validate_manifest.py
 python3 scripts/validate_corpus.py
 python3 scripts/validate_curated_links.py
+python3 scripts/validate_curated_meta.py
 python3 scripts/test_extraction.py
 python3 scripts/test_assistant.py
 python3 scripts/build_site.py --clean --out dist

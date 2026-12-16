@@ -11,7 +11,7 @@
     "school": "Foundational Patriarch (達摩至六祖)",
     "school_key": "foundational_patriarchs",
     "location": "Shaolin Monastery, Songshan, Henan",
-    "lineage_depth": 1,
+    "lineage_depth": 2,
     "teacher": "prajnatara",
     "disciples": [
       "huike",
@@ -50,7 +50,7 @@
     "school": "Foundational Patriarch (達摩至六祖)",
     "school_key": "foundational_patriarchs",
     "location": "Songshan / Youzhou",
-    "lineage_depth": 2,
+    "lineage_depth": 3,
     "teacher": "bodhidharma",
     "disciples": [
       "sengcan"
@@ -86,7 +86,7 @@
     "school": "Foundational Patriarch (達摩至六祖)",
     "school_key": "foundational_patriarchs",
     "location": "Mount Wan-kung, Anhui",
-    "lineage_depth": 3,
+    "lineage_depth": 4,
     "teacher": "huike",
     "disciples": [
       "daoxin"
@@ -122,7 +122,7 @@
     "school": "Foundational Patriarch (達摩至六祖)",
     "school_key": "foundational_patriarchs",
     "location": "Mount Shuangfeng (Twin Peaks), Hubei",
-    "lineage_depth": 4,
+    "lineage_depth": 5,
     "teacher": "sengcan",
     "disciples": [
       "hongren",
@@ -159,7 +159,7 @@
     "school": "Foundational Patriarch (達摩至六祖)",
     "school_key": "foundational_patriarchs",
     "location": "Mount Huangmei (Yellow Plum Mountain), Hubei",
-    "lineage_depth": 5,
+    "lineage_depth": 6,
     "teacher": "daoxin",
     "disciples": [
       "huineng",
@@ -197,7 +197,7 @@
     "school": "Foundational Patriarch (達摩至六祖)",
     "school_key": "foundational_patriarchs",
     "location": "Baolin Monastery, Caoxi, Guangdong",
-    "lineage_depth": 6,
+    "lineage_depth": 7,
     "teacher": "hongren",
     "disciples": [
       "nanyue_huairang",
@@ -235,7 +235,7 @@
     "school": "Hongzhou School (洪州宗)",
     "school_key": "hongzhou",
     "location": "Kaiyuan Monastery, Jiangxi",
-    "lineage_depth": 8,
+    "lineage_depth": 9,
     "teacher": "nanyue_huairang",
     "disciples": [
       "baizhang_huaihai",
@@ -274,12 +274,11 @@
     "school": "Shitou / Hunan Lineage (石頭法脈)",
     "school_key": "shitou_hunan",
     "location": "Nantai Temple, Mount Heng, Hunan",
-    "lineage_depth": 8,
+    "lineage_depth": 9,
     "teacher": "qingyuan_xingsi",
     "disciples": [
       "yaoshan_weiyan",
-      "danxia_tianran",
-      "daowu_yuanzhi"
+      "danxia_tianran"
     ],
     "texts": [
       "Sandokai (參同契 / Harmony of Difference and Sameness)",
@@ -294,11 +293,11 @@
       "Shitou (石頭)",
       "Shitou the Stone Head"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: duplicate/unsupported edge to daowu_yuanzhi removed; witness biography places Daowu Yuanzhi under Yaoshan Weiyan.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and descriptive seed data are recorded; exact biographical/source locators remain to be reviewed."
+      "status": "reviewed_2026_12_16_duplicate_edge_removed",
+      "note": "T51n2076/u002354 (lb 0314a11–0314c23; CBO T51n2076_p0314a11) records 潭州道吾山圓智禪師…預藥山法會密契心印. The duplicate edge shitou_xiqian→daowu_yuanzhi was removed; yaoshan_weiyan→daowu_yuanzhi remains. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -313,7 +312,7 @@
     "school": "Hongzhou School (洪州宗)",
     "school_key": "hongzhou",
     "location": "Mount Baizhang, Fengxin, Jiangxi",
-    "lineage_depth": 9,
+    "lineage_depth": 10,
     "teacher": "mazu_daoyi",
     "disciples": [
       "huangbo_xiyun",
@@ -351,7 +350,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Mount Huangbo, Jiangxi",
-    "lineage_depth": 10,
+    "lineage_depth": 11,
     "teacher": "baizhang_huaihai",
     "disciples": [
       "linji_yixuan",
@@ -389,7 +388,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Linji Monastery, Zhenzhou, Hebei",
-    "lineage_depth": 11,
+    "lineage_depth": 12,
     "teacher": "huangbo_xiyun",
     "disciples": [
       "xinghua_cunjiang",
@@ -408,9 +407,9 @@
       "Rinzai Gigen",
       "臨濟義玄"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending; linked corpus document added 2026-09-21 (task P2.9): the corpus's Record of Linji was re-keyed from the pinned witness T47n1985 as `linji_yulu` (107 verbatim sections, 0 flagged)",
+    "profile_status": "Seed profile — exact biographical/source locator pending; linked corpus document added 2026-09-21 (task P2.9): the corpus's Record of Linji was re-keyed from the pinned witness T47n1985 as `linji_yulu` (107 verbatim sections, 0 flagged) | linked_corpus_keys mapped to t47n1985 (2026-12-16).",
     "linked_corpus_keys": [
-      "linji_yulu"
+      "t47n1985"
     ],
     "profile_evidence": {
       "status": "canonical_anchor_identified_linked_document_collated",
@@ -435,11 +434,10 @@
     "school": "Hongzhou School (洪州宗)",
     "school_key": "hongzhou",
     "location": "Guanyin Temple, Zhaozhou, Hebei",
-    "lineage_depth": 10,
+    "lineage_depth": 11,
     "teacher": "nanquan_puyuan",
     "disciples": [
-      "yanyang_shanzhao",
-      "guanzhu"
+      "yanyang_zunzhe"
     ],
     "texts": [
       "Zhaozhou Yulu (趙州語錄 / T1987)"
@@ -453,11 +451,11 @@
       "Jōshū Jūshin",
       "趙州從諗"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: unsupported legacy disciples yanyang_shanzhao and guanzhu quarantined/removed; witness-supported yanyang_zunzhe added.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and descriptive seed data are recorded; exact biographical/source locators remain to be reviewed."
+      "status": "reviewed_2026_12_16_disciples_corrected",
+      "note": "T51n2078/u000320 (lb 0752c01–0752c08; CBO T51n2078_p0752c01) lists 洪州嚴陽尊者 among Zhaozhou Congshen’s heirs; T51n2076/u002017 (lb 0287a25–0287b01; CBO T51n2076_p0287a25) is Yanyang Zunzhe’s case. Legacy disciples yanyang_shanzhao (likely conflated with fenyang_shanzhao) and guanzhu are unsupported by these witnesses and removed/quarantined; yanyang_zunzhe is the new profile. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -472,7 +470,7 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "Mount Dong, Xinzhou, Jiangxi",
-    "lineage_depth": 11,
+    "lineage_depth": 12,
     "teacher": "yunyan_tansheng",
     "disciples": [
       "caoshan_benji",
@@ -511,12 +509,12 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "Mount Cao, Fuzhou, Jiangxi (撫州曹山)",
-    "lineage_depth": 12,
+    "lineage_depth": 13,
     "teacher": "dongshan_liangjie",
     "disciples": [
       "heyu_guanghui",
       "dongshan_daoyan",
-      "jingfeng_congzhi"
+      "jinfeng_congzhi"
     ],
     "texts": [
       "Caoshan Benji Yulu (撫州曹山元證禪師語錄 / T1987A)"
@@ -531,13 +529,13 @@
       "Sōzan Honjaku",
       "Ts'ao-shan Pen-chi (Caoshan Benji)"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: disciple list corrected to witness names 荷玉光慧, 洞山道延, 金峰從志 (legacy “jingfeng_congzhi” renamed jinfeng_congzhi); legacy corpus key mapped to t47n1987b.",
     "linked_corpus_keys": [
-      "caoshan_benji"
+      "t47n1987b"
     ],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and descriptive seed data are recorded, and the project's collated record data/corpus/caoshan_benji.json supplies a byte-verified source anchor (T47n1987A, 84/84 source-content units verbatim, 169/169 fields collating). The exact biographical locators for the seed fields and the source-status decision remain unreviewed; this note does not upgrade any traditional lineage link or biographical claim."
+      "status": "reviewed_2026_12_16_disciples_source_verified",
+      "note": "T51n2078/u000373 (lb 0755c26–0756a06; CBO T51n2078_p0755c26) lists Caoshan Benji’s heirs: 撫州荷玉光慧者, 筠州洞山道延者, 衡州育王山弘通者, 撫州金峰從志者, … Teacher/disciple edges to heyu_guanghui, dongshan_daoyan, jinfeng_congzhi (renamed from legacy jingfeng_congzhi) now have profiles and locators. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -552,7 +550,7 @@
     "school": "Yunmen School (雲門宗)",
     "school_key": "yunmen",
     "location": "Guangtai Temple, Mount Yunmen, Guangdong",
-    "lineage_depth": 12,
+    "lineage_depth": 4,
     "teacher": "xuefeng_yicun",
     "disciples": [
       "dongshan_shouchu",
@@ -589,7 +587,7 @@
     "school": "Guiyang School (溈仰宗)",
     "school_key": "guiyang",
     "location": "Mount Gui, Tanzhou, Hunan",
-    "lineage_depth": 10,
+    "lineage_depth": 11,
     "teacher": "baizhang_huaihai",
     "disciples": [
       "yangshan_huiji",
@@ -627,7 +625,7 @@
     "school": "Fayan School (法眼宗)",
     "school_key": "fayan",
     "location": "Qingliang Monastery, Jinling (Nanjing)",
-    "lineage_depth": 14,
+    "lineage_depth": 6,
     "teacher": "luohan_guichen",
     "disciples": [
       "tiantai_deshao"
@@ -664,7 +662,7 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Mount Jia, Hunan / Chengdu",
-    "lineage_depth": 15,
+    "lineage_depth": 22,
     "teacher": "wuzu_fayan",
     "disciples": [
       "dahui_zonggao",
@@ -702,10 +700,10 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Bao'en Monastery, Suzhou / Hangzhou",
-    "lineage_depth": 18,
+    "lineage_depth": 3,
     "teacher": "yuelin_shiguan",
     "disciples": [
-      "shinchi_kakushin (transmitting to Japan)"
+      "shinchi_kakushin"
     ],
     "texts": [
       "Wumenguan (無門關 / The Gateless Gate T2005)"
@@ -719,13 +717,13 @@
       "Mumon Ekai",
       "無門慧開"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: malformed disciple id cleaned; legacy corpus key mapped to t48n2005; Japan transmission note retained as unverified in lineage_sources.json.",
     "linked_corpus_keys": [
-      "wumenguan"
+      "t48n2005"
     ],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and descriptive seed data are recorded; exact biographical/source locators remain to be reviewed."
+      "status": "reviewed_2026_12_16_disciple_id_cleaned",
+      "note": "Disciple string “shinchi_kakushin (transmitting to Japan)” cleaned to id shinchi_kakushin; the “transmitting to Japan” note is recorded as unverified and no profile is created until a source is checked. Legacy linked_corpus_keys wumenguan mapped to t48n2005. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -740,7 +738,7 @@
     "school": "Tang Branch Root Patriarch (分支初祖)",
     "school_key": "tang_branch_roots",
     "location": "Bore Monastery, Mount Heng (南嶽般若寺), Hunan",
-    "lineage_depth": 7,
+    "lineage_depth": 8,
     "teacher": "huineng",
     "disciples": [
       "mazu_daoyi"
@@ -777,7 +775,7 @@
     "school": "Tang Branch Root Patriarch (分支初祖)",
     "school_key": "tang_branch_roots",
     "location": "Jingju Monastery, Mount Qingyuan (青原山), Jizhou, Jiangxi",
-    "lineage_depth": 7,
+    "lineage_depth": 8,
     "teacher": "huineng",
     "disciples": [
       "shitou_xiqian"
@@ -814,7 +812,7 @@
     "school": "Hongzhou School (洪州宗)",
     "school_key": "hongzhou",
     "location": "Nanquan Mountain, Chizhou (南泉山), Anhui",
-    "lineage_depth": 9,
+    "lineage_depth": 10,
     "teacher": "mazu_daoyi",
     "disciples": [
       "zhaozhou_congshen",
@@ -853,7 +851,7 @@
     "school": "Shitou / Hunan Lineage (石頭法脈)",
     "school_key": "shitou_hunan",
     "location": "Yaoshan, Tanzhou (藥山), Hunan",
-    "lineage_depth": 9,
+    "lineage_depth": 10,
     "teacher": "shitou_xiqian",
     "disciples": [
       "yunyan_tansheng",
@@ -891,7 +889,7 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "Yunyan Mountain, Tanzhou (雲巖山), Hunan",
-    "lineage_depth": 10,
+    "lineage_depth": 11,
     "teacher": "yaoshan_weiyan",
     "disciples": [
       "dongshan_liangjie"
@@ -928,7 +926,7 @@
     "school": "Shitou / Hunan Lineage (石頭法脈)",
     "school_key": "shitou_hunan",
     "location": "Deshan, Dingzhou (德山), Hunan",
-    "lineage_depth": 10,
+    "lineage_depth": 2,
     "teacher": "longtan_chongxin",
     "disciples": [
       "xuefeng_yicun",
@@ -968,7 +966,7 @@
     "school": "Shitou / Hunan Lineage (石頭法脈)",
     "school_key": "shitou_hunan",
     "location": "Xuefeng Mountain, Fuzhou (雪峰山), Fujian",
-    "lineage_depth": 11,
+    "lineage_depth": 3,
     "teacher": "deshan_xuanjian",
     "disciples": [
       "yunmen_wenyan",
@@ -1008,7 +1006,7 @@
     "school": "Shitou / Hunan Lineage (石頭法脈)",
     "school_key": "shitou_hunan",
     "location": "Xuansha Mountain, Fuzhou (玄沙山), Fujian",
-    "lineage_depth": 12,
+    "lineage_depth": 4,
     "teacher": "xuefeng_yicun",
     "disciples": [
       "luohan_guichen"
@@ -1046,7 +1044,7 @@
     "school": "Fayan School (法眼宗)",
     "school_key": "fayan",
     "location": "Luohan Yuan, Zhangzhou (漳州羅漢院), Fujian",
-    "lineage_depth": 13,
+    "lineage_depth": 5,
     "teacher": "xuansha_shibei",
     "disciples": [
       "fayan_wenyi"
@@ -1083,7 +1081,7 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Baiyun Mountain, Shuzhou (白雲山海會寺), Anhui",
-    "lineage_depth": 13,
+    "lineage_depth": 20,
     "teacher": "yangqi_fanghui",
     "disciples": [
       "wuzu_fayan"
@@ -1121,7 +1119,7 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Wuzu Mountain (東山), Qizhou (五祖山), Hubei",
-    "lineage_depth": 14,
+    "lineage_depth": 21,
     "teacher": "baiyun_shouduan",
     "disciples": [
       "yuanwu_keqin",
@@ -1159,7 +1157,7 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Wanshou Monastery, Pingjiang Fu (平江府萬壽寺), Suzhou",
-    "lineage_depth": 17,
+    "lineage_depth": 2,
     "teacher": "dahong_zuzheng",
     "disciples": [
       "wumen_huikai"
@@ -1200,8 +1198,8 @@
     "school": "Indian Patriarchal Tradition",
     "school_key": "indian_patriarchs",
     "location": "location unverified",
-    "lineage_depth": 0,
-    "teacher": "Indian patriarchal tradition — teacher/source not yet recorded",
+    "lineage_depth": 1,
+    "teacher": "punyamitra",
     "disciples": [
       "bodhidharma"
     ],
@@ -1210,13 +1208,13 @@
     "key_quote_en": "No quotation entered; profile is a clearly marked lineage frontier scaffold.",
     "cbeta_id": "T2076 fasc. 2 · T51n2076_p0216a19–p0216b20",
     "summary": "Traditional predecessor of Bodhidharma in later patriarchal lists. The named entry in chuandenglu_full case 38 is now linked; this frontier scaffold does not assert a settled historical biography or a verified upstream teacher.",
-    "profile_status": "Frontier profile — reviewed 2026-09-21: case located in T2076 (fasc. 2, case 38); edge to Bodhidharma exact_locator_verified; dates and upstream teacher remain unverified frontier",
+    "profile_status": "Traditional-lineage profile reviewed 2026-12-16: upstream teacher linked to punyamitra with source locators; legendary lineage labeling, historical biography still unverified.",
     "linked_corpus_keys": [
-      "chuandenglu_full"
+      "t51n2076"
     ],
     "profile_evidence": {
-      "status": "frontier_profile_reviewed_case_located_edge_verified",
-      "note": "Reviewed 2026-09-21 (P3 frontier final) against the pinned CBETA XML P5 T51n2076 witness (revision dbdea41071e1e260ad84b72faefd4587333cf76d): the 27th patriarch case, T51n2076_p0216a19–p0216b20 (chuandenglu_full case 38), names this master and records the transmission to the third prince Bodhidatta — 我今囑汝聽吾偈曰心地生諸種因事復生理果滿菩提圓華開世界起 — and the 28th patriarch case (T51n2076_p0217a09–p0220b22, case 41) records 本名菩提多羅後遇二十七祖般若多羅…宜名達磨因改號菩提達磨. The prajnatara→bodhidharma edge is exact_locator_verified in lineage_verification.json. Profile biographical fields (dates; upstream teacher — the 26th patriarch case 37, T51n2076_p0215c15–p0216a18, names 般若多羅 as his heir but that master is not profiled) remain unverified; no biography invented."
+      "status": "reviewed_2026_12_16_traditional_lineage_teacher_linked",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses pinned in the manifest: the 26th-patriarch case T51n2076/u000793 (lb 0215c15–0216a12; CBO T51n2076_p0215c15) names 不如密多 and the 27th-patriarch case T51n2078/u000196 (lb 0738c17–0739b12; CBO T51n2078_p0738c17) names 般若多羅 with 不如蜜多. Teacher edge prajnatara←punyamitra recorded as traditional lineage (legendary), not historical proof. Structured locators: data/curated/lineage_sources.json."
     }
   },
   {
@@ -1235,8 +1233,8 @@
     "school": "Shitou / Hunan Lineage (石頭法脈)",
     "school_key": "shitou_hunan",
     "location": "location unverified",
-    "lineage_depth": 9,
-    "teacher": "Teacher/source not yet recorded",
+    "lineage_depth": 1,
+    "teacher": "tianhuang_daowu",
     "disciples": [
       "deshan_xuanjian"
     ],
@@ -1244,14 +1242,14 @@
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; profile is a clearly marked lineage frontier scaffold.",
     "cbeta_id": "No source record assigned",
-    "summary": "Included to make Deshan’s displayed teacher relationship navigable. Exact textual and biographical evidence remains to be recorded.",
-    "profile_status": "Frontier profile — reviewed 2026-09-21: case located in T2076 (fasc. 14, case 429); edge to Deshan exact_locator_verified; own teacher remains unrecorded frontier",
+    "summary": "Included to make Deshan’s displayed teacher relationship navigable. Traditional Jingde/Chuanfa lineage links him under Jingzhou Tianhuang Daowu; the two-Daowu dispute is flagged and historical biography remains unverified.",
+    "profile_status": "Traditional-lineage profile reviewed 2026-12-16: upstream teacher linked to tianhuang_daowu with source locators; T48n2006 two-Daowu caution recorded; historical biography unverified.",
     "linked_corpus_keys": [
-      "chuandenglu_full"
+      "t51n2076"
     ],
     "profile_evidence": {
-      "status": "frontier_profile_reviewed_case_located_edge_verified",
-      "note": "Reviewed 2026-09-21 (P3 frontier final) against the pinned CBETA XML P5 T51n2076 witness (revision dbdea41071e1e260ad84b72faefd4587333cf76d): the Longtan case, T51n2076_p0313b10–p0313c05 (chuandenglu_full case 429), records his awakening under the Venerable 悟 (悟曰汝昔崇福善今信吾言可名崇信 — the naming of 崇信) and closes with Deshan's dialogue 德山問久嚮龍潭到來潭又不見龍亦不現師曰子親到龍潭德山即休; the Deshan case (T51n2076_p0317b13–p0318a27, case 452) records 因造龍潭信禪師. The longtan_chongxin→deshan_xuanjian edge is exact_locator_verified in lineage_verification.json. His own teacher (初悟和尚, unprofiled) remains the unrecorded frontier; dates remain unverified."
+      "status": "reviewed_2026_12_16_traditional_lineage_teacher_linked_with_caution",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: T51n2078/u000318 (lb 0752b25–0752b26; CBO T51n2078_p0752b25) lists 荊州天皇道悟禪師 with heir 龍潭崇信; T51n2076/u002348 (lb 0313b10–0313c05; CBO T51n2076_p0313b10) is Longtan’s case. Caution recorded from T48n2006/u000658 (lb 0333c11–0334b05; CBO T48n2006_p0333c11): two Tang masters named 道悟 (天皇 vs 天王) are distinguished in that notice. High confidence for the Jingde/Chuanfa attribution, medium for later historical reconstruction; structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1270,21 +1268,21 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "location unverified",
-    "lineage_depth": 11,
-    "teacher": "Teacher/source not yet recorded",
+    "lineage_depth": 19,
+    "teacher": "ciming_chuyuan",
     "disciples": [
       "baiyun_shouduan"
     ],
     "texts": [],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; profile is a clearly marked lineage frontier scaffold.",
-    "cbeta_id": "No source record assigned",
+    "cbeta_id": "X80n1565 · T51n2077 · X63n1255",
     "summary": "Included to connect Baiyun Shouduan’s traditional teacher relationship in the navigable tree. Exact records and dates remain an editorial task.",
-    "profile_status": "Frontier profile — reviewed 2026-09-21: case located in X1565 (fasc. 19, p0721b05, under the 石霜圓禪師法嗣 heir heading p0721b04); edge to Baiyun Shouduan source_verified; own teacher (石霜圓 慈明) identified in the record but not profiled; linked_corpus_keys [] intentional",
+    "profile_status": "Reviewed 2026-12-16: teacher resolved to existing profile ciming_chuyuan; source locators recorded.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "frontier_profile_reviewed_case_located_edge_source_verified",
-      "note": "Reviewed 2026-09-21 (P3 frontier final) against the digest-verified X80n1565 extraction (581,588 CJK, sha256 a3d20a107ff69495…, CBETA XML P5 revision dbdea41071e1e260ad84b72faefd4587333cf76d): the 袁州楊歧方會禪師 case, X80n1565 fasc. 19 p0721b05 (listed under the 石霜圓禪師法嗣 heir heading at p0721b04), records his awakening under 慈明 (明): 一日明適出雨忽作師偵之小徑既見遂搊住曰這老漢今日須與我說不說打你去…師大悟即拜於泥途. The yangqi_fanghui→baiyun_shouduan edge is source_verified via the Baiyun case (fasc. 19 p0724a11, under the 楊歧會禪師法嗣 heading p0724a10; 披削往參楊歧) in lineage_verification.json. The witness writes the graph 歧 (not 岐) in case and heir headings alike; a re-verification pass on 2026-09-21 corrected the quoted spans to the witness reading. Active-corpus cross-reference: dahui_yulu_full quotes the master's signature line in its own spelling (e.g. 僧問楊岐如何是佛岐云三脚驢子弄蹄行; the X1565 case itself reads 問如何是佛師曰三脚驢子弄蹄行) — a later-master citation, not this master's record, so linked_corpus_keys stays [] (the batch-1 smoke contract requires this scaffold's missing-link disclosure). His own teacher (石霜圓 慈明, unprofiled) remains the unrecorded frontier; dates remain unverified."
+      "status": "reviewed_2026_12_16_teacher_linked",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: T51n2077/u000678 (lb 0505a22; CBO T51n2077_p0505a22) lists 楊岐方會禪師 under 石霜圓法嗣; X63n1255/u000178 (lb 0744a08–0744a13; CBO X63n1255_p0744a08) gives the lineage chain 慈明楚圓→楊岐方會. Teacher set to ciming_chuyuan (石霜圓/楚明). Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1303,21 +1301,21 @@
     "school": "Chan transmission tradition",
     "school_key": "chan_transmission",
     "location": "location unverified",
-    "lineage_depth": 12,
-    "teacher": "Teacher/source not yet recorded",
+    "lineage_depth": 1,
+    "teacher": "dawei_guo",
     "disciples": [
       "yuelin_shiguan"
     ],
     "texts": [],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; profile is a clearly marked lineage frontier scaffold.",
-    "cbeta_id": "No source record assigned",
-    "summary": "Included to connect Yuelin Shiguan’s traditional teacher relationship in the navigable tree. Exact records and dates remain an editorial task.",
-    "profile_status": "Frontier profile — reviewed 2026-09-21: disciple edge to Yuelin Shiguan source_verified (X1566 heir section p0902b08 + T2077 heir index p0701a02); own case sayings-only at X1565 fasc. 20 p0823b11; upstream teacher remains unrecorded; linked_corpus_keys [] intentional",
+    "cbeta_id": "X80n1565 · T51n2077 · X86n1601",
+    "summary": "Included to connect Yuelin Shiguan’s traditional teacher relationship in the navigable tree. Upstream teacher linked to Dawei Guo as a source-linked scaffold; Dawei Guo’s biography is not yet researched (medium confidence).",
+    "profile_status": "Reviewed 2026-12-16: upstream teacher linked to dawei_guo with source locators; teacher name sourced, Dawei Guo biography still unresearched.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "frontier_profile_reviewed_edge_source_verified_upstream_teacher_unrecorded",
-      "note": "Reviewed 2026-09-21 (P3 frontier final) with the digest-verified X80n1565 extraction (581,588 CJK, juan 1–20, CBETA XML P5 revision dbdea41071e1e260ad84b72faefd4587333cf76d): the master's own case 隨州大洪老衲祖證禪師 exists at X80n1565 fasc. 20 p0823b11 but carries only on-platform sayings and two dialogues (上堂萬象之中獨露身…師曰速禮三拜) — no dates, no teacher, no heir named. Search terms: 月林 → 2 hits in X1565, both verse lines (…日月林泉好商量…, …之月林間鶴唳…); 師觀 → 0 hits in X1565; in chuandenglu_full the 師觀 hits are the verb phrase 塑師觀之/祖師觀此土; across the active corpus the only 師觀 hits are the verb phrases 祖師觀此土 (biyanlu_cases) and 塑師觀之/祖師觀此土 (chuandenglu_full, whose two hits mirror T2076), never this master's name; 月林/祖證/祖政/大洪老衲 occur 0 times in the active corpus and 大洪/月林/祖證/祖政/老衲 occur 0 times in T2076. The dahong_zuzheng→yuelin_shiguan edge therefore remains traditional_link_pending_exact_locator, documented as an intentional frontier in lineage_verification.json. linked_corpus_keys [] intentional: no active-corpus document contains content about this master. Re-verified 2026-09-21 (P3 frontier final) against the digest-verified extraction of the pinned witness: the case heading 隨州大洪老衲祖證禪師 maps to X80n1565 fasc. 20 lb p0823b11 and its sayings (上堂萬象之中獨露身…師曰速禮三拜) sit inside that case; the 月林 occurrences map to juan 12 lb 0429a13 and juan 14 lb 0531a03, and the T2076 師觀 hits are 塑師觀之/祖師觀此土 as recorded. Frontier closed for the disciple edge on 2026-09-21 (P3 frontier final): 五燈會元續略 X80n1566 juan 2 p0902b07–p0902b08 prints the heir section 大洪證禪師法嗣 → 萬壽月林師觀禪師, and 續傳燈錄 T51n2077 juan 33 p0701a01–p0701a02 prints 大洪證禪師法嗣四人 … 萬壽師觀禪師; both are digest-verified extractions of the pinned CBETA XML P5 revision (X1566 sha256 e09dfeeb45f415bf…, T2077 sha256 da9e4e8aaff4484e…). The edge dahong_zuzheng→yuelin_shiguan is source_verified in lineage_verification.json. His own upstream teacher remains unrecorded (the X1565 case names none), so this profile stays a frontier; the descriptive fields (dates, era, location) are still unverified and nothing has been invented."
+      "status": "reviewed_2026_12_16_teacher_linked_medium_confidence",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: T51n2077/u004049 (lb 0695b18; CBO T51n2077_p0695b18) carries the heading 大溈果禪師法嗣十五人 and u004052 (lb 0695b19) lists 大洪祖證禪師; X86n1601/u002512 (lb 0400a08; CBO X86n1601_p0400a08) reads 已下三人俱大溈果上. Teacher set to dawei_guo; teacher name high-confidence in these sources, medium overall because Dawei Guo’s own biography/profile is not yet researched. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1332,7 +1330,7 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "Tiantong Mountain, Mingzhou",
-    "lineage_depth": 18,
+    "lineage_depth": 3,
     "teacher": "danxia_zichun",
     "disciples": [],
     "texts": [
@@ -1365,7 +1363,7 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Jingshan, Lin'an",
-    "lineage_depth": 16,
+    "lineage_depth": 23,
     "teacher": "yuanwu_keqin",
     "disciples": [],
     "texts": [
@@ -1399,8 +1397,8 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "Yanjing",
-    "lineage_depth": 19,
-    "teacher": "Xueyan Man — teacher not yet profiled",
+    "lineage_depth": 1,
+    "teacher": "xueyan_huiman",
     "disciples": [
       "linquan_conglun"
     ],
@@ -1409,17 +1407,17 @@
     ],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; this profile does not invent a saying.",
-    "cbeta_id": "T48n2004",
+    "cbeta_id": "T48n2004 · X86n1600",
     "summary": "Caodong master who compiled and commented on Hongzhi's hundred cases as the Book of Serenity.",
     "alternative_names": [
       "Wansong Xingxiu",
       "萬松行秀"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: teacher resolved to new profile xueyan_huiman; source locators recorded; biographical fields remain conservative.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and conservative descriptive seed data are recorded; exact biographical/source locator remains in the review queue."
+      "status": "reviewed_2026_12_16_teacher_linked",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: X86n1600/u004735 (lb 0247c01; CBO X86n1600_p0247c01) 諱滿，嗣王山，住雪巖; u004739 (lb 0247c14; CBO X86n1600_p0247c14) 禪師行秀參雪巖，祖付衣偈; u004828 (lb 0251a18; CBO X86n1600_p0251a18) 諱行秀，嗣雪巖祖. Teacher set to xueyan_huiman. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1434,7 +1432,7 @@
     "school": "Yunmen School (雲門宗)",
     "school_key": "yunmen",
     "location": "Xuedou Mountain, Mingzhou",
-    "lineage_depth": 17,
+    "lineage_depth": 7,
     "teacher": "zhimen_guangzuo",
     "disciples": [],
     "texts": [
@@ -1468,7 +1466,7 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "Shuzhou",
-    "lineage_depth": 15,
+    "lineage_depth": 0,
     "teacher": "Fushan Fayuan — teacher not yet profiled",
     "disciples": [
       "furong_daokai"
@@ -1504,7 +1502,7 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "Dengzhou",
-    "lineage_depth": 17,
+    "lineage_depth": 2,
     "teacher": "furong_daokai",
     "disciples": [
       "hongzhi_zhengjue"
@@ -1539,7 +1537,7 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "location unverified",
-    "lineage_depth": 20,
+    "lineage_depth": 2,
     "teacher": "wansong_xingxiu",
     "disciples": [],
     "texts": [
@@ -1573,7 +1571,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Fenzhou, Shanxi",
-    "lineage_depth": 16,
+    "lineage_depth": 17,
     "teacher": "shoushan_shengnian",
     "disciples": [
       "ciming_chuyuan"
@@ -1608,7 +1606,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Huanglong Mountain, Jiangxi",
-    "lineage_depth": 18,
+    "lineage_depth": 19,
     "teacher": "ciming_chuyuan",
     "disciples": [],
     "texts": [
@@ -1641,7 +1639,7 @@
     "school": "Caodong School (曹洞宗)",
     "school_key": "caodong",
     "location": "Furong Mountain",
-    "lineage_depth": 16,
+    "lineage_depth": 1,
     "teacher": "touzi_yiqing",
     "disciples": [
       "danxia_zichun"
@@ -1676,7 +1674,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Ruzhou",
-    "lineage_depth": 15,
+    "lineage_depth": 16,
     "teacher": "fengxue_yanzhao",
     "disciples": [
       "fenyang_shanzhao",
@@ -1712,25 +1710,25 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Jingci Monastery, Lin'an",
-    "lineage_depth": 21,
-    "teacher": "Yun'an Puyan — teacher not yet profiled",
+    "lineage_depth": 1,
+    "teacher": "yun_an_puyan",
     "disciples": [],
     "texts": [
       "Xutang Heshang Yulu"
     ],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; this profile does not invent a saying.",
-    "cbeta_id": "T47n2000",
+    "cbeta_id": "T47n2000 · X70n1379",
     "summary": "Late-Song Linji master whose record became influential in both China and Japan.",
     "alternative_names": [
       "Xutang Zhiyu",
       "虛堂智愚"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: teacher resolved to new profile yun_an_puyan; source locators recorded.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and conservative descriptive seed data are recorded; exact biographical/source locator remains in the review queue."
+      "status": "reviewed_2026_12_16_teacher_linked",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: T47n2000/u000005 (lb 0984a23–0984b01; CBO T47n2000_p0984a23) 祖臨際，師運庵; X70n1379/u000078 (lb 0122a09–0122a11; CBO X70n1379_p0122a09) 師諱普巖，字少瞻; X80n1566/u000021 (lb 0448b01; CBO X80n1566_p0448b01) table of contents links 徑山智愚 under 道場巖 line. Teacher set to yun_an_puyan. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1745,25 +1743,25 @@
     "school": "Fayan School (法眼宗)",
     "school_key": "fayan",
     "location": "Yongming Temple, Hangzhou",
-    "lineage_depth": 16,
-    "teacher": "Tiantai Deshao — teacher not yet profiled",
+    "lineage_depth": 8,
+    "teacher": "tiantai_deshao",
     "disciples": [],
     "texts": [
       "Zongjing Lu (宗鏡錄)"
     ],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; this profile does not invent a saying.",
-    "cbeta_id": "T48n2016",
+    "cbeta_id": "T48n2016 · T51n2076 · T51n2078 · X84n1580",
     "summary": "Fayan-line synthesizer and compiler of the hundred-fascicle Records of the Source Mirror.",
     "alternative_names": [
       "Yongming Yanshou",
       "永明延壽"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: teacher resolved to new profile tiantai_deshao; source locators recorded.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and conservative descriptive seed data are recorded; exact biographical/source locator remains in the review queue."
+      "status": "reviewed_2026_12_16_teacher_linked",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: T51n2078/u000495 (lb 0762c14–0763a14; CBO T51n2078_p0762c14) lists 杭州永明寺延壽 among TianTai Deshao heirs; X84n1580/u000552 (lb 0316c24–0317a07; CBO X84n1580_p0316c24) 謁韶國師…密授玄旨; T51n2076/u003669 is Deshao’s biography. Teacher set to tiantai_deshao. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1778,8 +1776,8 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Jiangxi",
-    "lineage_depth": 19,
-    "teacher": "Zhenjing Kewen — teacher not yet profiled",
+    "lineage_depth": 1,
+    "teacher": "zhenjing_kewen",
     "disciples": [],
     "texts": [
       "Chanlin Sengbao Zhuan",
@@ -1787,17 +1785,17 @@
     ],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; this profile does not invent a saying.",
-    "cbeta_id": "X79n1560 / X87n1624",
+    "cbeta_id": "T51n2077 · X79n1560 · X87n1624",
     "summary": "Song Chan historian and literary author of the Chanlin Sengbao Zhuan and Linjian Lu.",
     "alternative_names": [
       "Juefan Huihong",
       "覺範慧洪"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: teacher resolved to new profile zhenjing_kewen; source locators recorded.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and conservative descriptive seed data are recorded; exact biographical/source locator remains in the review queue."
+      "status": "reviewed_2026_12_16_teacher_linked",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: T51n2077/u002965 (lb 0620a18–0620c16; CBO T51n2077_p0620a18) 南歸依歸宗真淨禪師…得真淨之道; T51n2077/u002007 (lb 0565a21–0567b03; CBO T51n2077_p0565a21) is Zhenjing Kewen’s biography; T51n2077/u002909 (lb 0613a14; CBO T51n2077_p0613a14) lists 清涼德洪 (name variant 慧洪/德洪). Teacher set to zhenjing_kewen. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1812,25 +1810,25 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Jiangsu",
-    "lineage_depth": 19,
-    "teacher": "Changlu Yingfu — teacher not yet profiled",
+    "lineage_depth": 1,
+    "teacher": "changlu_chongxin",
     "disciples": [],
     "texts": [
       "Cishou Huaishen Chanshi Guanglu"
     ],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; this profile does not invent a saying.",
-    "cbeta_id": "X73n1451",
+    "cbeta_id": "X73n1451 · T51n2077",
     "summary": "Northern-Song Linji teacher with an extensive collected record.",
     "alternative_names": [
       "Cishou Huaishen",
       "慈受懷深"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: corrected teacher from placeholder “Changlu Yingfu” to changlu_chongxin with source locators.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and conservative descriptive seed data are recorded; exact biographical/source locator remains in the review queue."
+      "status": "reviewed_2026_12_16_teacher_corrected",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: T51n2077/u002346 (lb 0585a05; CBO T51n2077_p0585a05) lists 慧林懷深 under heading 長蘆崇信禪師法嗣一十五人; T51n2077/u001744 (lb 0554a11; CBO T51n2077_p0554a11) lists 長蘆崇信禪師; T51n2077/u002411 (lb 0588a28–0588c02; CBO T51n2077_p0588a28) is Huaishen’s biography. Teacher corrected from placeholder “Changlu Yingfu” to changlu_chongxin. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1845,7 +1843,7 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Jingshan",
-    "lineage_depth": 23,
+    "lineage_depth": 2,
     "teacher": "xueyan_zuqin",
     "disciples": [],
     "texts": [
@@ -1878,8 +1876,8 @@
     "school": "Linji / Yangqi Branch (楊岐派)",
     "school_key": "linji_yangqi",
     "location": "Yangshan",
-    "lineage_depth": 22,
-    "teacher": "Wuzhun Shifan — teacher not yet profiled",
+    "lineage_depth": 1,
+    "teacher": "wuzhun_shifan",
     "disciples": [
       "yuansou_xingduan"
     ],
@@ -1888,17 +1886,17 @@
     ],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; this profile does not invent a saying.",
-    "cbeta_id": "X70n1397",
+    "cbeta_id": "X70n1397 · X83n1574 · X86n1608",
     "summary": "Late-Song Linji master whose record contains important autobiographical practice narratives.",
     "alternative_names": [
       "Xueyan Zuqin",
       "雪巖祖欽"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: teacher resolved to new profile wuzhun_shifan; source locators recorded.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and conservative descriptive seed data are recorded; exact biographical/source locator remains in the review queue."
+      "status": "reviewed_2026_12_16_teacher_linked",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: X83n1574/u000196 (lb 0299a24–0299b18; CBO X83n1574_p0299a24) 初見無準於徑山…準即俾居侍司; X86n1608/u000322 (lb 0640a23–0640c12; CBO X86n1608_p0640a23) is Xueyan Zuqin’s biography; X80n1566/u000021 (lb 0448b01) TOC links 徑山範→仰山祖欽. Teacher set to wuzhun_shifan. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -1913,7 +1911,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Weifu",
-    "lineage_depth": 12,
+    "lineage_depth": 13,
     "teacher": "linji_yixuan",
     "disciples": [
       "nanyuan_huiyong"
@@ -1948,7 +1946,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Ruzhou",
-    "lineage_depth": 13,
+    "lineage_depth": 14,
     "teacher": "xinghua_cunjiang",
     "disciples": [
       "fengxue_yanzhao"
@@ -1983,7 +1981,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Ruzhou",
-    "lineage_depth": 14,
+    "lineage_depth": 15,
     "teacher": "nanyuan_huiyong",
     "disciples": [
       "shoushan_shengnian"
@@ -2018,7 +2016,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Shimen Mountain",
-    "lineage_depth": 16,
+    "lineage_depth": 17,
     "teacher": "shoushan_shengnian",
     "disciples": [],
     "texts": [
@@ -2051,10 +2049,11 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Shishuang",
-    "lineage_depth": 17,
+    "lineage_depth": 18,
     "teacher": "fenyang_shanzhao",
     "disciples": [
-      "huanglong_huinan"
+      "huanglong_huinan",
+      "yangqi_fanghui"
     ],
     "texts": [
       "Ciming Chanshi Yulu"
@@ -2086,8 +2085,8 @@
     "school": "Yunmen School (雲門宗)",
     "school_key": "yunmen",
     "location": "Suizhou",
-    "lineage_depth": 16,
-    "teacher": "Xianglin Chengyuan — teacher not yet profiled",
+    "lineage_depth": 6,
+    "teacher": "xianglin_chengyuan",
     "disciples": [
       "xuedou_chongxian"
     ],
@@ -2096,17 +2095,17 @@
     ],
     "key_quote_zh": "未錄引文",
     "key_quote_en": "No quotation entered; this profile does not invent a saying.",
-    "cbeta_id": "X68n1315 f.39",
+    "cbeta_id": "X68n1315 · X67n1307 · X85n1594 · T51n2078",
     "summary": "Yunmen-line teacher whose record was transmitted by his disciple Xuedou Chongxian.",
     "alternative_names": [
       "Zhimen Guangzuo",
       "智門光祚"
     ],
-    "profile_status": "Seed profile — exact biographical/source locator pending",
+    "profile_status": "Reviewed 2026-12-16: teacher resolved to new profile xianglin_chengyuan; source locators recorded.",
     "linked_corpus_keys": [],
     "profile_evidence": {
-      "status": "seed_profile_pending_exact_locator",
-      "note": "Canonical identifiers and conservative descriptive seed data are recorded; exact biographical/source locator remains in the review queue."
+      "status": "reviewed_2026_12_16_teacher_linked",
+      "note": "Reviewed 2026-12-16 against committed corpus witnesses: X67n1307/u000128 (lb 0467b06–0467b21; CBO X67n1307_p0467b06) 隋州智門光祚禪師，嗣香林遠，雲門孫也; X85n1594/u000449 (lb 0689c13–0690a21; CBO X85n1594_p0689c13) 入蜀參香林澄遠受心印; T51n2078/u000462 (lb 0761a14–0761a17; CBO T51n2078_p0761a14) lists 光祚 among 香林澄遠 heirs. Teacher set to xianglin_chengyuan. Structured locators in data/curated/lineage_sources.json."
     }
   },
   {
@@ -2121,7 +2120,7 @@
     "school": "Yunmen School (雲門宗)",
     "school_key": "yunmen",
     "location": "Gushan, Fuzhou",
-    "lineage_depth": 12,
+    "lineage_depth": 4,
     "teacher": "xuefeng_yicun",
     "disciples": [],
     "texts": [
@@ -2154,7 +2153,7 @@
     "school": "Linji School (臨濟宗)",
     "school_key": "linji",
     "location": "Muzhou",
-    "lineage_depth": 11,
+    "lineage_depth": 12,
     "teacher": "huangbo_xiyun",
     "disciples": [],
     "texts": [
@@ -2173,6 +2172,641 @@
     "profile_evidence": {
       "status": "source_entry_located_lineage_edge_exact",
       "note": "Reviewed 2026-09-22 against CBETA XML P5 X68n1315; the exact teacher-disciple locator is recorded in lineage_verification.json. This verifies the compilation's traditional attribution, not independent historical fact."
+    }
+  },
+  {
+    "id": "punyamitra",
+    "name_zh": "不如蜜多",
+    "name_pinyin": "Bùrúmìduō",
+    "name_romaji": "Not recorded",
+    "name_en": "Punyamitra",
+    "title": "Traditional Twenty-Sixth Indian Patriarch (profile scaffold)",
+    "dates": "dates unverified",
+    "era": "Indian patriarchal tradition",
+    "school": "Indian Patriarchal Tradition",
+    "school_key": "indian_patriarchs",
+    "location": "location unverified",
+    "lineage_depth": 0,
+    "teacher": null,
+    "disciples": [
+      "prajnatara"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2076 / T51n2078",
+    "summary": "Traditional twenty-sixth Indian patriarch in later patriarchal lists; source-linked as Prajnatara’s teacher with traditional-lineage labeling, not historical proof.",
+    "alternative_names": [
+      "Punyamitra",
+      "不如密多",
+      "Prajnatara’s teacher (traditional)"
+    ],
+    "profile_status": "Curated 2026-12-16 — traditional lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2076"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_traditional_lineage_2026_12_16",
+      "note": "T51n2076/u000793 (lb 0215c15–0216a12; CBO T51n2076_p0215c15) and T51n2078/u000196 (lb 0738c17–0739b12; CBO T51n2078_p0738c17) name 不如蜜多/不如密多 and link him with 般若多羅. Traditional lineage only; dates/biography unverified."
+    }
+  },
+  {
+    "id": "tianhuang_daowu",
+    "name_zh": "荊州天皇道悟",
+    "name_pinyin": "Jīngzhōu Tiānhuáng Dàowù",
+    "name_romaji": "Not recorded",
+    "name_en": "Tianhuang Daowu (Jingzhou)",
+    "title": "Tianhuang Daowu Chan Master",
+    "dates": "dates unverified",
+    "era": "Tang tradition",
+    "school": "Shitou / Hunan Lineage (石頭法脈)",
+    "school_key": "shitou_hunan",
+    "location": "location unverified",
+    "lineage_depth": 0,
+    "teacher": null,
+    "disciples": [
+      "longtan_chongxin"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2076 / T51n2078",
+    "summary": "Jingzhou Tianhuang Daowu, traditional teacher of Longtan Chongxin in the Jingde and Chuanfa records. The separate Tang master 天王道悟 is not merged into this profile; the two-Daowu dispute in T48n2006 is flagged.",
+    "alternative_names": [
+      "天皇道悟",
+      "荊州天皇道悟",
+      "Tianhuang Daowu"
+    ],
+    "profile_status": "Curated 2026-12-16 — traditional lineage profile with two-Daowu caution; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2076",
+      "t51n2078"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_with_caution_2026_12_16",
+      "note": "T51n2078/u000318 (lb 0752b25–0752b26; CBO T51n2078_p0752b25) names 荊州天皇道悟禪師 with heir 龍潭崇信; T51n2076/u002329 (lb 0309c17; CBO T51n2076_p0309c17) is his biography; caution T48n2006/u000658 (lb 0333c11; CBO T48n2006_p0333c11) distinguishes two 道悟 (天皇 vs 天王)."
+    }
+  },
+  {
+    "id": "yangshan_huiji",
+    "name_zh": "仰山慧寂",
+    "name_pinyin": "Yǎngshān Huìjì",
+    "name_romaji": "Kyōzan Ejaku",
+    "name_en": "Yangshan Huiji",
+    "title": "Yangshan Huiji Chan Master",
+    "dates": "dates unverified",
+    "era": "Tang Dynasty",
+    "school": "Guiyang School (溈仰宗)",
+    "school_key": "guiyang",
+    "location": "location unverified",
+    "lineage_depth": 12,
+    "teacher": "guishan_lingyou",
+    "disciples": [],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T47n1990 / T47n1989",
+    "summary": "Disciple of Guishan Lingyou and co-founder of the Guiyang school; the committed corpus preserves his recorded sayings in T47n1990.",
+    "alternative_names": [
+      "Yangshan Huiji",
+      "仰山慧寂"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t47n1990",
+      "t47n1989"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T47n1990/u000002 (lb 0582a14; CBO T47n1990_p0582a14) 師，諱慧寂…後參溈山，遂升堂奧; T47n1989/u000020 (lb 0578b17; CBO T47n1989_p0578b17) records dialogue with Guishan. Teacher edges sourced from these witnesses; biography summary only states the Guiyang relationship."
+    }
+  },
+  {
+    "id": "yongjia_xuanjue",
+    "name_zh": "永嘉玄覺",
+    "name_pinyin": "Yǒngjiā Xuánjué",
+    "name_romaji": "Yōka Genkaku",
+    "name_en": "Yongjia Xuanjue",
+    "title": "Yongjia Xuanjue Chan Master",
+    "dates": "dates unverified",
+    "era": "Tang Dynasty",
+    "school": "Foundational Patriarch (達摩至六祖)",
+    "school_key": "foundational_patriarchs",
+    "location": "location unverified",
+    "lineage_depth": 8,
+    "teacher": "huineng",
+    "disciples": [],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T48n2013 / T48n2014",
+    "summary": "Disciple of Huineng, associated with the committed corpus works Chan Zong Yongjia Ji (T48n2013) and Yongjia Zhengdao Ge (T48n2014).",
+    "alternative_names": [
+      "Yongjia Xuanjue",
+      "永嘉玄覺"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t48n2013",
+      "t48n2014"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T48n2013/u000004 (lb 0387c20; CBO T48n2013_p0387c20) byline 唐慎水沙門玄覺撰; T48n2014/u000001 (lb 0395c08) byline 唐慎水沙門玄覺撰; T48n2014/u000004 (lb 0397a08; CBO T48n2014_p0397a08) 溫州永嘉玄覺禪師者，永嘉人也，姓戴氏 and records his visit to 曹谿. Teacher set to huineng per existing lineage and this record."
+    }
+  },
+  {
+    "id": "dazhu_huihai",
+    "name_zh": "大珠慧海",
+    "name_pinyin": "Dàzhū Huìhǎi",
+    "name_romaji": "Daiju Ekai",
+    "name_en": "Dazhu Huihai",
+    "title": "Dazhu Huihai Chan Master",
+    "dates": "dates unverified",
+    "era": "Tang Dynasty",
+    "school": "Hongzhou School (洪州宗)",
+    "school_key": "hongzhou",
+    "location": "location unverified",
+    "lineage_depth": 10,
+    "teacher": "mazu_daoyi",
+    "disciples": [],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "X63n1223 / X63n1224 / T51n2076",
+    "summary": "Disciple of Mazu Daoyi; the committed corpus preserves his works in X63n1223 and X63n1224 and his record in T51n2076.",
+    "alternative_names": [
+      "Dazhu Huihai",
+      "大珠慧海"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "x63n1223",
+      "x63n1224",
+      "t51n2076"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "X63n1224/u000001 (lb 0024b09–0024b20; CBO X63n1224_p0024b09) 師初至江西參馬祖…慧海自家寶藏; T51n2076/u001477 (lb 0246c08; CBO T51n2076_p0246c08) 越州大珠慧海禪師者…初至江西參馬祖; X63n1223/u000001 (lb 0017c09; CBO X63n1223_p0017c09) 大珠和尚首參馬祖. Teacher set to mazu_daoyi."
+    }
+  },
+  {
+    "id": "huqiu_shaolong",
+    "name_zh": "虎丘紹隆",
+    "name_pinyin": "Hǔqiū Shàolóng",
+    "name_romaji": "Kukyū Jōryū",
+    "name_en": "Huqiu Shaolong",
+    "title": "Huqiu Shaolong Chan Master",
+    "dates": "dates unverified",
+    "era": "Song Dynasty",
+    "school": "Linji / Yangqi Branch (楊岐派)",
+    "school_key": "linji_yangqi",
+    "location": "location unverified",
+    "lineage_depth": 23,
+    "teacher": "yuanwu_keqin",
+    "disciples": [],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "X69n1358",
+    "summary": "Disciple of Yuanwu Keqin; the committed corpus preserves his recorded sayings in X69n1358.",
+    "alternative_names": [
+      "Huqiu Shaolong",
+      "虎丘紹隆"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "x69n1358"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "X69n1358/u000171 (lb 0504c05–0504c11; CBO X69n1358_p0504c05) 平江虎丘禪師，諱紹隆，和州含山縣人; teacher set to yuanwu_keqin per existing lineage and the recorded transmission. Biographical details beyond the witness opening are not asserted."
+    }
+  },
+  {
+    "id": "tiantai_deshao",
+    "name_zh": "天台德韶",
+    "name_pinyin": "Tiāntái Déshào",
+    "name_romaji": "Tendai Tokushō",
+    "name_en": "Tiantai Deshao",
+    "title": "Tiantai Deshao Chan Master",
+    "dates": "dates unverified",
+    "era": "Five Dynasties",
+    "school": "Fayan School (法眼宗)",
+    "school_key": "fayan",
+    "location": "location unverified",
+    "lineage_depth": 7,
+    "teacher": "fayan_wenyi",
+    "disciples": [
+      "yongming_yanshou"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2076 / T51n2078",
+    "summary": "Disciple of Fayan Wenyi and teacher of Yongming Yanshou; his biography is preserved in T51n2076 and his heir list in T51n2078.",
+    "alternative_names": [
+      "Tiantai Deshao",
+      "天台德韶"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2076",
+      "t51n2078"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T51n2076/u003669 (lb 0407b07–0408b07; CBO T51n2076_p0407b07) is 天台山德韶國師’s biography; T51n2078/u000495 (lb 0762c14–0763a14; CBO T51n2078_p0762c14) lists 杭州永明寺延壽 among his heirs. Bridges existing fayan_wenyi and yongming_yanshou."
+    }
+  },
+  {
+    "id": "xianglin_chengyuan",
+    "name_zh": "香林澄遠",
+    "name_pinyin": "Xiānglín Chéngyuǎn",
+    "name_romaji": "Kōrin Chōon",
+    "name_en": "Xianglin Chengyuan",
+    "title": "Xianglin Chengyuan Chan Master",
+    "dates": "dates unverified",
+    "era": "Five Dynasties",
+    "school": "Yunmen School (雲門宗)",
+    "school_key": "yunmen",
+    "location": "location unverified",
+    "lineage_depth": 5,
+    "teacher": "yunmen_wenyan",
+    "disciples": [
+      "zhimen_guangzuo"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2076 / T51n2078",
+    "summary": "Disciple of Yunmen Wenyan and teacher of Zhimen Guangzuo; his record is preserved in T51n2076 and the heir list in T51n2078.",
+    "alternative_names": [
+      "Xianglin Chengyuan",
+      "香林澄遠"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2076",
+      "t51n2078"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T51n2076/u003223 (lb 0387a10–0387b04; CBO T51n2076_p0387a10) 益州青城香林院澄遠禪師; T51n2078/u000462 (lb 0761a14–0761a17; CBO T51n2078_p0761a14) lists 光祚 among 香林澄遠’s heirs. Bridges yunmen_wenyan and zhimen_guangzuo."
+    }
+  },
+  {
+    "id": "yun_an_puyan",
+    "name_zh": "運庵普巖",
+    "name_pinyin": "Yùn'ān Pǔyán",
+    "name_romaji": "Un'an Fugan",
+    "name_en": "Yun'an Puyan",
+    "title": "Yun'an Puyan Chan Master",
+    "dates": "dates unverified",
+    "era": "Song Dynasty",
+    "school": "Linji / Yangqi Branch (楊岐派)",
+    "school_key": "linji_yangqi",
+    "location": "location unverified",
+    "lineage_depth": 0,
+    "teacher": null,
+    "disciples": [
+      "xutang_zhiyu"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "X70n1379 / T47n2000",
+    "summary": "Song Linji master and teacher of Xutang Zhiyu; the committed corpus preserves his recorded sayings in X70n1379.",
+    "alternative_names": [
+      "Yun'an Puyan",
+      "運庵普巖",
+      "運菴普巖",
+      "普巖"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "x70n1379"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "X70n1379/u000078 (lb 0122a09–0122a11; CBO X70n1379_p0122a09) 師諱普巖，字少瞻; T47n2000/u000005 (lb 0984a23–0984b01; CBO T47n2000_p0984a23) 祖臨際，師運庵. Teacher set as teacher of xutang_zhiyu; own teacher remains unrecorded here."
+    }
+  },
+  {
+    "id": "wuzhun_shifan",
+    "name_zh": "無準師範",
+    "name_pinyin": "Wúzhǔn Shīfàn",
+    "name_romaji": "Bujun Shihan",
+    "name_en": "Wuzhun Shifan",
+    "title": "Wuzhun Shifan Chan Master",
+    "dates": "dates unverified",
+    "era": "Song Dynasty",
+    "school": "Linji / Yangqi Branch (楊岐派)",
+    "school_key": "linji_yangqi",
+    "location": "location unverified",
+    "lineage_depth": 0,
+    "teacher": null,
+    "disciples": [
+      "xueyan_zuqin"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "X70n1382 / X83n1574",
+    "summary": "Song Linji master and teacher of Xueyan Zuqin; the committed corpus preserves his recorded sayings in X70n1382 and the transmission notice in X83n1574.",
+    "alternative_names": [
+      "Wuzhun Shifan",
+      "無準師範"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "x70n1382"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "X83n1574/u000196 (lb 0299a24–0299b18; CBO X83n1574_p0299a24) 初見無準於徑山…準即俾居侍司; X70n1382/u000413 (lb 0239c12) self-reference 臣僧師範. Teacher set as teacher of xueyan_zuqin; own teacher remains unrecorded here."
+    }
+  },
+  {
+    "id": "xueyan_huiman",
+    "name_zh": "雪巖慧滿",
+    "name_pinyin": "Xuěyán Huìmǎn",
+    "name_romaji": "Setsugan Eman",
+    "name_en": "Xueyan Huiman",
+    "title": "Xueyan Huiman Chan Master",
+    "dates": "1136–1206 CE",
+    "era": "Song Dynasty",
+    "school": "Caodong School (曹洞宗)",
+    "school_key": "caodong",
+    "location": "location unverified",
+    "lineage_depth": 0,
+    "teacher": null,
+    "disciples": [
+      "wansong_xingxiu"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "X86n1600",
+    "summary": "Caodong master (1136–1206) and teacher of Wansong Xingxiu, also named 雪巖滿 in the witness.",
+    "alternative_names": [
+      "Xueyan Huiman",
+      "雪巖慧滿",
+      "雪巖滿"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "x86n1600"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "X86n1600/u004735 (lb 0247c01; CBO X86n1600_p0247c01) 諱滿，嗣王山，住雪巖; u004739 (lb 0247c14; CBO X86n1600_p0247c14) 禪師行秀參雪巖，祖付衣偈; u004828 (lb 0251a18; CBO X86n1600_p0251a18) 諱行秀，嗣雪巖祖. Dates 1136–1206 from the researched report/Wikipedia lead; witness locators verify the teacher relationship."
+    }
+  },
+  {
+    "id": "changlu_chongxin",
+    "name_zh": "長蘆崇信",
+    "name_pinyin": "Chánglú Chóngxìn",
+    "name_romaji": "Chōro Sōshin",
+    "name_en": "Changlu Chongxin",
+    "title": "Changlu Chongxin Chan Master",
+    "dates": "dates unverified",
+    "era": "Song Dynasty",
+    "school": "Linji / Yangqi Branch (楊岐派)",
+    "school_key": "linji_yangqi",
+    "location": "location unverified",
+    "lineage_depth": 0,
+    "teacher": null,
+    "disciples": [
+      "cishou_huaishen"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2077",
+    "summary": "Song master and teacher of Cishou Huaishen, listed in T51n2077 with a fifteen-heir heading that includes Huaishen.",
+    "alternative_names": [
+      "Changlu Chongxin",
+      "長蘆崇信",
+      "長蘆淨照崇信"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2077"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T51n2077/u001945 (lb 0558b27–0558c08; CBO T51n2077_p0558b27) 真州長蘆淨照崇信禪師; u001744 (lb 0554a11; CBO T51n2077_p0554a11) 長蘆崇信禪師; u002346 (lb 0585a05; CBO T51n2077_p0585a05) lists 慧林懷深 under heading 長蘆崇信禪師法嗣一十五人. Own upstream teacher not recorded in these locators."
+    }
+  },
+  {
+    "id": "zhenjing_kewen",
+    "name_zh": "真淨克文",
+    "name_pinyin": "Zhēnjìng Kèwén",
+    "name_romaji": "Shinjō Kokubun",
+    "name_en": "Zhenjing Kewen",
+    "title": "Zhenjing Kewen Chan Master",
+    "dates": "dates unverified",
+    "era": "Song Dynasty",
+    "school": "Linji / Yangqi Branch (楊岐派)",
+    "school_key": "linji_yangqi",
+    "location": "location unverified",
+    "lineage_depth": 0,
+    "teacher": null,
+    "disciples": [
+      "juefan_huihong"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2077",
+    "summary": "Song Linji master and teacher of Juefan Huihong (清涼德洪); his biography is in T51n2077.",
+    "alternative_names": [
+      "Zhenjing Kewen",
+      "真淨克文",
+      "泐潭真淨克文"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2077"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T51n2077/u002007 (lb 0565a21–0567b03; CBO T51n2077_p0565a21) 洪州泐潭真淨克文禪師; T51n2077/u002965 (lb 0620a18–0620c16; CBO T51n2077_p0620a18) 南歸依歸宗真淨禪師研究心法…得真淨之道. Own upstream teacher not recorded in these locators."
+    }
+  },
+  {
+    "id": "dawei_guo",
+    "name_zh": "大溈果",
+    "name_pinyin": "Dàwéi Guǒ",
+    "name_romaji": "Not recorded",
+    "name_en": "Dawei Guo",
+    "title": "Dawei Guo Chan Master (profile scaffold)",
+    "dates": "dates unverified",
+    "era": "Song tradition",
+    "school": "Chan transmission tradition",
+    "school_key": "chan_transmission",
+    "location": "location unverified",
+    "lineage_depth": 0,
+    "teacher": null,
+    "disciples": [
+      "dahong_zuzheng"
+    ],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2077 / X86n1601",
+    "summary": "Source-linked lineage scaffold for Dahong Zuzheng’s teacher 大溈果; the witness headings name the lineage but a biography has not yet been researched.",
+    "alternative_names": [
+      "Dawei Guo",
+      "大溈果"
+    ],
+    "profile_status": "Curated 2026-12-16 — medium-confidence lineage scaffold; teacher name sourced, biography pending; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2077",
+      "x86n1601"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_scaffold_medium_confidence_2026_12_16",
+      "note": "T51n2077/u004049 (lb 0695b18; CBO T51n2077_p0695b18) heading 大溈果禪師法嗣十五人 includes u004052 大洪祖證禪師 (lb 0695b19); X86n1601/u002512 (lb 0400a08; CBO X86n1601_p0400a08) 已下三人俱大溈果上. Teacher name sourced; biography not yet researched."
+    }
+  },
+  {
+    "id": "heyu_guanghui",
+    "name_zh": "荷玉光慧",
+    "name_pinyin": "Héyù Guǎnghuì",
+    "name_romaji": "Not recorded",
+    "name_en": "Heyu Guanghui",
+    "title": "Heyu Guanghui Chan Master",
+    "dates": "dates unverified",
+    "era": "Late Tang Dynasty",
+    "school": "Caodong School (曹洞宗)",
+    "school_key": "caodong",
+    "location": "location unverified",
+    "lineage_depth": 14,
+    "teacher": "caoshan_benji",
+    "disciples": [],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2076 / T51n2078",
+    "summary": "Disciple of Caoshan Benji named in the Chuanfa heir list and the Jingde record.",
+    "alternative_names": [
+      "Heyu Guanghui",
+      "荷玉光慧"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2076",
+      "t51n2078"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T51n2078/u000373 (lb 0755c26–0756a06; CBO T51n2078_p0755c26) 一曰撫州荷玉光慧者 under Caoshan Benji’s heirs; T51n2076/u002817 (lb 0360c14; CBO T51n2076_p0360c14) 撫州荷玉光慧禪師."
+    }
+  },
+  {
+    "id": "dongshan_daoyan",
+    "name_zh": "洞山道延",
+    "name_pinyin": "Dòngshān Dàoyán",
+    "name_romaji": "Not recorded",
+    "name_en": "Dongshan Daoyan",
+    "title": "Dongshan Daoyan Chan Master",
+    "dates": "dates unverified",
+    "era": "Late Tang Dynasty",
+    "school": "Caodong School (曹洞宗)",
+    "school_key": "caodong",
+    "location": "location unverified",
+    "lineage_depth": 14,
+    "teacher": "caoshan_benji",
+    "disciples": [],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2076 / T51n2078",
+    "summary": "Disciple of Caoshan Benji, recorded in the Jingde dialogue with Caoshan and in the Chuanfa heir list.",
+    "alternative_names": [
+      "Dongshan Daoyan",
+      "洞山道延",
+      "筠州洞山道延"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2076",
+      "t51n2078"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T51n2076/u002914 (lb 0364a11; CBO T51n2076_p0364a11) 筠州洞山道延禪師始因曹山和尚垂語云…; T51n2078/u000373 (lb 0755c26–0756a06; CBO T51n2078_p0755c26) lists 筠州洞山道延者 under Caoshan Benji’s heirs; T51n2078/u000429 (lb 0759c16) lists his own heirs."
+    }
+  },
+  {
+    "id": "jinfeng_congzhi",
+    "name_zh": "金峰從志",
+    "name_pinyin": "Jīnfēng Cóngzhì",
+    "name_romaji": "Not recorded",
+    "name_en": "Jinfeng Congzhi",
+    "title": "Jinfeng Congzhi Chan Master",
+    "dates": "dates unverified",
+    "era": "Late Tang Dynasty",
+    "school": "Caodong School (曹洞宗)",
+    "school_key": "caodong",
+    "location": "location unverified",
+    "lineage_depth": 14,
+    "teacher": "caoshan_benji",
+    "disciples": [],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2078",
+    "summary": "Disciple of Caoshan Benji named in the Chuanfa heir list; corrected from legacy id jingfeng_congzhi.",
+    "alternative_names": [
+      "Jinfeng Congzhi",
+      "金峰從志"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2078"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T51n2078/u000373 (lb 0755c26–0756a06; CBO T51n2078_p0755c26) 一曰撫州金峰從志者 under Caoshan Benji’s heirs. Legacy id jingfeng_congzhi renamed to jinfeng_congzhi."
+    }
+  },
+  {
+    "id": "yanyang_zunzhe",
+    "name_zh": "嚴陽尊者",
+    "name_pinyin": "Yányáng Zūnzhě",
+    "name_romaji": "Not recorded",
+    "name_en": "Yanyang Zunzhe",
+    "title": "Yanyang Zunzhe (Hongzhou Xinxing)",
+    "dates": "dates unverified",
+    "era": "Tang Dynasty",
+    "school": "Hongzhou School (洪州宗)",
+    "school_key": "hongzhou",
+    "location": "location unverified",
+    "lineage_depth": 12,
+    "teacher": "zhaozhou_congshen",
+    "disciples": [],
+    "texts": [],
+    "key_quote_zh": "未錄引文",
+    "key_quote_en": "No quotation entered; profile is a source-linked lineage scaffold.",
+    "cbeta_id": "T51n2076 / T51n2078",
+    "summary": "Hongzhou Xinxing Yanyang Zunzhe, listed among Zhaozhou Congshen’s heirs in T51n2078 with his case in T51n2076.",
+    "alternative_names": [
+      "Yanyang Zunzhe",
+      "嚴陽尊者",
+      "洪州新興嚴陽尊者",
+      "洪州嚴陽尊者"
+    ],
+    "profile_status": "Curated 2026-12-16 — source-linked lineage profile; locators in data/curated/lineage_sources.json",
+    "linked_corpus_keys": [
+      "t51n2076",
+      "t51n2078"
+    ],
+    "profile_evidence": {
+      "status": "source_linked_2026_12_16",
+      "note": "T51n2078/u000320 (lb 0752c01–0752c08; CBO T51n2078_p0752c01) 一曰洪州嚴陽尊者 among Zhaozhou Congshen’s heirs; T51n2076/u002017 (lb 0287a25–0287b01; CBO T51n2076_p0287a25) 洪州武寧縣新興嚴陽尊者."
     }
   }
 ]

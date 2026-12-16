@@ -91,7 +91,7 @@ def check_v2_site_integration(errors: list[str]) -> None:
         }
         manifest_path = td / "manifest.json"
         manifest_path.write_text(json.dumps(fixture_manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-        for name in ("masters.json", "glossary.json", "gongan.json", "aliases.json"):
+        for name in ("masters.json", "glossary.json", "gongan.json", "aliases.json", "attributions.json", "lineage_sources.json"):
             (curated_dir / name).write_text((CURATED / name).read_text(encoding="utf-8"), encoding="utf-8")
         curated_links = []
         for kind, name, field in (
@@ -314,15 +314,27 @@ def main() -> int:
         errors.append("masters page missing lineage SVG tree")
     node_ids = re.findall(r'class="lineage-node"[^>]*data-id="([^"]+)"', mh)
     if len(node_ids) != len(masters) or set(node_ids) != set(master_by_id):
-        errors.append(f"lineage tree nodes differ from 60 curated masters ({len(node_ids)} nodes)")
+        errors.append(f"lineage tree nodes differ from curated masters ({len(node_ids)} vs {len(masters)})")
     transforms = re.findall(r'class="lineage-node"[^>]*transform="translate\(([^)]+)\)"', mh)
     if len(transforms) != len(masters) or len(set(transforms)) != len(masters):
         errors.append("lineage tree node layout is missing or overlapping")
     edge_pairs = set(re.findall(r'class="lineage-edge" data-from="([^"]+)" data-to="([^"]+)"', mh))
     if edge_pairs != expected_edges or mh.count('class="lineage-edge"') != len(expected_edges):
         errors.append(f"lineage tree edges differ from masters.json ({len(edge_pairs)} vs {len(expected_edges)})")
-    if depths and max(depths.values()) != 18:
+    if depths and max(depths.values()) != 23:
         errors.append(f"unexpected lineage tree max depth {max(depths.values())}")
+    if ('punyamitra', 'prajnatara') not in expected_edges or ('tianhuang_daowu', 'longtan_chongxin') not in expected_edges:
+        errors.append("masters.json missing resolved traditional-lineage teacher edges")
+    if ('xueyan_huiman', 'wansong_xingxiu') not in expected_edges or ('changlu_chongxin', 'cishou_huaishen') not in expected_edges:
+        errors.append("masters.json missing high-confidence teacher corrections/profiles")
+    if ('shitou_xiqian', 'daowu_yuanzhi') in expected_edges:
+        errors.append("masters.json still contains duplicate shitou_xiqian->daowu_yuanzhi edge")
+    if ('zhaozhou_congshen', 'yanyang_shanzhao') in expected_edges or ('zhaozhou_congshen', 'guanzhu') in expected_edges:
+        errors.append("masters.json still links unsupported Zhaozhou disciples")
+    if ('zhaozhou_congshen', 'yanyang_zunzhe') not in expected_edges or ('caoshan_benji', 'jinfeng_congzhi') not in expected_edges:
+        errors.append("masters.json missing corrected disciple profiles/edges")
+    if any(d == 'shinchi_kakushin (transmitting to Japan)' for m in masters for d in (m.get('disciples') or [])):
+        errors.append("masters.json still contains malformed shinchi_kakushin disciple id")
     for needle in ['id="lineage-school"', 'id="lineage-era"', 'id="lineage-reset"', 'id="lineage-status"', 'id="lineage-detail"', 'id="lineage-table"', 'id="lineage-data"']:
         if needle not in mh:
             errors.append(f"masters page missing lineage control/fallback {needle!r}")
@@ -456,6 +468,55 @@ def main() -> int:
     for needle in ["CBETA", manifest["source"]["revision"], manifest["source"]["owner_directive"], "chanwiki.extract.v2", "Committed corpus rule(s)", "collapsed by default"]:
         if needle not in ah:
             errors.append(f"about page missing {needle!r}")
+    # Structured attribution layer and curated lineage provenance.
+    attrs_doc = json.loads((CURATED / "attributions.json").read_text(encoding="utf-8"))
+    lineage_doc = json.loads((CURATED / "lineage_sources.json").read_text(encoding="utf-8"))
+    for name, doc in (("attributions.json", attrs_doc), ("lineage_sources.json", lineage_doc)):
+        pub = dist / "data" / name
+        if not pub.exists() or json.loads(pub.read_text(encoding="utf-8")) != doc:
+            errors.append(f"public data copy {name} missing or differs from curated source")
+    if attrs_doc.get("schema") != "chanwiki.curated_attributions.v1" or lineage_doc.get("schema") != "chanwiki.curated_lineage_sources.v1":
+        errors.append("curated provenance schemas missing")
+    for needle in ["Structured attribution layer", "Curated lineage provenance", str(attrs_doc["counts"]["contributions"]), "lineage_sources.json"]:
+        if needle not in ah:
+            errors.append(f"about page missing curated provenance text {needle!r}")
+    # New curated master profiles and corrected/removed links.
+    for mid in ("yangshan_huiji", "yongjia_xuanjue", "dazhu_huihai", "huqiu_shaolong",
+                "tiantai_deshao", "xianglin_chengyuan", "yun_an_puyan", "wuzhun_shifan",
+                "xueyan_huiman", "changlu_chongxin", "zhenjing_kewen", "dawei_guo",
+                "punyamitra", "tianhuang_daowu", "heyu_guanghui", "dongshan_daoyan",
+                "jinfeng_congzhi", "yanyang_zunzhe"):
+        if f'id="master-{mid}"' not in mh:
+            errors.append(f"masters page missing new curated profile {mid}")
+        if f'href="/masters.html#master-{mid}"' not in mh:
+            errors.append(f"masters page has no link to new curated profile {mid}")
+    if 'id="master-jingfeng_congzhi"' in mh or 'master-jingfeng_congzhi' in mh:
+        errors.append("masters page still renders legacy jingfeng_congzhi profile")
+    for mid in ("cishou_huaishen", "wansong_xingxiu"):
+        if f'id="master-{mid}"' in mh and re.search(rf'id="master-{mid}".*?source locators', mh, re.S) is None:
+            errors.append(f"masters page missing source-locator provenance for {mid}")
+    # Work-page attribution rendering: roles, authority ids, translation team, blank byline, traditional label.
+    wa_checks = {
+        "t47n1985": ['class="work-attribution"', "慧然", "<code>compiler</code>", "A001728", "[raw 集]"],
+        "x63n1222": ["慧智", "<code>translator</code>", "[raw 傳譯]", "A001727", "明恂", "A000661"],
+        "t48n2010": ["witness byline attribution", "僧璨", "A001601", "historical authorship is not asserted"],
+        "t47n1994b": ["Blank byline in CBETA metadata"],
+        "t48n2001": ["集成", "Additional CBETA authority entry", "宗法", "A000579"],
+        "t48n2019a": ["知訥", "普照", "A001227", "normalized_variant"],
+        "t48n2007": ["法海", "A011235"],
+        "t48n2008": ["宗寶", "A000609"],
+    }
+    for wid, needles in wa_checks.items():
+        wp = dist / "works" / f"{wid}.html"
+        if not wp.exists():
+            errors.append(f"work page missing for attribution check {wid}")
+            continue
+        wh = wp.read_text(encoding="utf-8")
+        if 'class="work-attribution"' not in wh:
+            errors.append(f"work page {wid} missing structured attribution block")
+        for needle in needles:
+            if needle not in wh:
+                errors.append(f"work page {wid} attribution missing {needle!r}")
     # Apparatus renderer: collapsed by default, escaped, with locators and witness.
     synth = bs.render_apparatus(
         [{"unit_id": "u000001", "text": "注<b>", "place": "inline", "n": "1", "lb_start": "0001a02", "lb_end": "0001a02"}],

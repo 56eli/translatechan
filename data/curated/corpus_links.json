@@ -5,8 +5,8 @@
  "counts": {
   "gongan": 24,
   "glossary": 31,
-  "masters": 60,
-  "links": 132
+  "masters": 78,
+  "links": 150
  },
  "links": [
   {
@@ -1199,6 +1199,168 @@
    "lb_end": "0041c10",
    "quote": "睦州和尚，名道蹤，嚴州人，姓陳氏。受業不載，得法於黃檗運和尚。馬祖第四世，唐宣宗、懿宗時人。",
    "quote_digest": "85359196c39e70794c2b263eb5c5a19a02ff2497ae0321fbd85fed0d008d9167"
+  },
+  {
+   "target": "master:punyamitra",
+   "work_id": "t51n2076",
+   "unit_id": "u000793",
+   "lb_start": "0215c15",
+   "lb_end": "0216a12",
+   "quote": "第二十六祖不如密多者。南印度得勝王之太子也。",
+   "quote_digest": "60a59d0fa4d084424718dc1ccc14e73a496dfd37bd2adb1ce92106b535eaf436"
+  },
+  {
+   "target": "master:tianhuang_daowu",
+   "work_id": "t51n2078",
+   "unit_id": "u000318",
+   "lb_start": "0752b25",
+   "lb_end": "0752b26",
+   "quote": "大鑒之四世。曰荊州天皇道悟禪師。其所出法嗣一人。曰澧州龍潭崇信者。",
+   "quote_digest": "144226cb0036ea7fd12daa10e69f4e80b20c3e78e363d1e8418b0ae2e591a57a"
+  },
+  {
+   "target": "master:yangshan_huiji",
+   "work_id": "t47n1990",
+   "unit_id": "u000002",
+   "lb_start": "0582a14",
+   "lb_end": "0582a19",
+   "quote": "師，諱慧寂，韶州懷化葉氏子。",
+   "quote_digest": "6f9a230a7ee063323ab39fe94cf5997436f6a4f1e41861d841301f36aba8f61e"
+  },
+  {
+   "target": "master:yongjia_xuanjue",
+   "work_id": "t48n2014",
+   "unit_id": "u000004",
+   "lb_start": "0397a08",
+   "lb_end": "0397a25",
+   "quote": "溫州永嘉玄覺禪師者，永嘉人也，姓戴氏。",
+   "quote_digest": "6bb22bfcd8b73373afee277e533ff66b2137edaa3ae0fa8e42a0cd45bc1fac19"
+  },
+  {
+   "target": "master:dazhu_huihai",
+   "work_id": "x63n1224",
+   "unit_id": "u000001",
+   "lb_start": "0024b09",
+   "lb_end": "0024b20",
+   "quote": "師初至江西參馬祖，祖問：從何處來？曰：越州大雲寺來。",
+   "quote_digest": "ff753dc654fe3691657e3757bb7bbfbbb8fdb23d9dfe066a9decd4f4a7fc7961"
+  },
+  {
+   "target": "master:huqiu_shaolong",
+   "work_id": "x69n1358",
+   "unit_id": "u000171",
+   "lb_start": "0504c05",
+   "lb_end": "0504c11",
+   "quote": "平江虎丘禪師，諱紹隆，和州含山縣人。",
+   "quote_digest": "2516e79ad37259e10c5e5860880fdd0fb12e1fb5d7f502f7347aae8d9db53681"
+  },
+  {
+   "target": "master:tiantai_deshao",
+   "work_id": "t51n2076",
+   "unit_id": "u003669",
+   "lb_start": "0407b07",
+   "lb_end": "0408b07",
+   "quote": "天台山德韶國師處州龍泉人也。俗姓陳氏。",
+   "quote_digest": "b0cd7f35a8c3c4df1f5aef16262404c2ecdf1dc3e578764e15b8a1dcde875e1a"
+  },
+  {
+   "target": "master:xianglin_chengyuan",
+   "work_id": "t51n2076",
+   "unit_id": "u003223",
+   "lb_start": "0387a10",
+   "lb_end": "0387b04",
+   "quote": "益州青城香林院澄遠禪師。",
+   "quote_digest": "b1467b73450229cb1283f862ce98733adac72cacb04944a8bc53fe9d457f3119"
+  },
+  {
+   "target": "master:yun_an_puyan",
+   "work_id": "x70n1379",
+   "unit_id": "u000078",
+   "lb_start": "0122a09",
+   "lb_end": "0122a11",
+   "quote": "師諱普巖，字少瞻，高宗紹興廿六年丙子生於四明，杜氏也。",
+   "quote_digest": "12a33fbcef7ed916a409734668a34f0fe741fe0caaaa3099665431bb3a73f9b9"
+  },
+  {
+   "target": "master:wuzhun_shifan",
+   "work_id": "x83n1574",
+   "unit_id": "u000196",
+   "lb_start": "0299a24",
+   "lb_end": "0299b18",
+   "quote": "初見無準於徑山，因鑄鐘令作疏語。",
+   "quote_digest": "a88f07a196a0df8701113de0859648178701c6adbc71fbb4a54d82a1cf370ad6"
+  },
+  {
+   "target": "master:xueyan_huiman",
+   "work_id": "x86n1600",
+   "unit_id": "u004735",
+   "lb_start": "0247c01",
+   "lb_end": "0247c01",
+   "quote": "諱滿，嗣王山，住雪巖。",
+   "quote_digest": "83d522ac6f675a824b62aa38a8dd2ce9bb9b495c66ad3bc5625762e5c125d48c"
+  },
+  {
+   "target": "master:changlu_chongxin",
+   "work_id": "t51n2077",
+   "unit_id": "u001945",
+   "lb_start": "0558b27",
+   "lb_end": "0558c08",
+   "quote": "真州長蘆淨照崇信禪師。",
+   "quote_digest": "7ceb2860d3fb51048b94414a80fba08c93f7873da1506e163ca8df2f3f4dbcb7"
+  },
+  {
+   "target": "master:zhenjing_kewen",
+   "work_id": "t51n2077",
+   "unit_id": "u002007",
+   "lb_start": "0565a21",
+   "lb_end": "0567b03",
+   "quote": "洪州泐潭真淨克文禪師。",
+   "quote_digest": "31d1849e8fadbe9d8070b3d0c0a8acf80f580823bffda9ed855c1fb9251329f2"
+  },
+  {
+   "target": "master:dawei_guo",
+   "work_id": "x86n1601",
+   "unit_id": "u002512",
+   "lb_start": "0400a08",
+   "lb_end": "0400a08",
+   "quote": "已下三人俱大溈果上。",
+   "quote_digest": "13887e343e010cd564a0f3dba319bd119e1c322ed55d1f1bd1c7602562d6d03b"
+  },
+  {
+   "target": "master:heyu_guanghui",
+   "work_id": "t51n2078",
+   "unit_id": "u000373",
+   "lb_start": "0755c26",
+   "lb_end": "0756a06",
+   "quote": "一曰撫州荷玉光慧者。",
+   "quote_digest": "04b3ca63cd0ea6ed6438f939174879daca7c1a84009fc2c75541d587242441ac"
+  },
+  {
+   "target": "master:dongshan_daoyan",
+   "work_id": "t51n2076",
+   "unit_id": "u002914",
+   "lb_start": "0364a11",
+   "lb_end": "0364a16",
+   "quote": "筠州洞山道延禪師始因曹山和尚垂語云。",
+   "quote_digest": "1514a47eb0363a0c9a33add5e2fac1f8f0e2b761b67dc6e82c4030c99c712237"
+  },
+  {
+   "target": "master:jinfeng_congzhi",
+   "work_id": "t51n2078",
+   "unit_id": "u000373",
+   "lb_start": "0755c26",
+   "lb_end": "0756a06",
+   "quote": "一曰撫州金峰從志者。",
+   "quote_digest": "12870888a75c4fce3c4c92ea60b270886391937bce73a84025c9c75457d2fb7c"
+  },
+  {
+   "target": "master:yanyang_zunzhe",
+   "work_id": "t51n2076",
+   "unit_id": "u002017",
+   "lb_start": "0287a25",
+   "lb_end": "0287b01",
+   "quote": "洪州武寧縣新興嚴陽尊者。",
+   "quote_digest": "dbe92b97642c8365eabd1f575868de3fa1cdf85418e014b156cce9f44b2ea558"
   }
  ]
 }
