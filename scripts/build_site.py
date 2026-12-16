@@ -4,7 +4,7 @@
 Reads:
   data/manifest/cbeta_chan_manifest.json
   data/corpus/<work_id>.json
-  data/curated/{masters,glossary,gongan,aliases,corpus_links}.json
+  data/curated/{masters,glossary,gongan,aliases,corpus_links,attributions,lineage_sources}.json
 
 Writes a deterministic, read-only static site to dist/ (or --out PATH).
 No Node/npm, no framework, no external CDN, no network access at build time.
@@ -436,6 +436,63 @@ def main() -> int:
     links_by_target: dict[str, list[dict]] = {}
     for link in curated_links_data["links"]:
         links_by_target.setdefault(link["target"], []).append(link)
+    attributions_data = load_json(CURATED / "attributions.json")
+    attribution_by_work = {w["work_id"]: w for w in attributions_data["works"]}
+    lineage_sources_data = load_json(CURATED / "lineage_sources.json")
+    lineage_profile_sources = {
+        e["master_id"]: e
+        for e in lineage_sources_data["entries"]
+        if e.get("kind") == "profile" and e.get("master_id")
+    }
+
+    def render_work_attribution(rec: dict) -> str:
+        parts = [f'<div class="work-attribution" data-work-id="{esc(rec["work_id"])}">']
+        if rec.get("witness_attribution_only"):
+            parts.append(
+                '<p class="small"><span class="badge warn">witness byline attribution</span> '
+                'Traditional ascription preserved from the witness; historical authorship is not asserted.</p>'
+            )
+        if rec.get("byline") is None:
+            parts.append('<p class="small">Blank byline in CBETA metadata; no contributor is recorded (preserved as null).</p>')
+        elif rec.get("contributors"):
+            items = []
+            for c in rec["contributors"]:
+                auth = ""
+                if c.get("authority_name") or c.get("authority_id"):
+                    auth = " · authority " + esc(c.get("authority_name") or "")
+                    if c.get("authority_id"):
+                        auth += f' ({esc(c["authority_id"])})'
+                    if c.get("authority_match") in ("contained", "normalized_variant"):
+                        auth += f' · match {esc(c["authority_match"])}'
+                raw = f' [raw {esc(c["raw_role"])}]' if c.get("raw_role") else ""
+                items.append(
+                    f'<li><span lang="zh-Hant">{esc(c["name"])}</span> — '
+                    f'<code>{esc(c.get("role") or "unclassified")}</code>{raw}{auth}</li>'
+                )
+            parts.append('<ul class="attribution-list">' + "".join(items) + "</ul>")
+        else:
+            parts.append('<p class="small">Byline preserved without named contributors in CBETA metadata.</p>')
+        if rec.get("unmatched_cbeta_contributors"):
+            names = ", ".join(
+                esc(x.get("name") or "") + (f' ({esc(x["authority_id"])})' if x.get("authority_id") else "")
+                for x in rec["unmatched_cbeta_contributors"]
+            )
+            parts.append(f'<p class="small">Additional CBETA authority entry with no matching byline name: {names}.</p>')
+        if rec.get("unattributed_byline_roles"):
+            parts.append(
+                '<p class="small">Byline role token(s) without named contributor: '
+                + esc(", ".join(rec["unattributed_byline_roles"])) + '.</p>'
+            )
+        for note in rec.get("notes") or []:
+            parts.append(f'<p class="small">{esc(note)}</p>')
+        parts.append(
+            f'<p class="small">Derived from committed manifest bylines and CBETA metadata <code>work-info</code> '
+            f'at commit <code>{esc(attributions_data["source"]["metadata_commit"])}</code> '
+            f'(MIT; accessed {esc(attributions_data["accessed_utc"])}); '
+            f'byline <span lang="zh-Hant">{esc(rec.get("byline") or "—")}</span>.</p>'
+        )
+        parts.append("</div>")
+        return "".join(parts)
 
     # Maps from compact/full CBETA identifiers to lowercase work ids.
     id_map: dict[str, str] = {}
@@ -695,6 +752,7 @@ def main() -> int:
             f'<dt>Extraction date</dt><dd>{esc(prov["extraction_date"])}</dd>',
             f'<dt>Work digest</dt><dd><code class="hash">{esc(work["digest"])}</code></dd>',
             f'<dt>Inclusion reason</dt><dd>{esc(work["inclusion_reason"])} (dated {esc(work["reason_date"])})</dd>',
+            f'<dt>Structured attribution</dt><dd>{render_work_attribution(attribution_by_work[wid])}</dd>',
             '</dl>',
             '</section>',
             '</article>',
@@ -826,6 +884,8 @@ def main() -> int:
     (out / "index" / "parallels.json").write_text(compact_json(parallels_index) + "\n", encoding="utf-8")
     del parallel_entries
     (out / "data" / "manifest.json").write_text(pretty_json(manifest), encoding="utf-8")
+    (out / "data" / "attributions.json").write_text(pretty_json(attributions_data), encoding="utf-8")
+    (out / "data" / "lineage_sources.json").write_text(pretty_json(lineage_sources_data), encoding="utf-8")
 
     # Deterministic daily reading rhythm: a fixed 366-day cycle over corpus units.
     if not daily_candidates:
@@ -1073,6 +1133,16 @@ def main() -> int:
             + (f'<dt>Key quote</dt><dd class="zh" lang="zh-Hant">{esc(m["key_quote_zh"])}</dd>' if m.get("key_quote_zh") else "")
             + '</dl>'
             + curated_evidence(f'master:{m["id"]}', "Verified corpus passage(s)")
+            + (
+                f'<p class="small lineage-provenance"><span class="badge">source locators</span> '
+                f'confidence {esc(lineage_profile_sources[m["id"]].get("confidence", ""))} · '
+                f'{len(lineage_profile_sources[m["id"]].get("sources") or [])} witness locator(s) · '
+                f'<a href="/data/lineage_sources.json">lineage_sources.json</a>'
+                + (f' — {esc(lineage_profile_sources[m["id"]]["note"])}' if lineage_profile_sources[m["id"]].get("note") else "")
+                + '</p>'
+                if m["id"] in lineage_profile_sources
+                else ""
+            )
             + '</article>'
         )
     # ---------- Interactive lineage tree (deterministic layout) ----------
@@ -1513,6 +1583,8 @@ def main() -> int:
 <h2>Curated layers vs. automatic index</h2>
 <p>Lineage profiles ({len(masters)}), glossary entries ({len(glossary)}), gong'an entries ({len(gongan)}), and aliases are curated metadata carried alongside the witness corpus. The corpus-derived person and work indexes at <a href="/index/people.json">/index/people.json</a> and <a href="/index/works.json">/index/works.json</a> are marked unverified; they are generated automatically and are not a substitute for the curated lineage layer or the dated manifest. The automatic <a href="/parallels.html">Parallel Passages</a> index and <a href="/index/parallels.json">/index/parallels.json</a> are likewise mechanical and marked unverified: exact normalized-CJK overlaps are textual evidence only, not claims of derivation.</p>
 <p>Curated gong'an, glossary and master entries link to exact corpus work, unit and <code>lb</code> locators through a dated curated-to-corpus locator map (<code>data/curated/corpus_links.json</code>, verified {esc(curated_links_data["verified_date"])}): {len(curated_links_data["links"])} links covering {len(gongan)} gong'an, {len(glossary)} glossary terms and {len(masters)} masters. Each link records the work id, unit id, matching <code>lb</code> range, quoted passage and a SHA-256 digest of the normalized quote; <code>scripts/validate_curated_links.py</code> verifies every locator and quote against the committed corpus on each gate run. Matched passages are shown inline on the <a href="/gongan.html">Gong'an</a>, <a href="/glossary.html">Glossary</a> and <a href="/masters.html">Masters</a> pages.</p>
+<p><strong>Structured attribution layer</strong> (<code>data/curated/attributions.json</code>, <a href="/data/attributions.json">public copy</a>, verified {esc(attributions_data["verified_date"])}): all {attributions_data["counts"]["works"]} included works mirror their committed manifest/CBETA bylines ({attributions_data["counts"]["with_byline"]} with a byline, {attributions_data["counts"]["blank_byline"]} blank bylines preserved as null) and {attributions_data["counts"]["contributions"]} structured contributions mapped onto the controlled role vocabulary ({esc(", ".join(attributions_data["role_vocabulary"]))}). Original CBETA role tokens and bylines are preserved, authority ids come from the pinned CBETA metadata (MIT), the explicit translation team for <code>X63n1222</code> is included, and traditional ascriptions are labeled as witness byline attributions. Modern translations are deliberately excluded from this layer and remain deferred to the bibliography milestone.</p>
+<p><strong>Curated lineage provenance</strong> (<code>data/curated/lineage_sources.json</code>, <a href="/data/lineage_sources.json">public copy</a>): {lineage_sources_data["counts"]["entries"]} structured entries record CBETA witness locators, confidence, review status, resolved teacher edges, high-confidence corrections, quarantined unsupported edges and the open <code>touzi_yiqing</code> semantics question. <code>scripts/validate_curated_meta.py</code> verifies both curated provenance layers against the manifest and committed corpus on each gate run.</p>
 </section>
 <section>
 <h2>Translations</h2>
@@ -1752,6 +1824,8 @@ button:disabled { opacity: .45; cursor: default; }
 .snippet { font-size: .95rem; }
 mark { background: var(--mark); }
 .provenance-box, .aliases, .citation-box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 14px 0; }
+.attribution-list { margin: 4px 0 4px 18px; padding: 0; }
+.lineage-provenance { margin: 8px 0 0; }
 .citation-text { font-size: .93rem; overflow-wrap: anywhere; }
 .meta-grid { display: grid; grid-template-columns: minmax(130px, 180px) 1fr; gap: 4px 14px; margin: 8px 0; font-size: .88rem; }
 .meta-grid dt { color: var(--muted); }

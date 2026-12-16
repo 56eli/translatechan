@@ -1,0 +1,1417 @@
+{
+ "schema": "chanwiki.curated_lineage_sources.v1",
+ "verified_date": "2026-12-16",
+ "accessed_utc": "2026-12-16T02:34:56Z",
+ "owner_approval": {
+  "date": "2026-12-16",
+  "quote": "A for everything",
+  "scope": "curated-traces option 2A phase 1: research shortlist items 1,2,4,6 and high-confidence parts of 3,9,10; dedication/sanctuary presence and external bibliography deferred."
+ },
+ "note": "Structured source/provenance locators for curated lineage phase 1. Locators point to committed corpus units and primary lb ranges; scripts/validate_curated_meta.py verifies every locator against data/corpus on each gate run. Confidence means source confidence, not historical proof; traditional lineages are labeled. CBETA witness XML locators/attribution terms apply; Wikipedia links are leads only (CC BY-SA, no prose copied).",
+ "sources": {
+  "cbeta_online": {
+   "base_url": "https://cbetaonline.dila.edu.tw/zh/",
+   "access_date": "2026-12-16"
+  },
+  "cbeta_xml_p5": {
+   "repository": "https://github.com/cbeta-org/xml-p5",
+   "revision": "7a838f655fbcc8232caccf9c155857e658452779"
+  },
+  "cbeta_metadata": {
+   "repository": "https://github.com/DILA-edu/cbeta-metadata",
+   "commit": "f111a72885a27656ebf033684279b13a2295338a",
+   "license": "MIT (DILA 2016)"
+  },
+  "wikipedia": {
+   "base_url": "https://en.wikipedia.org/wiki/",
+   "rights": "CC BY-SA; used as lead/fact check only, no Wikipedia prose copied."
+  }
+ },
+ "counts": {
+  "entries": 47,
+  "profiles": 18,
+  "edges": 21,
+  "corrections": 6,
+  "quarantine": 1,
+  "open_items": 1
+ },
+ "entries": [
+  {
+   "kind": "profile",
+   "id": "punyamitra",
+   "master_id": "punyamitra",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u000793",
+     "lb_start": "0215c15",
+     "lb_end": "0216a12",
+     "cbeta_locator": "p0215c15",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0215c15"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000196",
+     "lb_start": "0738c17",
+     "lb_end": "0739b12",
+     "cbeta_locator": "p0738c17",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0738c17"
+    }
+   ],
+   "tradition_label": "traditional_lineage_legendary",
+   "wikipedia": [
+    "https://en.wikipedia.org/wiki/Punyamitra"
+   ],
+   "note": "Traditional 26th Indian patriarch; source confidence only, not historical proof."
+  },
+  {
+   "kind": "profile",
+   "id": "tianhuang_daowu",
+   "master_id": "tianhuang_daowu",
+   "confidence": "high_for_jingde_chuanfa_medium_historically",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000318",
+     "lb_start": "0752b25",
+     "lb_end": "0752b26",
+     "cbeta_locator": "p0752b25",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0752b25"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002329",
+     "lb_start": "0309c17",
+     "lb_end": "0310b16",
+     "cbeta_locator": "p0309c17",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0309c17"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t48n2006",
+     "unit_id": "u000658",
+     "lb_start": "0333c11",
+     "lb_end": "0334b05",
+     "cbeta_locator": "p0333c11",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T48n2006_0333c11"
+    }
+   ],
+   "tradition_label": "traditional_lineage",
+   "note": "T51n2078/T51n2076 witness attribution; T48n2006 distinguishes the two 道悟 (天皇 vs 天王); not merged."
+  },
+  {
+   "kind": "profile",
+   "id": "yangshan_huiji",
+   "master_id": "yangshan_huiji",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t47n1990",
+     "unit_id": "u000002",
+     "lb_start": "0582a14",
+     "lb_end": "0582a19",
+     "cbeta_locator": "p0582a14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T47n1990_0582a14"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t47n1989",
+     "unit_id": "u000020",
+     "lb_start": "0578b17",
+     "lb_end": "0578b21",
+     "cbeta_locator": "p0578b17",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T47n1989_0578b17"
+    }
+   ],
+   "wikipedia": [
+    "https://en.wikipedia.org/wiki/Guiyang_school"
+   ],
+   "note": "Corpus work T47n1990 and dialogue in T47n1989."
+  },
+  {
+   "kind": "profile",
+   "id": "yongjia_xuanjue",
+   "master_id": "yongjia_xuanjue",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t48n2013",
+     "unit_id": "u000004",
+     "lb_start": "0387c20",
+     "lb_end": "0387c20",
+     "cbeta_locator": "p0387c20",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T48n2013_0387c20"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t48n2014",
+     "unit_id": "u000001",
+     "lb_start": "0395c08",
+     "lb_end": "0395c08",
+     "cbeta_locator": "p0395c08",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T48n2014_0395c08"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t48n2014",
+     "unit_id": "u000004",
+     "lb_start": "0397a08",
+     "lb_end": "0397a25",
+     "cbeta_locator": "p0397a08",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T48n2014_0397a08"
+    }
+   ],
+   "note": "Corpus works T48n2013 and T48n2014; teacher relationship to Huineng per existing lineage and witness biography."
+  },
+  {
+   "kind": "profile",
+   "id": "dazhu_huihai",
+   "master_id": "dazhu_huihai",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x63n1224",
+     "unit_id": "u000001",
+     "lb_start": "0024b09",
+     "lb_end": "0024b20",
+     "cbeta_locator": "p0024b09",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X63n1224_0024b09"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u001477",
+     "lb_start": "0246c08",
+     "lb_end": "0248a05",
+     "cbeta_locator": "p0246c08",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0246c08"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x63n1223",
+     "unit_id": "u000001",
+     "lb_start": "0017c09",
+     "lb_end": "0017c13",
+     "cbeta_locator": "p0017c09",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X63n1223_0017c09"
+    }
+   ],
+   "note": "Corpus works X63n1223/X63n1224 and T51n2076."
+  },
+  {
+   "kind": "profile",
+   "id": "huqiu_shaolong",
+   "master_id": "huqiu_shaolong",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x69n1358",
+     "unit_id": "u000171",
+     "lb_start": "0504c05",
+     "lb_end": "0504c11",
+     "cbeta_locator": "p0504c05",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X69n1358_0504c05"
+    }
+   ],
+   "note": "Corpus work X69n1358."
+  },
+  {
+   "kind": "profile",
+   "id": "tiantai_deshao",
+   "master_id": "tiantai_deshao",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u003669",
+     "lb_start": "0407b07",
+     "lb_end": "0408b07",
+     "cbeta_locator": "p0407b07",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0407b07"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000495",
+     "lb_start": "0762c14",
+     "lb_end": "0763a14",
+     "cbeta_locator": "p0762c14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0762c14"
+    }
+   ],
+   "note": "Bridges existing fayan_wenyi and yongming_yanshou."
+  },
+  {
+   "kind": "profile",
+   "id": "xianglin_chengyuan",
+   "master_id": "xianglin_chengyuan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u003223",
+     "lb_start": "0387a10",
+     "lb_end": "0387b04",
+     "cbeta_locator": "p0387a10",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0387a10"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000462",
+     "lb_start": "0761a14",
+     "lb_end": "0761a17",
+     "cbeta_locator": "p0761a14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0761a14"
+    }
+   ],
+   "note": "Bridges existing yunmen_wenyan and zhimen_guangzuo."
+  },
+  {
+   "kind": "profile",
+   "id": "yun_an_puyan",
+   "master_id": "yun_an_puyan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x70n1379",
+     "unit_id": "u000078",
+     "lb_start": "0122a09",
+     "lb_end": "0122a11",
+     "cbeta_locator": "p0122a09",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X70n1379_0122a09"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t47n2000",
+     "unit_id": "u000005",
+     "lb_start": "0984a23",
+     "lb_end": "0984b01",
+     "cbeta_locator": "p0984a23",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T47n2000_0984a23"
+    }
+   ],
+   "note": "Corpus work X70n1379; T47n2000 names 運庵 as Xutang’s teacher."
+  },
+  {
+   "kind": "profile",
+   "id": "wuzhun_shifan",
+   "master_id": "wuzhun_shifan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x83n1574",
+     "unit_id": "u000196",
+     "lb_start": "0299a24",
+     "lb_end": "0299b18",
+     "cbeta_locator": "p0299a24",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X83n1574_0299a24"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x70n1382",
+     "unit_id": "u000413",
+     "lb_start": "0239c12",
+     "lb_end": "0239c22",
+     "cbeta_locator": "p0239c12",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X70n1382_0239c12"
+    }
+   ],
+   "wikipedia": [
+    "https://en.wikipedia.org/wiki/Wuzhun_Shifan"
+   ],
+   "note": "Corpus works X70n1382 and X83n1574."
+  },
+  {
+   "kind": "profile",
+   "id": "xueyan_huiman",
+   "master_id": "xueyan_huiman",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1600",
+     "unit_id": "u004735",
+     "lb_start": "0247c01",
+     "lb_end": "0247c01",
+     "cbeta_locator": "p0247c01",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1600_0247c01"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1600",
+     "unit_id": "u004739",
+     "lb_start": "0247c14",
+     "lb_end": "0247c14",
+     "cbeta_locator": "p0247c14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1600_0247c14"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1600",
+     "unit_id": "u004828",
+     "lb_start": "0251a18",
+     "lb_end": "0251a18",
+     "cbeta_locator": "p0251a18",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1600_0251a18"
+    }
+   ],
+   "wikipedia": [
+    "https://en.wikipedia.org/wiki/Wansong_Xingxiu"
+   ],
+   "note": "Dates 1136–1206 from researched report/Wikipedia lead; witness locators verify the teacher relationship."
+  },
+  {
+   "kind": "profile",
+   "id": "changlu_chongxin",
+   "master_id": "changlu_chongxin",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u001945",
+     "lb_start": "0558b27",
+     "lb_end": "0558c08",
+     "cbeta_locator": "p0558b27",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0558b27"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u001744",
+     "lb_start": "0554a11",
+     "lb_end": "0554a11",
+     "cbeta_locator": "p0554a11",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0554a11"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002346",
+     "lb_start": "0585a05",
+     "lb_end": "0585a05",
+     "cbeta_locator": "p0585a05",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0585a05"
+    }
+   ],
+   "note": "Teacher of cishou_huaishen; own upstream teacher not recorded in these locators."
+  },
+  {
+   "kind": "profile",
+   "id": "zhenjing_kewen",
+   "master_id": "zhenjing_kewen",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002007",
+     "lb_start": "0565a21",
+     "lb_end": "0567b03",
+     "cbeta_locator": "p0565a21",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0565a21"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002965",
+     "lb_start": "0620a18",
+     "lb_end": "0620c16",
+     "cbeta_locator": "p0620a18",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0620a18"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002909",
+     "lb_start": "0613a14",
+     "lb_end": "0613a14",
+     "cbeta_locator": "p0613a14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0613a14"
+    }
+   ],
+   "note": "Teacher of juefan_huihong (清涼德洪); own upstream teacher not recorded in these locators."
+  },
+  {
+   "kind": "profile",
+   "id": "dawei_guo",
+   "master_id": "dawei_guo",
+   "confidence": "medium",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u004049",
+     "lb_start": "0695b18",
+     "lb_end": "0695b18",
+     "cbeta_locator": "p0695b18",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0695b18"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u004052",
+     "lb_start": "0695b19",
+     "lb_end": "0695b19",
+     "cbeta_locator": "p0695b19",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0695b19"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1601",
+     "unit_id": "u002512",
+     "lb_start": "0400a08",
+     "lb_end": "0400a08",
+     "cbeta_locator": "p0400a08",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1601_0400a08"
+    }
+   ],
+   "note": "Teacher name sourced in two witnesses; biography not yet researched (scaffold profile)."
+  },
+  {
+   "kind": "profile",
+   "id": "heyu_guanghui",
+   "master_id": "heyu_guanghui",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000373",
+     "lb_start": "0755c26",
+     "lb_end": "0756a06",
+     "cbeta_locator": "p0755c26",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0755c26"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002817",
+     "lb_start": "0360c14",
+     "lb_end": "0360c14",
+     "cbeta_locator": "p0360c14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0360c14"
+    }
+   ],
+   "note": "Caoshan Benji heir named in T51n2078; Jingde record in T51n2076."
+  },
+  {
+   "kind": "profile",
+   "id": "dongshan_daoyan",
+   "master_id": "dongshan_daoyan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002914",
+     "lb_start": "0364a11",
+     "lb_end": "0364a16",
+     "cbeta_locator": "p0364a11",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0364a11"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000373",
+     "lb_start": "0755c26",
+     "lb_end": "0756a06",
+     "cbeta_locator": "p0755c26",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0755c26"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000429",
+     "lb_start": "0759c16",
+     "lb_end": "0759c18",
+     "cbeta_locator": "p0759c16",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0759c16"
+    }
+   ],
+   "note": "Caoshan Benji heir; dialogue with Caoshan in T51n2076."
+  },
+  {
+   "kind": "profile",
+   "id": "jinfeng_congzhi",
+   "master_id": "jinfeng_congzhi",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000373",
+     "lb_start": "0755c26",
+     "lb_end": "0756a06",
+     "cbeta_locator": "p0755c26",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0755c26"
+    }
+   ],
+   "note": "Caoshan Benji heir; corrected id from legacy jingfeng_congzhi."
+  },
+  {
+   "kind": "profile",
+   "id": "yanyang_zunzhe",
+   "master_id": "yanyang_zunzhe",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002017",
+     "lb_start": "0287a25",
+     "lb_end": "0287b01",
+     "cbeta_locator": "p0287a25",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0287a25"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000320",
+     "lb_start": "0752c01",
+     "lb_end": "0752c08",
+     "cbeta_locator": "p0752c01",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0752c01"
+    }
+   ],
+   "note": "Zhaozhou Congshen heir in T51n2078; own case in T51n2076."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:prajnatara<-punyamitra",
+   "child": "prajnatara",
+   "teacher": "punyamitra",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000196",
+     "lb_start": "0738c17",
+     "lb_end": "0739b12",
+     "cbeta_locator": "p0738c17",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0738c17"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u000793",
+     "lb_start": "0215c15",
+     "lb_end": "0216a12",
+     "cbeta_locator": "p0215c15",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0215c15"
+    }
+   ],
+   "tradition_label": "traditional_lineage_legendary",
+   "wikipedia": [
+    "https://en.wikipedia.org/wiki/Prajnatara",
+    "https://en.wikipedia.org/wiki/Punyamitra"
+   ],
+   "note": "Traditional 27th/26th Indian patriarch linkage (legendary)."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:longtan_chongxin<-tianhuang_daowu",
+   "child": "longtan_chongxin",
+   "teacher": "tianhuang_daowu",
+   "confidence": "high_for_jingde_chuanfa_medium_historically",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000318",
+     "lb_start": "0752b25",
+     "lb_end": "0752b26",
+     "cbeta_locator": "p0752b25",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0752b25"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002348",
+     "lb_start": "0313b10",
+     "lb_end": "0313c05",
+     "cbeta_locator": "p0313b10",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0313b10"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t48n2006",
+     "unit_id": "u000658",
+     "lb_start": "0333c11",
+     "lb_end": "0334b05",
+     "cbeta_locator": "p0333c11",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T48n2006_0333c11"
+    }
+   ],
+   "tradition_label": "traditional_lineage",
+   "note": "Jingde/Chuanfa attribution; T48n2006 two-Daowu caution recorded."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:yangqi_fanghui<-ciming_chuyuan",
+   "child": "yangqi_fanghui",
+   "teacher": "ciming_chuyuan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u000678",
+     "lb_start": "0505a22",
+     "lb_end": "0505a22",
+     "cbeta_locator": "p0505a22",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0505a22"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x63n1255",
+     "unit_id": "u000178",
+     "lb_start": "0744a08",
+     "lb_end": "0744a13",
+     "cbeta_locator": "p0744a08",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X63n1255_0744a08"
+    }
+   ],
+   "note": "Existing profile ciming_chuyuan (石霜圓/慈明楚圓)."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:dahong_zuzheng<-dawei_guo",
+   "child": "dahong_zuzheng",
+   "teacher": "dawei_guo",
+   "confidence": "medium",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u004049",
+     "lb_start": "0695b18",
+     "lb_end": "0695b18",
+     "cbeta_locator": "p0695b18",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0695b18"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u004052",
+     "lb_start": "0695b19",
+     "lb_end": "0695b19",
+     "cbeta_locator": "p0695b19",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0695b19"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1601",
+     "unit_id": "u002512",
+     "lb_start": "0400a08",
+     "lb_end": "0400a08",
+     "cbeta_locator": "p0400a08",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1601_0400a08"
+    }
+   ],
+   "note": "Teacher name sourced; Dawei Guo biography missing."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:wansong_xingxiu<-xueyan_huiman",
+   "child": "wansong_xingxiu",
+   "teacher": "xueyan_huiman",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1600",
+     "unit_id": "u004735",
+     "lb_start": "0247c01",
+     "lb_end": "0247c01",
+     "cbeta_locator": "p0247c01",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1600_0247c01"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1600",
+     "unit_id": "u004739",
+     "lb_start": "0247c14",
+     "lb_end": "0247c14",
+     "cbeta_locator": "p0247c14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1600_0247c14"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1600",
+     "unit_id": "u004828",
+     "lb_start": "0251a18",
+     "lb_end": "0251a18",
+     "cbeta_locator": "p0251a18",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1600_0251a18"
+    }
+   ],
+   "wikipedia": [
+    "https://en.wikipedia.org/wiki/Wansong_Xingxiu"
+   ]
+  },
+  {
+   "kind": "edge",
+   "id": "edge:xutang_zhiyu<-yun_an_puyan",
+   "child": "xutang_zhiyu",
+   "teacher": "yun_an_puyan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t47n2000",
+     "unit_id": "u000005",
+     "lb_start": "0984a23",
+     "lb_end": "0984b01",
+     "cbeta_locator": "p0984a23",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T47n2000_0984a23"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x70n1379",
+     "unit_id": "u000078",
+     "lb_start": "0122a09",
+     "lb_end": "0122a11",
+     "cbeta_locator": "p0122a09",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X70n1379_0122a09"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x80n1566",
+     "unit_id": "u000021",
+     "lb_start": "0448b01",
+     "lb_end": "0452a12",
+     "cbeta_locator": "p0448b01",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X80n1566_0448b01"
+    }
+   ]
+  },
+  {
+   "kind": "edge",
+   "id": "edge:yongming_yanshou<-tiantai_deshao",
+   "child": "yongming_yanshou",
+   "teacher": "tiantai_deshao",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000495",
+     "lb_start": "0762c14",
+     "lb_end": "0763a14",
+     "cbeta_locator": "p0762c14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0762c14"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x84n1580",
+     "unit_id": "u000552",
+     "lb_start": "0316c24",
+     "lb_end": "0317a07",
+     "cbeta_locator": "p0316c24",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X84n1580_0316c24"
+    }
+   ],
+   "wikipedia": [
+    "https://en.wikipedia.org/wiki/Yongming_Yanshou"
+   ]
+  },
+  {
+   "kind": "edge",
+   "id": "edge:juefan_huihong<-zhenjing_kewen",
+   "child": "juefan_huihong",
+   "teacher": "zhenjing_kewen",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002965",
+     "lb_start": "0620a18",
+     "lb_end": "0620c16",
+     "cbeta_locator": "p0620a18",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0620a18"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002007",
+     "lb_start": "0565a21",
+     "lb_end": "0567b03",
+     "cbeta_locator": "p0565a21",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0565a21"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002909",
+     "lb_start": "0613a14",
+     "lb_end": "0613a14",
+     "cbeta_locator": "p0613a14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0613a14"
+    }
+   ]
+  },
+  {
+   "kind": "edge",
+   "id": "edge:cishou_huaishen<-changlu_chongxin",
+   "child": "cishou_huaishen",
+   "teacher": "changlu_chongxin",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002346",
+     "lb_start": "0585a05",
+     "lb_end": "0585a05",
+     "cbeta_locator": "p0585a05",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0585a05"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u001744",
+     "lb_start": "0554a11",
+     "lb_end": "0554a11",
+     "cbeta_locator": "p0554a11",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0554a11"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002411",
+     "lb_start": "0588a28",
+     "lb_end": "0588c02",
+     "cbeta_locator": "p0588a28",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0588a28"
+    }
+   ],
+   "note": "Correction of placeholder teacher “Changlu Yingfu”."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:xueyan_zuqin<-wuzhun_shifan",
+   "child": "xueyan_zuqin",
+   "teacher": "wuzhun_shifan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x83n1574",
+     "unit_id": "u000196",
+     "lb_start": "0299a24",
+     "lb_end": "0299b18",
+     "cbeta_locator": "p0299a24",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X83n1574_0299a24"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x86n1608",
+     "unit_id": "u000322",
+     "lb_start": "0640a23",
+     "lb_end": "0640c12",
+     "cbeta_locator": "p0640a23",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X86n1608_0640a23"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x80n1566",
+     "unit_id": "u000021",
+     "lb_start": "0448b01",
+     "lb_end": "0452a12",
+     "cbeta_locator": "p0448b01",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X80n1566_0448b01"
+    }
+   ]
+  },
+  {
+   "kind": "edge",
+   "id": "edge:zhimen_guangzuo<-xianglin_chengyuan",
+   "child": "zhimen_guangzuo",
+   "teacher": "xianglin_chengyuan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x67n1307",
+     "unit_id": "u000128",
+     "lb_start": "0467b06",
+     "lb_end": "0467b21",
+     "cbeta_locator": "p0467b06",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X67n1307_0467b06"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "x85n1594",
+     "unit_id": "u000449",
+     "lb_start": "0689c13",
+     "lb_end": "0690a21",
+     "cbeta_locator": "p0689c13",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X85n1594_0689c13"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000462",
+     "lb_start": "0761a14",
+     "lb_end": "0761a17",
+     "cbeta_locator": "p0761a14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0761a14"
+    }
+   ]
+  },
+  {
+   "kind": "edge",
+   "id": "edge:yangshan_huiji<-guishan_lingyou",
+   "child": "yangshan_huiji",
+   "teacher": "guishan_lingyou",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t47n1990",
+     "unit_id": "u000002",
+     "lb_start": "0582a14",
+     "lb_end": "0582a19",
+     "cbeta_locator": "p0582a14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T47n1990_0582a14"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t47n1989",
+     "unit_id": "u000005",
+     "lb_start": "0577a22",
+     "lb_end": "0577a24",
+     "cbeta_locator": "p0577a22",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T47n1989_0577a22"
+    }
+   ],
+   "note": "New profile; edge already present in existing master discipleship list and now source-linked."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:yongjia_xuanjue<-huineng",
+   "child": "yongjia_xuanjue",
+   "teacher": "huineng",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t48n2014",
+     "unit_id": "u000004",
+     "lb_start": "0397a08",
+     "lb_end": "0397a25",
+     "cbeta_locator": "p0397a08",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T48n2014_0397a08"
+    }
+   ],
+   "note": "New profile; existing lineage edge now source-linked via witness biography."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:dazhu_huihai<-mazu_daoyi",
+   "child": "dazhu_huihai",
+   "teacher": "mazu_daoyi",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x63n1224",
+     "unit_id": "u000001",
+     "lb_start": "0024b09",
+     "lb_end": "0024b20",
+     "cbeta_locator": "p0024b09",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X63n1224_0024b09"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u001477",
+     "lb_start": "0246c08",
+     "lb_end": "0248a05",
+     "cbeta_locator": "p0246c08",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0246c08"
+    }
+   ]
+  },
+  {
+   "kind": "edge",
+   "id": "edge:huqiu_shaolong<-yuanwu_keqin",
+   "child": "huqiu_shaolong",
+   "teacher": "yuanwu_keqin",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "x69n1358",
+     "unit_id": "u000171",
+     "lb_start": "0504c05",
+     "lb_end": "0504c11",
+     "cbeta_locator": "p0504c05",
+     "url": "https://cbetaonline.dila.edu.tw/zh/X69n1358_0504c05"
+    }
+   ]
+  },
+  {
+   "kind": "edge",
+   "id": "edge:tiantai_deshao<-fayan_wenyi",
+   "child": "tiantai_deshao",
+   "teacher": "fayan_wenyi",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u003669",
+     "lb_start": "0407b07",
+     "lb_end": "0408b07",
+     "cbeta_locator": "p0407b07",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0407b07"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000495",
+     "lb_start": "0762c14",
+     "lb_end": "0763a14",
+     "cbeta_locator": "p0762c14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0762c14"
+    }
+   ],
+   "note": "New bridging profile; edge already present in existing master discipleship list."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:xianglin_chengyuan<-yunmen_wenyan",
+   "child": "xianglin_chengyuan",
+   "teacher": "yunmen_wenyan",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u003223",
+     "lb_start": "0387a10",
+     "lb_end": "0387b04",
+     "cbeta_locator": "p0387a10",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0387a10"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000462",
+     "lb_start": "0761a14",
+     "lb_end": "0761a17",
+     "cbeta_locator": "p0761a14",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0761a14"
+    }
+   ],
+   "note": "New bridging profile; edge already present in existing master discipleship list."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:heyu_guanghui<-caoshan_benji",
+   "child": "heyu_guanghui",
+   "teacher": "caoshan_benji",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000373",
+     "lb_start": "0755c26",
+     "lb_end": "0756a06",
+     "cbeta_locator": "p0755c26",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0755c26"
+    }
+   ],
+   "note": "New profile for existing disciple entry."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:dongshan_daoyan<-caoshan_benji",
+   "child": "dongshan_daoyan",
+   "teacher": "caoshan_benji",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000373",
+     "lb_start": "0755c26",
+     "lb_end": "0756a06",
+     "cbeta_locator": "p0755c26",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0755c26"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002914",
+     "lb_start": "0364a11",
+     "lb_end": "0364a16",
+     "cbeta_locator": "p0364a11",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0364a11"
+    }
+   ],
+   "note": "New profile for existing disciple entry."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:jinfeng_congzhi<-caoshan_benji",
+   "child": "jinfeng_congzhi",
+   "teacher": "caoshan_benji",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000373",
+     "lb_start": "0755c26",
+     "lb_end": "0756a06",
+     "cbeta_locator": "p0755c26",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0755c26"
+    }
+   ],
+   "note": "Renamed from legacy jingfeng_congzhi; new profile for existing disciple entry."
+  },
+  {
+   "kind": "edge",
+   "id": "edge:yanyang_zunzhe<-zhaozhou_congshen",
+   "child": "yanyang_zunzhe",
+   "teacher": "zhaozhou_congshen",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000320",
+     "lb_start": "0752c01",
+     "lb_end": "0752c08",
+     "cbeta_locator": "p0752c01",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0752c01"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002017",
+     "lb_start": "0287a25",
+     "lb_end": "0287b01",
+     "cbeta_locator": "p0287a25",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0287a25"
+    }
+   ],
+   "note": "Replaces unsupported legacy yanyang_shanzhao/guanzhu entries."
+  },
+  {
+   "kind": "correction",
+   "id": "correction:cishou_huaishen_teacher",
+   "master_id": "cishou_huaishen",
+   "previous": "teacher: Changlu Yingfu (placeholder)",
+   "current": "teacher: changlu_chongxin",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002346",
+     "lb_start": "0585a05",
+     "lb_end": "0585a05",
+     "cbeta_locator": "p0585a05",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0585a05"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u002411",
+     "lb_start": "0588a28",
+     "lb_end": "0588c02",
+     "cbeta_locator": "p0588a28",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0588a28"
+    }
+   ],
+   "note": "Teacher corrected with witness locators."
+  },
+  {
+   "kind": "correction",
+   "id": "correction:jingfeng_congzhi_rename",
+   "master_id": "caoshan_benji",
+   "previous": "disciples contains jingfeng_congzhi",
+   "current": "disciples contains jinfeng_congzhi",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000373",
+     "lb_start": "0755c26",
+     "lb_end": "0756a06",
+     "cbeta_locator": "p0755c26",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0755c26"
+    }
+   ],
+   "note": "Witness reads 金峰從志; renamed and profiled."
+  },
+  {
+   "kind": "quarantine",
+   "id": "quarantine:zhaozhou_congshen_unsupported_disciples",
+   "master_id": "zhaozhou_congshen",
+   "removed_disciples": [
+    "yanyang_shanzhao",
+    "guanzhu"
+   ],
+   "replacement": "yanyang_zunzhe",
+   "confidence": "high",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2078",
+     "unit_id": "u000320",
+     "lb_start": "0752c01",
+     "lb_end": "0752c08",
+     "cbeta_locator": "p0752c01",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2078_0752c01"
+    },
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002017",
+     "lb_start": "0287a25",
+     "lb_end": "0287b01",
+     "cbeta_locator": "p0287a25",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0287a25"
+    }
+   ],
+   "note": "Witness list does not support yanyang_shanzhao or guanzhu; yanyang_shanzhao looks conflated with existing fenyang_shanzhao (汾陽善昭). Removed/quarantined; yanyang_zunzhe added."
+  },
+  {
+   "kind": "correction",
+   "id": "correction:shitou_xiqian_daowu_duplicate",
+   "master_id": "shitou_xiqian",
+   "previous": "disciples included daowu_yuanzhi (duplicate of yaoshan_weiyan→daowu_yuanzhi)",
+   "current": "removed duplicate edge shitou_xiqian→daowu_yuanzhi",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2076",
+     "unit_id": "u002354",
+     "lb_start": "0314a11",
+     "lb_end": "0314c23",
+     "cbeta_locator": "p0314a11",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2076_0314a11"
+    }
+   ],
+   "note": "Witness biography places Daowu Yuanzhi under Yaoshan Weiyan (預藥山法會密契心印)."
+  },
+  {
+   "kind": "correction",
+   "id": "correction:wumen_huikai_disciple_id",
+   "master_id": "wumen_huikai",
+   "previous": "shinchi_kakushin (transmitting to Japan)",
+   "current": "shinchi_kakushin",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [],
+   "note": "Malformed id cleaned; Japan transmission note preserved here as unverified and no profile added until checked."
+  },
+  {
+   "kind": "correction",
+   "id": "correction:linji_yixuan_linked_corpus_key",
+   "master_id": "linji_yixuan",
+   "previous": "linked_corpus_keys [linji_yulu]",
+   "current": "linked_corpus_keys [t47n1985]",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [],
+   "note": "Legacy corpus key mapped to committed corpus work t47n1985."
+  },
+  {
+   "kind": "correction",
+   "id": "correction:legacy_linked_corpus_keys",
+   "master_id": "multiple",
+   "previous": "legacy corpus keys linji_yulu/caoshan_benji/wumenguan/chuandenglu_full",
+   "current": "t47n1985/t47n1987b/t48n2005/t51n2076",
+   "review_status": "approved_for_phase1_2026-12-16",
+   "sources": [],
+   "note": "Mapped the five populated linked_corpus_keys entries to committed corpus work ids."
+  },
+  {
+   "kind": "open_item",
+   "id": "open_item:touzi_yiqing_indirect_transmission",
+   "master_id": "touzi_yiqing",
+   "confidence": "medium",
+   "review_status": "pending_owner_decision",
+   "status": "unchanged",
+   "sources": [
+    {
+     "type": "cbeta_xml",
+     "work_id": "t51n2077",
+     "unit_id": "u000504",
+     "lb_start": "0498c27",
+     "lb_end": "0498c27",
+     "cbeta_locator": "p0498c27",
+     "url": "https://cbetaonline.dila.edu.tw/zh/T51n2077_0498c27"
+    }
+   ],
+   "wikipedia": [
+    "https://en.wikipedia.org/wiki/Touzi_Yiqing",
+    "https://en.wikipedia.org/wiki/Dayang_Jingxuan"
+   ],
+   "note": "Curated edge left unchanged: direct teacher Fushan Fayuan vs lineage predecessor Dayang Jingxuan (indirect transmission) is not silently resolved; owner/next-step decision required."
+  }
+ ]
+}

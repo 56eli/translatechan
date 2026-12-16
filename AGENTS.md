@@ -10,7 +10,7 @@
 6. **Zero-dependency runtime.** Site generator is Python stdlib + vanilla JS. No Node/npm, framework, external CDN, or new container.
 7. **Host changes need the owner.** The Caddy mount/Caddyfile, DuckDNS label, `/srv/chanwiki`, and container changes are live-host changes: propose through the botrunner work order process and act only on the owner's express approval. Never restart `opencode-oc1.service`.
 8. **Secrets.** Never print/copy tokens or `.env` values. DuckDNS labels cannot be created by the updater; the owner creates the `chanwiki` label in the DuckDNS panel.
-9. **Curated layer vs automatic index.** `data/curated/` is curated metadata (masters/lineage 60, glossary 31, gong'an 24, aliases). The corpus-derived person/work indexes are automatic and explicitly marked unverified.
+9. **Curated layer vs automatic index.** `data/curated/` is curated metadata (masters/lineage 78, glossary 31, gong'an 24, aliases, structured CBETA attributions for 266 works, and lineage source locators). The corpus-derived person/work indexes are automatic and explicitly marked unverified.
 10. **Docs current truth only.** `docs/HOSTING.md` records the hosting design/work-order state; update docs rather than stacking stale banners. Git history holds retired material.
 
 ## Workflow
