@@ -1,0 +1,6 @@
+{
+ "schema": "chanwiki.books_enrichments.v1",
+ "verified_date": "2026-12-16",
+ "note": "Book-sourced Chan Masters enrichment layer. Records target curated master profiles, carry explicit sources/locators, provenance, rights, review status and visibility, and remain distinct from both the curated seed profile and the automatic corpus-derived index. Empty until reviewed material is ingested.",
+ "enrichments": []
+}

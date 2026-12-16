@@ -1,0 +1,6 @@
+{
+ "schema": "chanwiki.books_translations.v1",
+ "verified_date": "2026-12-16",
+ "note": "Separate translation layer schema over witness works. Records use passage/unit locators (work_id, unit_id, lb range) where possible or whole-work fallback, carry translator/method, source edition, license, review status and source-register provenance. No translations are committed yet; machine/agent drafts are never authoritative and never publish without human review.",
+ "translations": []
+}
