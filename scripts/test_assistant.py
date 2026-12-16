@@ -219,15 +219,22 @@ def test_manifest_required_fail_closed(td: Path):
     idx_none = ab.CorpusIndex(corpus, None)
     expect_error(idx_none.load, 503, "misconfigured")
 
-    # An unreadable/invalid manifest fails closed on ask without a broker call.
-    bad = td / "bad-manifest.json"
-    bad.write_text("not json", encoding="utf-8")
-    cfg_bad = base_config(td, corpus, manifest_path)
-    cfg_bad["manifest_path"] = str(bad)
-    broker_bad = FakeBroker()
-    service_bad = ab.AssistantService(cfg_bad, broker=broker_bad, clock=FakeClock())
-    expect_error(lambda: service_bad.ask({"question": "秘密私有文本"}, "client"), 503, "misconfigured")
-    assert broker_bad.calls == []
+    # An unreadable/invalid manifest fails closed on both status and ask without
+    # a broker call or loading any excluded work.
+    for name, content in (("not-json", "not json"), ("bad-entries", json.dumps({"entries": "nope"}))):
+        bad = td / f"bad-manifest-{name}.json"
+        bad.write_text(content, encoding="utf-8")
+        cfg_bad = base_config(td, corpus, manifest_path)
+        cfg_bad["manifest_path"] = str(bad)
+        cfg_bad["ledger_path"] = str(td / f"ledger-bad-{name}.json")
+        broker_bad = FakeBroker()
+        service_bad = ab.AssistantService(cfg_bad, broker=broker_bad, clock=FakeClock())
+        st_bad = service_bad.status()
+        assert st_bad["available"] is False and st_bad["state"] == "misconfigured", (name, st_bad)
+        assert "manifest" in st_bad["message"].lower()
+        expect_error(lambda: service_bad.ask({"question": "秘密私有文本"}, "client"), 503, "misconfigured")
+        assert broker_bad.calls == []
+        assert not Path(cfg_bad["ledger_path"]).exists()
 
 
 def test_misconfigured_and_kill_switch(td: Path):

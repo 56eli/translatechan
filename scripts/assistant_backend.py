@@ -464,6 +464,43 @@ class UnitRecord:
     text: str
 
 
+def load_included_manifest(manifest_path: Path | None) -> list[str]:
+    """Parse and validate the manifest, returning included work ids; fail closed."""
+    if not manifest_path:
+        raise AssistantError(
+            503,
+            "misconfigured",
+            "The assistant is unavailable: its public-corpus manifest is not configured.",
+        )
+    try:
+        manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise AssistantError(
+            503,
+            "misconfigured",
+            "The assistant is unavailable: its public-corpus manifest could not be read.",
+        ) from exc
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("entries"), list):
+        raise AssistantError(
+            503,
+            "misconfigured",
+            "The assistant is unavailable: its public-corpus manifest is invalid.",
+        )
+    included: list[str] = []
+    for entry in manifest["entries"]:
+        if not isinstance(entry, dict) or not entry.get("included"):
+            continue
+        wid = entry.get("work_id")
+        if not isinstance(wid, str) or not re.fullmatch(r"[a-z0-9]+", wid):
+            raise AssistantError(
+                503,
+                "misconfigured",
+                "The assistant is unavailable: its public-corpus manifest is invalid.",
+            )
+        included.append(wid)
+    return included
+
+
 class CorpusIndex:
     """Read-only index over included public corpus works only."""
 
@@ -478,38 +515,7 @@ class CorpusIndex:
     def load(self) -> None:
         if self._loaded:
             return
-        if not self.manifest_path:
-            raise AssistantError(
-                503,
-                "misconfigured",
-                "The assistant is unavailable: its public-corpus manifest is not configured.",
-            )
-        try:
-            manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise AssistantError(
-                503,
-                "misconfigured",
-                "The assistant is unavailable: its public-corpus manifest could not be read.",
-            ) from exc
-        if not isinstance(manifest, dict) or not isinstance(manifest.get("entries"), list):
-            raise AssistantError(
-                503,
-                "misconfigured",
-                "The assistant is unavailable: its public-corpus manifest is invalid.",
-            )
-        included: list[str] = []
-        for entry in manifest["entries"]:
-            if not isinstance(entry, dict) or not entry.get("included"):
-                continue
-            wid = entry.get("work_id")
-            if not isinstance(wid, str) or not re.fullmatch(r"[a-z0-9]+", wid):
-                raise AssistantError(
-                    503,
-                    "misconfigured",
-                    "The assistant is unavailable: its public-corpus manifest is invalid.",
-                )
-            included.append(wid)
+        included = load_included_manifest(self.manifest_path)
         work_index = 0
         for wid in included:
             path = self.corpus_dir / f"{wid}.json"
@@ -858,6 +864,10 @@ class AssistantService:
                 "misconfigured",
                 "The assistant is unavailable: its public-corpus manifest is not configured or readable.",
             )
+        try:
+            load_included_manifest(manifest_path)
+        except AssistantError as exc:
+            return ("misconfigured", exc.message)
         if not self.config.get("broker_url") or self.broker is None:
             return ("misconfigured", "The assistant is unavailable: remote inference is not configured.")
         top_k = self.config.get("retrieval_top_k")
