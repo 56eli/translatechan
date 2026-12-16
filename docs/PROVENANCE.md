@@ -31,7 +31,7 @@
 
 ## Curated-to-corpus locator map
 
-`data/curated/corpus_links.json` (schema `chanwiki.curated_corpus_links.v1`, with `verified_date` recorded in the file) is the dated mapping layer between curated entries and the committed corpus. Every link records `target` (`gongan:<id>`, `glossary:<id>` or `master:<id>`), `work_id`, `unit_id`, the unit's `lb_start`/`lb_end` range, a matching `quote` drawn from the unit text, and a SHA-256 `quote_digest` over the normalized CJK projection of that quote. The map covers all 24 gong'an, 31 glossary terms and 60 master profiles (132 links across 114 corpus units); the glossary check also requires at least one linked unit to contain the entry's term. The map is hand-curated metadata layered beside the corpus; it does not modify `data/corpus/`.
+`data/curated/corpus_links.json` (schema `chanwiki.curated_corpus_links.v1`, with `verified_date` recorded in the file) is the dated mapping layer between curated entries and the committed corpus. Every link records `target` (`gongan:<id>`, `glossary:<id>` or `master:<id>`), `work_id`, `unit_id`, the unit's `lb_start`/`lb_end` range, a matching `quote` drawn from the unit text, and a SHA-256 `quote_digest` over the normalized CJK projection of that quote. The map covers all 24 gong'an, 31 glossary terms and 78 master profiles (150 links across 131 corpus units); the glossary check also requires at least one linked unit to contain the entry's term. The map is hand-curated metadata layered beside the corpus; it does not modify `data/corpus/`.
 
 ## Structured attribution layer `chanwiki.curated_attributions.v1`
 
