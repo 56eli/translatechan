@@ -5,6 +5,7 @@ Reads:
   data/manifest/cbeta_chan_manifest.json
   data/corpus/<work_id>.json
   data/curated/{masters,glossary,gongan,aliases,corpus_links,attributions,lineage_sources}.json
+  data/books/{library,translations,articles,enrichments}.json (separate public library layer)
 
 Writes a deterministic, read-only static site to dist/ (or --out PATH).
 No Node/npm, no framework, no external CDN, no network access at build time.
@@ -20,10 +21,13 @@ import zlib
 from collections import Counter
 from pathlib import Path
 
+from validate_books import is_public_content_allowed, is_public_visible, is_reviewed
+
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "data" / "manifest" / "cbeta_chan_manifest.json"
 CORPUS = ROOT / "data" / "corpus"
 CURATED = ROOT / "data" / "curated"
+BOOKS = ROOT / "data" / "books"
 DEFAULT_OUT = ROOT / "dist"
 
 SITE_URL = "https://chanwiki.duckdns.org"
@@ -33,6 +37,7 @@ NAV = [
     ("search", "/search.html", "Search"),
     ("reading", "/reading.html", "Daily Reading"),
     ("works", "/works.html", "Works"),
+    ("books", "/books.html", "Book Library"),
     ("parallels", "/parallels.html", "Parallels"),
     ("masters", "/masters.html", "Masters & Lineage"),
     ("glossary", "/glossary.html", "Glossary"),
@@ -414,9 +419,10 @@ def main() -> int:
     if args.clean and out.exists():
         shutil.rmtree(out)
     (out / "works").mkdir(parents=True, exist_ok=True)
+    (out / "articles").mkdir(parents=True, exist_ok=True)
     (out / "assets").mkdir(parents=True, exist_ok=True)
     (out / "index").mkdir(parents=True, exist_ok=True)
-    (out / "data").mkdir(parents=True, exist_ok=True)
+    (out / "data" / "books").mkdir(parents=True, exist_ok=True)
     (out / "export" / "works").mkdir(parents=True, exist_ok=True)
 
     manifest = load_json(MANIFEST)
@@ -444,6 +450,402 @@ def main() -> int:
         for e in lineage_sources_data["entries"]
         if e.get("kind") == "profile" and e.get("master_id")
     }
+
+    # ---------- Separate book / translation / article / master-enrichment layer ----------
+    library_data = load_json(BOOKS / "library.json")
+    translations_data = load_json(BOOKS / "translations.json")
+    articles_data = load_json(BOOKS / "articles.json")
+    enrichments_data = load_json(BOOKS / "enrichments.json")
+
+    def _copy_json(rec: dict) -> dict:
+        return json.loads(json.dumps(rec, ensure_ascii=False))
+
+    public_books = [b for b in library_data.get("books", []) if is_public_visible(b)]
+    public_related = [r for r in library_data.get("related_reading", []) if is_public_visible(r)]
+    public_translations = [t for t in translations_data.get("translations", []) if is_public_visible(t)]
+    public_articles = [a for a in articles_data.get("articles", []) if is_public_visible(a)]
+    public_enrichments = [e for e in enrichments_data.get("enrichments", []) if is_public_visible(e)]
+
+    book_by_id = {b["id"]: b for b in public_books}
+    translation_by_id = {t["id"]: t for t in public_translations}
+    article_by_id = {a["id"]: a for a in public_articles}
+    master_name_by_id = {m["id"]: (m.get("name_en") or m["id"]) for m in masters}
+    books_by_work: dict[str, list[dict]] = {}
+    books_by_master: dict[str, list[dict]] = {}
+    translations_by_work: dict[str, list[dict]] = {}
+    articles_by_work: dict[str, list[dict]] = {}
+    articles_by_master: dict[str, list[dict]] = {}
+    enrichments_by_master: dict[str, list[dict]] = {}
+    for b in public_books:
+        for wid in b.get("linked_works") or []:
+            books_by_work.setdefault(wid, []).append(b)
+        for mid in b.get("linked_masters") or []:
+            books_by_master.setdefault(mid, []).append(b)
+    for t in public_translations:
+        translations_by_work.setdefault(t["work_id"], []).append(t)
+    for a in public_articles:
+        for wid in a.get("linked_works") or []:
+            articles_by_work.setdefault(wid, []).append(a)
+        for mid in a.get("linked_masters") or []:
+            articles_by_master.setdefault(mid, []).append(a)
+    for e in public_enrichments:
+        enrichments_by_master.setdefault(e["master_id"], []).append(e)
+
+    def public_book_copy(rec: dict) -> dict:
+        c = _copy_json(rec)
+        if not is_public_content_allowed(rec):
+            c["excerpt"] = None
+        return c
+
+    def public_translation_copy(rec: dict) -> dict:
+        c = _copy_json(rec)
+        if not is_public_content_allowed(rec):
+            for seg in c.get("segments") or []:
+                seg["text"] = None
+            c["whole_work_text"] = None
+        return c
+
+    def public_article_copy(rec: dict) -> dict:
+        c = _copy_json(rec)
+        if not is_public_content_allowed(rec):
+            c["body"] = None
+        return c
+
+    def public_enrichment_copy(rec: dict) -> dict:
+        c = _copy_json(rec)
+        if not is_public_content_allowed(rec):
+            c["text"] = None
+        return c
+
+    public_library_snapshot = {
+        "schema": library_data["schema"],
+        "verified_date": library_data["verified_date"],
+        "note": library_data["note"],
+        "books": [public_book_copy(b) for b in public_books],
+        "related_reading": [_copy_json(r) for r in public_related],
+    }
+    public_translations_snapshot = {
+        "schema": translations_data["schema"],
+        "verified_date": translations_data["verified_date"],
+        "note": translations_data["note"],
+        "translations": [public_translation_copy(t) for t in public_translations],
+    }
+    public_articles_snapshot = {
+        "schema": articles_data["schema"],
+        "verified_date": articles_data["verified_date"],
+        "note": articles_data["note"],
+        "articles": [public_article_copy(a) for a in public_articles],
+    }
+    public_enrichments_snapshot = {
+        "schema": enrichments_data["schema"],
+        "verified_date": enrichments_data["verified_date"],
+        "note": enrichments_data["note"],
+        "enrichments": [public_enrichment_copy(e) for e in public_enrichments],
+    }
+
+    def rights_badge(rec: dict) -> str:
+        status = rec["provenance"]["rights"]["status"]
+        if status == "cleared_public_display":
+            return '<span class="badge">rights: cleared for public display</span>'
+        if status == "metadata_link_only":
+            return '<span class="badge warn">rights: metadata/link-only</span>'
+        return '<span class="badge warn">rights: not cleared</span>'
+
+    def review_badge(rec: dict) -> str:
+        review = rec["provenance"]["review"]
+        if review["status"] == "reviewed":
+            return f'<span class="badge">reviewed {esc(review["reviewed_date"])}</span>'
+        label = str(review["status"]).replace("_", " ")
+        return f'<span class="badge warn">{esc(label)} — not reviewed; not published</span>'
+
+    def metadata_only_note(rec: dict, what: str = "content") -> str:
+        if is_public_content_allowed(rec):
+            return ""
+        review = rec["provenance"]["review"]
+        if review["status"] != "reviewed":
+            return (
+                f'<p class="small book-metadata-only">Not reviewed and not published — '
+                f'no {esc(what)} is displayed. Agent drafts are never authoritative.</p>'
+            )
+        return (
+            f'<p class="small book-metadata-only">Metadata/link-only — no rights-cleared {esc(what)} '
+            f'is displayed for this record.</p>'
+        )
+
+    def render_external_links(links, css: str = "book-links") -> str:
+        links = list(links or [])
+        if not links:
+            return ""
+        items = "".join(
+            f'<li><a href="{esc(link["url"])}" rel="noopener">{esc(link["label"])}</a></li>'
+            for link in links
+        )
+        return f'<ul class="{css}">{items}</ul>'
+
+    def render_source_register(rec: dict) -> str:
+        prov = rec["provenance"]
+        rights = prov["rights"]
+        review = prov["review"]
+        hash_rev = []
+        if prov.get("sha256"):
+            hash_rev.append(f'SHA-256 <code class="hash">{esc(prov["sha256"])}</code>')
+        if prov.get("revision"):
+            hash_rev.append(f'revision <code>{esc(prov["revision"])}</code>')
+        review_line = esc(review["status"])
+        if review.get("reviewed_date"):
+            review_line += f' · reviewed {esc(review["reviewed_date"])}'
+        if review.get("reviewer"):
+            review_line += f' · reviewer {esc(review["reviewer"])}'
+        rows = [
+            ("Source", f'{esc(prov["source"])} <span class="small">({esc(prov["source_type"])})</span>'),
+            ("Capture date", esc(prov["capture_date"])),
+            ("Hash / revision", " · ".join(hash_rev) if hash_rev else "—"),
+            ("License / rights", f'{esc(rights["license"])} · status {esc(rights["status"])} · public display permission {esc(str(rights["public_display_permission"]).lower())}'),
+            ("Rights evidence", esc(rights["evidence"])),
+            ("Transformation notes", esc(prov["transformation_notes"])),
+            ("Review", review_line),
+        ]
+        if rights.get("attribution"):
+            rows.append(("Attribution", esc(rights["attribution"])))
+        return '<dl class="meta-grid compact book-provenance">' + "".join(
+            f"<dt>{k}</dt><dd>{v}</dd>" for k, v in rows
+        ) + "</dl>"
+
+    def master_link(mid: str) -> str:
+        return f'<a href="/masters.html#master-{esc(mid)}">{esc(master_name_by_id.get(mid, mid))}</a>'
+
+    def work_link(wid: str) -> str:
+        title = entries.get(wid, {}).get("title") or wid
+        return f'<a href="/works/{esc(wid)}.html">{esc(title)}</a>'
+
+    def book_link(bid: str) -> str:
+        b = book_by_id.get(bid)
+        return f'<a href="/books.html#book-{esc(bid)}">{esc(b["title"] if b else bid)}</a>'
+
+    def translation_link(tid: str) -> str:
+        t = translation_by_id.get(tid)
+        return f'<a href="/books.html#translation-{esc(tid)}">{esc(t["title"] if t else tid)}</a>'
+
+    def article_link(aid: str, text: str | None = None) -> str:
+        a = article_by_id.get(aid)
+        label = text or (a["title"] if a else aid)
+        if a and is_public_content_allowed(a):
+            href = f'/articles/{esc(aid)}.html'
+        else:
+            href = f'/articles.html#article-{esc(aid)}'
+        return f'<a href="{href}">{esc(label)}</a>'
+
+    def render_sources(sources) -> str:
+        items = []
+        for src in sources or []:
+            kind = src.get("kind")
+            if kind == "book":
+                label = book_link(src.get("id", ""))
+            elif kind == "translation":
+                label = translation_link(src.get("id", ""))
+            elif kind == "work":
+                wid = src.get("work_id", "")
+                if src.get("unit_id"):
+                    href = f'/works/{esc(wid)}.html#{esc(src["unit_id"])}'
+                    loc = f'unit {esc(src["unit_id"])}'
+                    if src.get("lb_start"):
+                        loc += f' · lb {esc(src["lb_start"])}–{esc(src["lb_end"])}'
+                    label = f'<a href="{href}">{esc(entries.get(wid, {}).get("title") or wid)}</a> <span class="small">{loc}</span>'
+                else:
+                    label = work_link(wid)
+            else:
+                label = esc(str(kind))
+            locator = f' <span class="small">{esc(src.get("locator", ""))}</span>' if src.get("locator") else ""
+            items.append(f"<li>{label}{locator}</li>")
+        return f'<ul class="book-sources">{"".join(items)}</ul>'
+
+    def render_book_card(b: dict, anchor_prefix: str = "book") -> str:
+        creators = []
+        for key, label in (("authors", "Author"), ("translators", "Translator"), ("editors", "Editor")):
+            if b.get(key):
+                creators.append(f'{label}: {esc(", ".join(b[key]))}')
+        pub = b.get("publication") or {}
+        linked = []
+        for wid in b.get("linked_works") or []:
+            linked.append(work_link(wid))
+        for mid in b.get("linked_masters") or []:
+            linked.append(master_link(mid))
+        for aid in b.get("linked_articles") or []:
+            if aid in article_by_id:
+                linked.append(article_link(aid))
+        linked_html = (
+            f'<p class="small">Linked works / masters / articles: {" · ".join(linked)}</p>' if linked else ""
+        )
+        excerpt_html = ""
+        if is_public_content_allowed(b) and b.get("excerpt"):
+            excerpt_html = (
+                f'<blockquote class="book-excerpt">{esc(b["excerpt"])}</blockquote>'
+                '<p class="small">Rights-cleared excerpt. Book material is a separate reference layer, not witness evidence.</p>'
+            )
+        else:
+            excerpt_html = metadata_only_note(b, "excerpt or text")
+        return (
+            f'<article class="card book-card" id="{esc(anchor_prefix)}-{esc(b["id"])}" '
+            f'data-book-id="{esc(b["id"])}" data-rights-status="{esc(b["provenance"]["rights"]["status"])}" '
+            f'data-review-status="{esc(b["provenance"]["review"]["status"])}">'
+            f'<h2>{esc(b["title"])} <span class="small">{esc(b.get("kind", ""))} · {esc(b["language"])}</span></h2>'
+            f'<p class="small book-badges">{rights_badge(b)} {review_badge(b)} '
+            f'<span class="badge">visibility: public</span></p>'
+            f'<p class="small">{esc(" · ".join(creators))} · edition: {esc(b.get("edition", ""))}'
+            + (f' · ISBN: {esc(b["isbn"])}' if b.get("isbn") else "")
+            + f' · {esc(pub.get("publisher", ""))}, {esc(pub.get("year", ""))} · copyright: {esc(pub.get("copyright", ""))}</p>'
+            + (f'<p class="small">{esc(pub["notes"])}</p>' if pub.get("notes") else "")
+            + linked_html
+            + render_external_links(b.get("links"))
+            + render_source_register(b)
+            + excerpt_html
+            + '</article>'
+        )
+
+    def render_translation_card(t: dict, anchor_prefix: str = "translation") -> str:
+        wid = t["work_id"]
+        method_badge = f'<span class="badge{" warn" if t["method"] == "machine" else ""}">method: {esc(t["method"])}</span>'
+        if t.get("alignment") == "passage":
+            locators = []
+            for seg in t.get("segments") or []:
+                href = f'/works/{esc(wid)}.html#{esc(seg["unit_id"])}'
+                locators.append(
+                    f'<li><a href="{href}">{esc(wid)}/{esc(seg["unit_id"])}</a> '
+                    f'<span class="small">lb {esc(seg["lb_start"])}–{esc(seg["lb_end"])}</span></li>'
+                )
+            locator_html = f'<ul class="translation-locators">{"".join(locators)}</ul>'
+        else:
+            locator_html = (
+                f'<p class="small">Whole-work fallback: <a href="/works/{esc(wid)}.html">{esc(wid)}</a> '
+                f'({esc(entries.get(wid, {}).get("title") or wid)})</p>'
+            )
+        if is_public_content_allowed(t):
+            if t.get("alignment") == "passage":
+                seg_items = "".join(
+                    f'<li><a href="/works/{esc(wid)}.html#{esc(seg["unit_id"])}">{esc(seg["unit_id"])} '
+                    f'lb {esc(seg["lb_start"])}–{esc(seg["lb_end"])}</a>'
+                    f'<blockquote class="translation-text">{esc(seg.get("text") or "")}</blockquote></li>'
+                    for seg in t.get("segments") or []
+                )
+                content_html = f'<ul class="translation-segments">{seg_items}</ul>'
+            else:
+                content_html = f'<blockquote class="translation-text">{esc(t.get("whole_work_text") or "")}</blockquote>'
+        else:
+            content_html = metadata_only_note(t, "translation text")
+        return (
+            f'<article class="card translation-card" id="{esc(anchor_prefix)}-{esc(t["id"])}" '
+            f'data-translation-id="{esc(t["id"])}" data-rights-status="{esc(t["provenance"]["rights"]["status"])}" '
+            f'data-review-status="{esc(t["provenance"]["review"]["status"])}">'
+            f'<h2>{esc(t["title"])} <span class="small">{esc(t["language"])} · {esc(t.get("alignment", ""))}</span></h2>'
+            f'<p class="small book-badges">{rights_badge(t)} {review_badge(t)} {method_badge}</p>'
+            f'<p class="small">Work: {work_link(wid)} · translator: {esc(t["translator"])} · '
+            f'method: {esc(t["method"])} · source edition: {esc(t["source_edition"])}</p>'
+            f'{locator_html}'
+            + (
+                f'<p class="small">Source book record(s): {" · ".join(book_link(bid) for bid in t.get("book_ids") or [] if bid in book_by_id)}</p>'
+                if t.get("book_ids") else ""
+            )
+            + render_external_links(t.get("links"))
+            + render_source_register(t)
+            + content_html
+            + '</article>'
+        )
+
+    def render_article_card(a: dict) -> str:
+        published = is_public_content_allowed(a) and bool(a.get("body"))
+        if published:
+            status_html = (
+                f'<p><a href="/articles/{esc(a["id"])}.html">Read the reviewed article</a> '
+                f'<span class="small">reviewed {esc(a["provenance"]["review"]["reviewed_date"])}</span></p>'
+            )
+        else:
+            status_html = metadata_only_note(a, "article text")
+        linked = []
+        for wid in a.get("linked_works") or []:
+            linked.append(work_link(wid))
+        for mid in a.get("linked_masters") or []:
+            linked.append(master_link(mid))
+        return (
+            f'<article class="card article-card" id="article-{esc(a["id"])}" '
+            f'data-article-id="{esc(a["id"])}" data-rights-status="{esc(a["provenance"]["rights"]["status"])}" '
+            f'data-review-status="{esc(a["provenance"]["review"]["status"])}">'
+            f'<h2>{esc(a["title"])} <span class="small">{esc(a.get("kind", ""))}</span></h2>'
+            f'<p class="small book-badges">{rights_badge(a)} {review_badge(a)}</p>'
+            f'<p>{esc(a.get("summary", ""))}</p>'
+            + (f'<p class="small">Related: {" · ".join(linked)}</p>' if linked else "")
+            + f'<p class="small">Sources:</p>{render_sources(a.get("sources"))}'
+            + render_external_links(a.get("links"))
+            + render_source_register(a)
+            + status_html
+            + '</article>'
+        )
+
+    def render_enrichment_card(e: dict) -> str:
+        if is_public_content_allowed(e) and e.get("text"):
+            text_html = f'<div class="book-enrichment-text">{esc(e["text"])}</div>'
+        else:
+            text_html = metadata_only_note(e, "enrichment text")
+        return (
+            f'<article class="card enrichment-card" id="enrichment-{esc(e["id"])}" '
+            f'data-enrichment-id="{esc(e["id"])}" data-rights-status="{esc(e["provenance"]["rights"]["status"])}" '
+            f'data-review-status="{esc(e["provenance"]["review"]["status"])}">'
+            f'<h3>{esc(e["title"])} <span class="small">{esc(e.get("kind", ""))}</span></h3>'
+            f'<p class="small book-badges">{rights_badge(e)} {review_badge(e)}</p>'
+            f'<p class="small">Sources:</p>{render_sources(e.get("sources"))}'
+            + render_external_links(e.get("links"))
+            + render_source_register(e)
+            + text_html
+            + '</article>'
+        )
+
+    def render_related_reading_card(r: dict) -> str:
+        linked = [work_link(wid) for wid in r.get("linked_works") or []]
+        linked += [master_link(mid) for mid in r.get("linked_masters") or []]
+        return (
+            f'<article class="card related-reading-card" id="related-{esc(r["id"])}" '
+            f'data-related-id="{esc(r["id"])}" data-review-status="{esc(r["provenance"]["review"]["status"])}">'
+            f'<h3><a href="{esc(r["url"])}" rel="noopener">{esc(r["title"])}</a></h3>'
+            f'<p class="small book-badges">{rights_badge(r)} {review_badge(r)} '
+            f'<span class="badge warn">outside the library · not witness evidence</span></p>'
+            f'<p>{esc(r.get("description", ""))}</p>'
+            + (f'<p class="small">Related: {" · ".join(linked)}</p>' if linked else "")
+            + render_source_register(r)
+            + '</article>'
+        )
+
+    def render_work_book_layer(wid: str) -> str:
+        books_here = books_by_work.get(wid, [])
+        translations_here = translations_by_work.get(wid, [])
+        articles_here = articles_by_work.get(wid, [])
+        if not (books_here or translations_here or articles_here):
+            return ""
+        parts = [
+            '<section class="book-layer work-book-layer" id="books-translations">',
+            '<h2>Books, translations &amp; reference <span class="badge">separate layer</span></h2>',
+            '<p class="small">This provenance-labeled layer sits beside the CBETA witness. Book, translation and article material is never witness evidence and does not alter the source text.</p>',
+        ]
+        if books_here:
+            parts.append('<h3>Book / reference records</h3><div class="cards">')
+            parts.extend(render_book_card(b, "work-book") for b in books_here)
+            parts.append("</div>")
+        if translations_here:
+            parts.append('<h3>Translation layer</h3><div class="cards">')
+            parts.extend(render_translation_card(t, "work-translation") for t in translations_here)
+            parts.append("</div>")
+        if articles_here:
+            parts.append('<h3>Related reviewed articles</h3><ul class="book-article-links">')
+            for a in articles_here:
+                published = is_public_content_allowed(a) and bool(a.get("body"))
+                label = article_link(a["id"])
+                note = (
+                    f'reviewed {a["provenance"]["review"]["reviewed_date"]}'
+                    if published
+                    else f'{str(a["provenance"]["review"]["status"]).replace("_", " ")} — not reviewed; not published'
+                )
+                parts.append(f'<li>{label} <span class="small">{esc(note)}</span></li>')
+            parts.append("</ul>")
+        parts.append("</section>")
+        return "\n".join(parts)
 
     def render_work_attribution(rec: dict) -> str:
         parts = [f'<div class="work-attribution" data-work-id="{esc(rec["work_id"])}">']
@@ -755,8 +1157,9 @@ def main() -> int:
             f'<dt>Structured attribution</dt><dd>{render_work_attribution(attribution_by_work[wid])}</dd>',
             '</dl>',
             '</section>',
-            '</article>',
         ])
+        parts.append(render_work_book_layer(wid))
+        parts.append('</article>')
         work_description = (
             f'{work["author"] or "Author not recorded"} · {work["dynasty"] or "dynasty not recorded"} · '
             f'{meta["units"]:,} units · CBETA {work["cbeta_id"]}. Read with locators, citation and provenance.'
@@ -1014,6 +1417,7 @@ def main() -> int:
   </section>
   <nav class="entrances" aria-label="Library entrances">
     <a class="entrance" href="/works.html"><span class="entrance-title">Begin with a work</span><span class="small">Read a full text with juan and heading navigation, locators, and citation exports.</span></a>
+    <a class="entrance" href="/books.html"><span class="entrance-title">Book Library</span><span class="small">Separate provenance-labeled book, translation and reference layer; never witness evidence.</span></a>
     <a class="entrance" href="/reading.html"><span class="entrance-title">Daily Reading</span><span class="small">A deterministic, zero-tracking daily passage and reading rhythm.</span></a>
     <a class="entrance" href="/masters.html"><span class="entrance-title">Masters &amp; Lineage</span><span class="small">Curated teacher/disciple profiles and lineage traces linked to verified passages.</span></a>
     <a class="entrance" href="/about.html"><span class="entrance-title">About &amp; Provenance</span><span class="small">Witness pinning, dated inclusion decisions, extraction rules, and citation model.</span></a>
@@ -1065,6 +1469,165 @@ def main() -> int:
 """
     (out / "works.html").write_text(page("Works", "works", works_body, path="/works.html", description=f"Browse {len(works_meta)} included Chan works with metadata, locators and provenance."), encoding="utf-8")
 
+    # ---------- Separate Book Library and Articles surfaces ----------
+    book_cards = "".join(render_book_card(b) for b in public_books)
+    books_empty = (
+        '<p class="card empty-state" id="books-empty">No book or reference records are registered yet. '
+        'The public register is empty until owner intake (#141 step 1) supplies the OneDrive inventory, '
+        'access method and rights classifications. External related reading is never hosted here.</p>'
+        if not public_books else ""
+    )
+    translation_cards = "".join(render_translation_card(t) for t in public_translations)
+    translations_empty = (
+        '<p class="card empty-state" id="translations-empty">No public translations are registered yet. '
+        'The translation layer schema is separate from the witness corpus; machine or agent drafts are never '
+        'authoritative and cannot publish without review and recorded rights permission.</p>'
+        if not public_translations else ""
+    )
+    article_links_list = "".join(
+        f'<li>{article_link(a["id"])} <span class="small">{rights_badge(a)} {review_badge(a)}</span></li>'
+        for a in public_articles
+    )
+    articles_summary = (
+        f'<ul class="book-article-links">{article_links_list}</ul>'
+        if public_articles
+        else '<p class="small">No reviewed articles are registered yet.</p>'
+    )
+    enrichment_links_list = "".join(
+        f'<li>{master_link(e["master_id"])} — {esc(e["title"])} '
+        f'<span class="small">{rights_badge(e)} {review_badge(e)}</span></li>'
+        for e in public_enrichments
+    )
+    enrichments_summary = (
+        f'<ul class="book-article-links">{enrichment_links_list}</ul>'
+        if public_enrichments
+        else '<p class="small">No public Chan Masters enrichments are registered yet.</p>'
+    )
+    related_cards = "".join(render_related_reading_card(r) for r in public_related)
+    related_empty = (
+        '<p class="small">No external related reading is registered in the public library.</p>'
+        if not public_related else ""
+    )
+    books_body = f"""
+<h1>Book Library</h1>
+<p class="lead">A separate, provenance-labeled book and reference layer standing beside the CBETA witness corpus. Books, translations, articles and master enrichments are <strong>never witness evidence</strong> and are never mixed into <code>data/corpus</code> or the source text.</p>
+<p class="small">Rights first: public display of any excerpt, translation text, article body or enrichment requires public visibility, recorded rights permission and human review. Otherwise records remain metadata/link-only. Draft or unreviewed material is labeled not reviewed; not published. <code>geo</code>/owner-only records are not emitted into public pages, search, exports or public data copies.</p>
+<section id="library-books">
+<h2>Books &amp; reference records <span class="small">({len(public_books)} public)</span></h2>
+{books_empty}
+<div class="cards">{book_cards}</div>
+</section>
+<section id="library-translations">
+<h2>Translations layer <span class="small">({len(public_translations)} public)</span></h2>
+<p class="small">Translation records use passage/unit locators (<code>work_id</code>, <code>unit_id</code>, <code>lb</code> range) where possible or a whole-work fallback, and record translator/method, source edition, license, review status and provenance.</p>
+{translations_empty}
+<div class="cards">{translation_cards}</div>
+</section>
+<section id="library-articles">
+<h2>Chan Wiki articles <span class="small">({len(public_articles)} public)</span></h2>
+<p class="small">Reviewed articles are ordinary Chan Wiki pages with sources and review dates, distinct from mechanically extracted witness pages. See the <a href="/articles.html">Articles</a> surface.</p>
+{articles_summary}
+</section>
+<section id="library-enrichments">
+<h2>Chan Masters enrichments <span class="small">({len(public_enrichments)} public)</span></h2>
+<p class="small">Book-sourced enrichments appear on the <a href="/masters.html">Masters &amp; Lineage</a> profiles, separate from the curated seed profile and automatic index.</p>
+{enrichments_summary}
+</section>
+<section id="related-reading" class="external-reading">
+<h2>External related reading</h2>
+<p class="small"><span class="badge warn">outside the library</span> External links are related reading only. They are outside the library, never hosted book content, and never witness evidence.</p>
+{related_empty}
+<div class="cards">{related_cards}</div>
+</section>
+<section id="library-data">
+<h2>Public data copies</h2>
+<p class="small">Public-safe filtered copies (restricted records and uncleared content removed): <a href="/data/books/library.json">library.json</a> · <a href="/data/books/translations.json">translations.json</a> · <a href="/data/books/articles.json">articles.json</a> · <a href="/data/books/enrichments.json">enrichments.json</a>. The source register of record is <code>data/books/</code>; see <code>docs/BOOKS.md</code>.</p>
+</section>
+"""
+    (out / "books.html").write_text(
+        page(
+            "Book Library",
+            "books",
+            books_body,
+            path="/books.html",
+            description="Separate provenance-labeled book, translation, article and Chan Masters enrichment layer beside the CBETA witness corpus, with fail-closed rights and review labels.",
+        ),
+        encoding="utf-8",
+    )
+
+    article_cards = "".join(render_article_card(a) for a in public_articles)
+    articles_empty = (
+        '<p class="card empty-state" id="articles-empty">No Chan Wiki articles are registered yet. '
+        'Reviewed articles are ordinary pages with sources and review dates; agent drafts never auto-publish.</p>'
+        if not public_articles else ""
+    )
+    articles_body = f"""
+<h1>Chan Wiki Articles</h1>
+<p class="lead">Reviewed articles created from book and verified source material. They are ordinary reviewed pages — no separate “explanations” label — distinct from mechanically extracted witness pages, and never witness evidence.</p>
+<p class="small">Every public article carries sources and review dates. An article body is published only when visibility is public, rights permit public display and the article is reviewed. Draft/unreviewed articles are labeled and not published; <code>geo</code>/owner-only articles do not appear here.</p>
+{articles_empty}
+<div class="cards">{article_cards}</div>
+"""
+    (out / "articles.html").write_text(
+        page(
+            "Chan Wiki Articles",
+            "books",
+            articles_body,
+            path="/articles.html",
+            description="Reviewed Chan Wiki articles with sources and review dates, separate from witness pages and governed by fail-closed rights and review rules.",
+        ),
+        encoding="utf-8",
+    )
+    published_article_ids = []
+    for a in public_articles:
+        if not (is_public_content_allowed(a) and a.get("body")):
+            continue
+        published_article_ids.append(a["id"])
+        canonical_url = f'{SITE_URL}/articles/{a["id"]}.html'
+        linked = [work_link(wid) for wid in a.get("linked_works") or []]
+        linked += [master_link(mid) for mid in a.get("linked_masters") or []]
+        paras = "".join(
+            f'<p>{esc(p).replace(chr(10), "<br>")}</p>'
+            for p in a["body"].split("\n\n") if p.strip()
+        )
+        article_detail = f"""
+<article class="article-page" data-article-id="{esc(a["id"])}">
+  <p class="crumbs"><a href="/articles.html">Articles</a> / {esc(a["id"])}</p>
+  <h1>{esc(a["title"])}</h1>
+  <p class="subtitle">{esc(a.get("summary", ""))}</p>
+  <p class="small book-badges">{rights_badge(a)} {review_badge(a)} <span class="badge">reviewed page</span></p>
+  <div class="article-body">{paras}</div>
+  {('<p class="small">Related: ' + ' · '.join(linked) + '</p>') if linked else ""}
+  <section class="article-sources"><h2>Sources</h2>{render_sources(a.get("sources"))}</section>
+  <section class="provenance-box"><h2>Provenance</h2>{render_source_register(a)}</section>
+  <p class="small">This is a reviewed Chan Wiki article, distinct from witness pages and never witness evidence.</p>
+</article>
+"""
+        (out / "articles" / f'{a["id"]}.html').write_text(
+            page(
+                a["title"],
+                "books",
+                article_detail,
+                path=f'/articles/{a["id"]}.html',
+                description=a.get("summary", ""),
+                og_type="article",
+                structured={
+                    "@context": "https://schema.org",
+                    "@type": "Article",
+                    "name": a["title"],
+                    "url": canonical_url,
+                    "inLanguage": "en",
+                    "datePublished": a["provenance"]["review"]["reviewed_date"],
+                    "isPartOf": {"@type": "Collection", "name": "Chan Wiki", "url": SITE_URL + "/"},
+                },
+            ),
+            encoding="utf-8",
+        )
+    (out / "data" / "books" / "library.json").write_text(pretty_json(public_library_snapshot), encoding="utf-8")
+    (out / "data" / "books" / "translations.json").write_text(pretty_json(public_translations_snapshot), encoding="utf-8")
+    (out / "data" / "books" / "articles.json").write_text(pretty_json(public_articles_snapshot), encoding="utf-8")
+    (out / "data" / "books" / "enrichments.json").write_text(pretty_json(public_enrichments_snapshot), encoding="utf-8")
+
     # ---------- Curated-to-corpus evidence ----------
     link_works: dict[str, dict] = {}
 
@@ -1106,6 +1669,48 @@ def main() -> int:
             return f'<a href="/masters.html#master-{esc(mid)}">{esc(mid)}</a>'
         return esc(mid)
 
+    def master_book_layer(mid: str) -> str:
+        book_items = []
+        for b in books_by_master.get(mid, []):
+            state = (
+                "cleared public content"
+                if is_public_content_allowed(b)
+                else ("not reviewed; not published" if not is_reviewed(b) else "metadata/link-only")
+            )
+            book_items.append(
+                f'<li>{book_link(b["id"])} <span class="small">{esc(state)}</span></li>'
+            )
+        article_items = []
+        for a in articles_by_master.get(mid, []):
+            state = (
+                f'reviewed {a["provenance"]["review"]["reviewed_date"]}'
+                if is_public_content_allowed(a) and a.get("body")
+                else f'{str(a["provenance"]["review"]["status"]).replace("_", " ")} — not reviewed; not published'
+            )
+            article_items.append(f'<li>{article_link(a["id"])} <span class="small">{esc(state)}</span></li>')
+        enrichment_cards = "".join(render_enrichment_card(e) for e in enrichments_by_master.get(mid, []))
+        parts = []
+        if book_items:
+            parts.append(
+                '<div class="book-layer-links"><p class="small"><span class="badge">book layer</span> '
+                'Related library records (separate from the curated profile; never witness evidence):</p>'
+                f'<ul>{"".join(book_items)}</ul></div>'
+            )
+        if article_items:
+            parts.append(
+                '<div class="book-layer-links"><p class="small"><span class="badge">book layer</span> '
+                'Related articles:</p>'
+                f'<ul>{"".join(article_items)}</ul></div>'
+            )
+        if enrichment_cards:
+            parts.append(
+                '<section class="master-book-enrichments">'
+                '<h3>From the book layer <span class="badge">separate from curated profile</span></h3>'
+                '<p class="small">Book-sourced enrichment is kept distinct from the curated seed profile and is never witness evidence; review and rights status are shown per item.</p>'
+                f'<div class="cards">{enrichment_cards}</div></section>'
+            )
+        return "".join(parts)
+
     for m in masters:
         links = []
         if m.get("cbeta_id"):
@@ -1143,6 +1748,7 @@ def main() -> int:
                 if m["id"] in lineage_profile_sources
                 else ""
             )
+            + master_book_layer(m["id"])
             + '</article>'
         )
     # ---------- Interactive lineage tree (deterministic layout) ----------
@@ -1587,8 +2193,13 @@ def main() -> int:
 <p><strong>Curated lineage provenance</strong> (<code>data/curated/lineage_sources.json</code>, <a href="/data/lineage_sources.json">public copy</a>): {lineage_sources_data["counts"]["entries"]} structured entries record CBETA witness locators, confidence, review status, resolved teacher edges, high-confidence corrections, quarantined unsupported edges and the open <code>touzi_yiqing</code> semantics question. <code>scripts/validate_curated_meta.py</code> verifies both curated provenance layers against the manifest and committed corpus on each gate run.</p>
 </section>
 <section>
+<h2>Book Library and translations layer</h2>
+<p>The <a href="/books.html">Book Library</a> and <a href="/articles.html">Articles</a> are a separate provenance-labeled layer over the witness corpus, registered under <code>data/books/</code>: book/reference records, passage-aligned or whole-work translations, reviewed articles, and Chan Masters enrichments. Book material is never witness evidence, is never mixed into <code>data/corpus</code>, and does not alter the source text. The public register is currently empty until owner intake (#141 step 1) supplies the OneDrive inventory, access method and rights classifications; deterministic synthetic fixtures exercise the schema and static surfaces only in tests.</p>
+<p>Rights and visibility are fail-closed: public display of excerpts, translation text, article bodies or enrichments requires public visibility, recorded rights permission and review. Otherwise records stay metadata/link-only. Draft/unreviewed agent material is labeled and never published. <code>geo</code>/owner-only records and uncleared content are not emitted into public pages, search, exports, or public data copies. Every record carries a source register (source, capture date, hash/revision, license and rights, transformation notes, review status). See the repository <code>docs/BOOKS.md</code> and <code>docs/PROVENANCE.md</code>.</p>
+</section>
+<section>
 <h2>Translations</h2>
-<p>No translations are included in this release. The site keeps witness text, structural extraction, and curated metadata in separate layers so a future translation layer could be added later without altering the source text; this is intentionally left open, not scheduled.</p>
+<p>No translations are included in this release. The site keeps witness text, structural extraction, and curated metadata in separate layers so a future translation layer can be added later without altering the source text; the schema and read-only Book Library surface are now in place, and public translation content remains empty until rights-cleared, reviewed material is ingested.</p>
 </section>
 <section>
 <h2>Attribution</h2>
@@ -1746,7 +2357,7 @@ def main() -> int:
     (out / "assets" / "app.js").write_text(JS, encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for href in ["/", "/search.html", "/reading.html", "/works.html", "/parallels.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/assistant.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
+    for href in ["/", "/search.html", "/reading.html", "/works.html", "/books.html", "/articles.html", "/parallels.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/assistant.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids] + [f'/articles/{aid}.html' for aid in published_article_ids]:
         sitemap.append(f"<url><loc>https://chanwiki.duckdns.org{href}</loc></url>")
     sitemap.append("</urlset>")
     (out / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
@@ -1766,6 +2377,12 @@ def main() -> int:
         "parallels_index_bytes": (out / "index" / "parallels.json").stat().st_size,
         "parallel_entries": parallel_stats["entries"],
         "daily_entries": len(daily_entries),
+        "books_public": len(public_books),
+        "related_reading_public": len(public_related),
+        "translations_public": len(public_translations),
+        "articles_public": len(public_articles),
+        "articles_published": len(published_article_ids),
+        "enrichments_public": len(public_enrichments),
         "release_date": release_date,
         "source_revision": revision,
     }
@@ -1960,6 +2577,21 @@ details.assistant-panel summary { cursor: pointer; font-weight: 600; color: var(
 .assistant-references li { margin-bottom: 6px; }
 .assistant-ref-quote { font-family: var(--reading-font); margin: 3px 0; }
 .assistant-error { color: var(--warn); }
+.book-card h2, .translation-card h2, .article-card h2, .enrichment-card h3 { margin-top: 0; }
+.book-badges .badge { margin-right: 4px; }
+.book-provenance { margin: 8px 0; }
+.book-links, .book-sources, .translation-locators, .book-article-links { margin: 6px 0; padding-left: 20px; font-size: .88rem; }
+.book-excerpt, .translation-text { font-family: var(--reading-font); border-left: 3px solid var(--accent2); padding: 4px 10px; margin: 6px 0; }
+.book-metadata-only { color: var(--muted); }
+.book-layer { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 14px; }
+.book-layer h2 { margin-top: 0; }
+.book-layer-links ul { margin: 4px 0; padding-left: 20px; }
+.master-book-enrichments { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.article-body p { margin: 0 0 1em; }
+.external-reading { border-top: 2px solid var(--line); padding-top: 12px; }
+.translation-segments { list-style: none; padding-left: 0; }
+.empty-state { color: var(--muted); }
+body.quiet-reading .book-layer { display: none; }
 body.quiet-reading .assistant-panel { display: none; }
 body.quiet-reading .site-header, body.quiet-reading .site-footer, body.quiet-reading .crumbs, body.quiet-reading .subtitle, body.quiet-reading .work-actions, body.quiet-reading .work-stats, body.quiet-reading .reading-tools, body.quiet-reading details.toc, body.quiet-reading .juan-nav, body.quiet-reading .work-pager, body.quiet-reading .citation-box, body.quiet-reading .aliases, body.quiet-reading .provenance-box { display: none; }
 body.quiet-reading .quiet-exit { display: inline-block; position: fixed; top: 10px; right: 12px; z-index: 60; box-shadow: 0 1px 4px rgba(0,0,0,.15); }

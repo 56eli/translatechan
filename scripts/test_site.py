@@ -23,8 +23,8 @@ CORPUS = ROOT / "data" / "corpus"
 LB_RE = re.compile(r"^\d{4}[a-z]\d{2}$")
 CJK_ONLY_RE = re.compile(r"[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]")
 UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
-SURFACES = ["index.html", "search.html", "reading.html", "works.html", "parallels.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "assistant.html", "about.html"]
-NAV_LABELS = ["Home", "Search", "Daily Reading", "Works", "Parallels", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "Ask", "About &amp; Provenance"]
+SURFACES = ["index.html", "search.html", "reading.html", "works.html", "books.html", "articles.html", "parallels.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "assistant.html", "about.html"]
+NAV_LABELS = ["Home", "Search", "Daily Reading", "Works", "Book Library", "Parallels", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "Ask", "About &amp; Provenance"]
 
 
 def check_v2_site_integration(errors: list[str]) -> None:
@@ -571,13 +571,47 @@ def main() -> int:
                 errors.append("scope page excluded row count differs from manifest")
             if sh.count('href="/works/') != manifest["counts"]["included"]:
                 errors.append("scope page included-work link count differs from manifest")
-    # Translations stance is documented.
+    # Translations stance and separate book library surface are documented.
     about_html = (dist / "about.html").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if "No translations are included in this release" not in about_html:
         errors.append("about page missing translations stance")
     if "future translation layer" not in readme:
         errors.append("README missing future translation stance")
+    # Book Library / Articles public registration is empty and renders its provenance/rights labels.
+    books_html = (dist / "books.html").read_text(encoding="utf-8") if (dist / "books.html").exists() else ""
+    for needle in [
+        "Book Library", "separate, provenance-labeled", "never witness evidence",
+        "metadata/link-only", "not reviewed; not published", "geo",
+        "No book or reference records are registered yet",
+        "No public translations are registered yet",
+        "External related reading", "outside the library",
+        'href="/articles.html"', 'href="/data/books/library.json"',
+    ]:
+        if needle not in books_html:
+            errors.append(f"books.html missing {needle!r}")
+    articles_html = (dist / "articles.html").read_text(encoding="utf-8") if (dist / "articles.html").exists() else ""
+    for needle in [
+        "Chan Wiki Articles", "ordinary reviewed pages", "distinct from mechanically extracted witness pages",
+        "sources and review dates", "No Chan Wiki articles are registered yet",
+        "agent drafts never auto-publish", "not published",
+    ]:
+        if needle not in articles_html:
+            errors.append(f"articles.html missing {needle!r}")
+    for name in ("library.json", "translations.json", "articles.json", "enrichments.json"):
+        pub = dist / "data" / "books" / name
+        src = ROOT / "data" / "books" / name
+        if not pub.exists() or json.loads(pub.read_text(encoding="utf-8")) != json.loads(src.read_text(encoding="utf-8")):
+            errors.append(f"public book data copy {name} missing or differs from empty source register")
+    for needle in ["Book Library and translations layer", "data/books", "rights and visibility are fail-closed", "metadata/link-only"]:
+        if needle.lower() not in about_html.lower():
+            errors.append(f"about page missing book layer text {needle!r}")
+    if ".book-layer" not in (dist / "assets" / "style.css").read_text(encoding="utf-8"):
+        errors.append("style.css missing book layer styles")
+    if "/books.html" not in (dist / "sitemap.xml").read_text(encoding="utf-8"):
+        errors.append("sitemap missing books surface")
+    if "/articles.html" not in (dist / "sitemap.xml").read_text(encoding="utf-8"):
+        errors.append("sitemap missing articles surface")
     # Parallel passages index and surface.
     parallel_path = dist / "index" / "parallels.json"
     parallel_html = (dist / "parallels.html").read_text(encoding="utf-8") if (dist / "parallels.html").exists() else ""

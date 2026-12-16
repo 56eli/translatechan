@@ -1,0 +1,6 @@
+{
+ "schema": "chanwiki.books_articles.v1",
+ "verified_date": "2026-12-16",
+ "note": "Reviewed Chan Wiki article/page layer. Articles are ordinary reviewed pages with sources and review dates, separate from mechanically extracted witness pages. Agent drafts are never published without review; public display also requires recorded rights permission.",
+ "articles": []
+}

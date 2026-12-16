@@ -1,0 +1,7 @@
+{
+ "schema": "chanwiki.books_library.v1",
+ "verified_date": "2026-12-16",
+ "note": "Public book/reference register. Books and translations are a separate provenance-labeled layer over the CBETA witness corpus, never witness evidence and never mixed into data/corpus. Public data is empty until owner intake (issue #141 step 1) provides inventory, access method and rights classifications. Public display requires recorded rights permission; otherwise records stay metadata/link-only. geo/owner-only records stay out of public site output.",
+ "books": [],
+ "related_reading": []
+}

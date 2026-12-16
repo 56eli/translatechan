@@ -188,6 +188,6 @@ misconfiguration/kill switch, per-client daily/minute limits with UTC reset, 100
 ceiling, daily input/output token ceilings and accounting, per-request caps, owner reset/CLI, public-only retrieval
 and numbered references, context/message bounds, ephemeral ledger/cache checks, broker failure/usage fallback/
 invalid citation/overspend freeze, cache bound, WSGI surface) and the expanded `scripts/test_site.py` contract
-(11 surfaces, assistant page/panel, JS session-storage-only conversation, safe references, CSS, sitemap, graceful
+(13 surfaces, assistant page/panel, JS session-storage-only conversation, safe references, CSS, sitemap, graceful
 unavailable wording). Full-corpus retrieval performance/memory was not benchmarked in this slice; the test fixture
 uses one real work plus an excluded private fixture and no live network or host access.
