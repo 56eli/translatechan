@@ -23,8 +23,8 @@ CORPUS = ROOT / "data" / "corpus"
 LB_RE = re.compile(r"^\d{4}[a-z]\d{2}$")
 CJK_ONLY_RE = re.compile(r"[^\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]")
 UNIT_FIELDS = ["work_id", "unit_id", "juan", "heading", "lb_start", "lb_end", "text"]
-SURFACES = ["index.html", "search.html", "reading.html", "works.html", "parallels.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "about.html"]
-NAV_LABELS = ["Home", "Search", "Daily Reading", "Works", "Parallels", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "About &amp; Provenance"]
+SURFACES = ["index.html", "search.html", "reading.html", "works.html", "parallels.html", "masters.html", "glossary.html", "gongan.html", "scope.html", "assistant.html", "about.html"]
+NAV_LABELS = ["Home", "Search", "Daily Reading", "Works", "Parallels", "Masters &amp; Lineage", "Glossary", "Gong&#x27;an", "Scope", "Ask", "About &amp; Provenance"]
 
 
 def check_v2_site_integration(errors: list[str]) -> None:
@@ -179,7 +179,7 @@ def main() -> int:
         for label in NAV_LABELS:
             if label not in s:
                 errors.append(f"{f}: missing nav label {label}")
-        for needle in ['rel="canonical"', 'property="og:title"', 'property="og:url"', 'id="theme-toggle"', 'id="copy-toast"', 'type="application/ld+json"']:
+        for needle in ['rel="canonical"', 'property="og:title"', 'property="og:url"', 'id="theme-toggle"', 'id="copy-toast"', 'type="application/ld+json"', 'name="chanwiki-assistant-api"', 'content="/assistant-api"']:
             if needle not in s:
                 errors.append(f"{f}: missing shared metadata/control {needle}")
         for banned in ["Gallery", "Account", "Fake Chan Factory", "translation matrix", "BookStack"]:
@@ -221,6 +221,15 @@ def main() -> int:
             'id="vertical-toggle"',
             'id="quiet-toggle"',
             'id="quiet-exit"',
+            'class="assistant-panel"',
+            'data-assistant-panel',
+            'data-assistant-work="t48n2005"',
+            'id="assistant-form"',
+            'id="assistant-question"',
+            'id="assistant-status"',
+            'id="assistant-log"',
+            'id="assistant-clear"',
+            'Ask about this work or passage (optional)',
             'id="cite"',
             'id="work-citation"',
             '/export/works/t48n2005.txt',
@@ -862,6 +871,53 @@ def main() -> int:
         errors.append("sitemap missing chanwiki domain")
     if "/parallels.html" not in sitemap_text:
         errors.append("sitemap missing parallels surface")
+    if "/assistant.html" not in sitemap_text:
+        errors.append("sitemap missing assistant surface")
+    # Optional assistant surface: corpus ask box, honest unavailable/ceiling wording,
+    # public-library-only and ephemeral rules, browser-tab-local conversation.
+    html_assistant = (dist / "assistant.html").read_text(encoding="utf-8")
+    for needle in [
+        'id="assistant-panel"', 'data-assistant-auto-status="1"', 'data-assistant-panel',
+        'id="assistant-form"', 'id="assistant-question"',
+        'id="assistant-status"', 'id="assistant-log"', 'id="assistant-clear"',
+        'Ask the Library', 'public library', 'public-library', 'hard daily global ceiling',
+        '100 requests/day', '750,000 input tokens/day', '120,000 output tokens/day',
+        '8,000 input tokens', '1,000 output tokens', '10 requests/day', '2 requests/minute',
+        'UTC daily reset', 'next UTC day', 'owner reset', 'per-client',
+        'kill switch', 'ephemeral', 'session storage', 'numbered reference',
+        'works unchanged', 'no translations', 'live web lookups',
+        'deferred host work order', 'The optional assistant needs JavaScript',
+    ]:
+        if needle not in html_assistant:
+            errors.append(f"assistant.html missing {needle!r}")
+    if 'action="/search.html"' in html_assistant:
+        errors.append("assistant.html should not reuse the search form")
+    js = (dist / "assets" / "app.js").read_text(encoding="utf-8")
+    assistant_start = js.find("// Optional bounded assistant")
+    assistant_end = js.find("// Deterministic daily reading", assistant_start)
+    assistant_js = js[assistant_start:assistant_end] if assistant_start != -1 and assistant_end != -1 else ""
+    if not assistant_js:
+        errors.append("app.js missing assistant block")
+    else:
+        for needle in [
+            "assistantBase", "assistantRequest", '"/status"', '"/ask"',
+            "assistantReferences", "assistantSafeHref", "data-assistant-panel",
+            "data-assistant-work", "assistant-form", "assistant-question",
+            "assistant-status", "assistant-log", "assistant-clear",
+            "assistant-context-label", "data-assistant-context-clear",
+            "sessionStorage", "messages", "context", "references",
+            "assistant-unavailable", "works without it", "ephemeral",
+            "assistant-panel", "refreshAssistantStatus", "setAssistantContext",
+        ]:
+            if needle not in assistant_js:
+                errors.append(f"app.js assistant block missing {needle!r}")
+        for forbidden in ("localStorage", "storageGet(", "storageSet(", "document.cookie", "eval("):
+            if forbidden in assistant_js:
+                errors.append(f"app.js assistant block must not use {forbidden!r}")
+    css = (dist / "assets" / "style.css").read_text(encoding="utf-8")
+    for needle in [".assistant-room", ".assistant-panel", ".assistant-form", ".assistant-log", ".assistant-turn", ".assistant-references", ".assistant-unavailable", "body.quiet-reading .assistant-panel"]:
+        if needle not in css:
+            errors.append(f"style.css missing assistant style {needle!r}")
     if errors:
         print("SITE CONTRACT FAILED", file=sys.stderr)
         for x in errors[:50]:

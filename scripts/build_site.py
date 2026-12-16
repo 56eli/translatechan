@@ -38,6 +38,7 @@ NAV = [
     ("glossary", "/glossary.html", "Glossary"),
     ("gongan", "/gongan.html", "Gong'an"),
     ("scope", "/scope.html", "Scope"),
+    ("assistant", "/assistant.html", "Ask"),
     ("about", "/about.html", "About & Provenance"),
 ]
 
@@ -65,6 +66,8 @@ DAILY_DAYS = 366
 DAILY_MIN_CJK = 20
 DAILY_MAX_CJK = 90
 DAILY_MAX_DISPLAY = 140
+
+ASSISTANT_API_PATH = "/assistant-api"
 
 
 def esc(value) -> str:
@@ -111,6 +114,7 @@ def page(
         f'<meta property="og:description" content="{esc(desc)}">',
         f'<meta property="og:type" content="{esc(og_type)}">',
         f'<meta property="og:url" content="{esc(canonical)}">',
+        f'<meta name="chanwiki-assistant-api" content="{esc(ASSISTANT_API_PATH)}">',
     ]
     if structured is None:
         structured = {
@@ -375,6 +379,32 @@ def build_parallels(units: list[tuple]) -> tuple[list, dict, dict, dict, dict]:
     return entries, page_top, work_counts, stats, method
 
 
+def assistant_panel_html(work_id: str = "") -> str:
+    """Optional assistant panel: corpus ask box on /assistant.html, or passage-aware on work pages."""
+    if work_id:
+        context_html = (
+            '<p class="small assistant-context">Asking about <span data-assistant-context-label>this work</span> '
+            '<button type="button" class="tool-btn" data-assistant-context-clear="1">Use whole work</button></p>'
+        )
+    else:
+        context_html = '<p class="small assistant-context">Asking across the public library.</p>'
+    return (
+        '<div class="assistant-box">'
+        + context_html
+        + '<form id="assistant-form" class="assistant-form" autocomplete="off">'
+        '<label for="assistant-question">Your question</label>'
+        '<textarea id="assistant-question" name="question" rows="2" maxlength="2000" placeholder="Ask about the public-library passages (e.g. 本來面目)"></textarea>'
+        '<div class="assistant-actions"><button type="submit" id="assistant-submit">Ask</button>'
+        '<button type="button" class="tool-btn" id="assistant-clear">Clear conversation</button></div>'
+        '</form>'
+        '<p id="assistant-status" class="status assistant-status" role="status" aria-live="polite">Checking assistant availability…</p>'
+        '<div id="assistant-log" class="assistant-log" aria-live="polite"></div>'
+        '<noscript><p class="small">The optional assistant needs JavaScript; the reading site works without it.</p></noscript>'
+        '<p class="small">The assistant is optional and stays off unless the site owner enables it with a kill switch and the owner-approved daily request/token ceilings and per-client limits (UTC daily reset). It answers only from public-library passages, with numbered references for every item and original-language locators. The conversation is kept only in this browser tab\'s session storage until you clear it or close the tab; prompts are not stored by the server.</p>'
+        '</div>'
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -514,6 +544,7 @@ def main() -> int:
             '<span class="small shortcut-hint">Shortcuts: j/k next/prev passage · [ / ] prev/next work · c copy work citation · d dark mode · l line spacing · t vertical text · f quiet reading · Esc exit quiet</span>',
             '</div>',
             '<button type="button" class="tool-btn quiet-exit" id="quiet-exit" title="Exit quiet reading (Esc)">Exit quiet reading</button>',
+            f'<details class="assistant-panel" id="assistant-panel" data-assistant-panel data-assistant-work="{esc(wid)}" data-assistant-title="{esc(work["title"])}"><summary>Ask about this work or passage (optional)</summary>{assistant_panel_html(wid)}</details>',
         ]
         notes_by_unit: dict[str, list[dict]] = {}
         variants_by_unit: dict[str, list[dict]] = {}
@@ -1411,6 +1442,28 @@ def main() -> int:
     )
     del parallel_page_top, parallel_work_counts
 
+    # ---------- Ask the Library (optional, bounded backend) ----------
+    assistant_body = f"""
+<section class="assistant-room">
+  <h1>Ask the Library</h1>
+  <p class="lead">An optional corpus-wide ask box over the public library. The assistant retrieves passages locally and deterministically, sends only those numbered passages to the remote inference path, and returns a numbered reference with work, unit, <code>lb</code> locator and citation link for every item. It answers in your language while preserving original-language quotations. Conversation turns stay in this browser tab only; prompts are ephemeral and are not stored by the server.</p>
+  <div class="card assistant-panel" id="assistant-panel" data-assistant-panel data-assistant-auto-status="1">
+    {assistant_panel_html("")}
+  </div>
+  <p class="small">The assistant is disabled unless the site owner enables it with a kill switch and the owner-approved 2026-12-16 limits: hard daily global ceiling of 100 requests/day, 750,000 input tokens/day and 120,000 output tokens/day (UTC daily reset); per-request caps of 8,000 input tokens and 1,000 output tokens; per-client/IP limits of 10 requests/day and 2 requests/minute. When any hard ceiling or limit is reached the assistant shows a clear unavailable message until the next UTC day or an owner reset; when it is off or unreachable, this page shows a plain message and the rest of the reading site works unchanged. The public assistant stays off until the deferred host work order is approved and deployed. Public-library retrieval covers only the committed corpus works listed as included in the manifest — no translations, private media or live web lookups. Design and deployment status: see <a href="/about.html">About &amp; Provenance</a> and the repository <code>docs/ASSISTANT.md</code>.</p>
+</section>
+"""
+    (out / "assistant.html").write_text(
+        page(
+            "Ask the Library",
+            "assistant",
+            assistant_body,
+            path="/assistant.html",
+            description="Optional question box over the public Chan Wiki library, with numbered passage references, ephemeral prompts, owner kill switch and spending ceiling, and graceful degradation when unavailable.",
+        ),
+        encoding="utf-8",
+    )
+
     # ---------- About / provenance ----------
     cat_counts = Counter(e["orig_category"] or e["category"] or "uncategorised" for e in manifest["entries"] if e.get("included"))
     cat_rows = "".join(
@@ -1426,6 +1479,10 @@ def main() -> int:
 <section>
 <h2>Reading room and daily rhythm</h2>
 <p>The <a href="/index.html">home page</a> is a quiet sanctuary entrance with <a href="/search.html">search</a> one step away and no ads, popups, notifications, gamification, or engagement metrics. Work pages use a constrained reading column with juan/heading navigation, citations and exports, and optional reading controls (text size, line spacing, vertical text, dark mode, and quiet reading). <a href="/reading.html">Daily Reading</a> is a static deterministic 366-day cycle (<code>{DAILY_RULE}</code>) selected locally from your calendar date; it stores no reading state and performs no tracking. All pages remain static files with zero runtime dependencies.</p>
+</section>
+<section>
+<h2>Optional assistant</h2>
+<p>The <a href="/assistant.html">Ask the Library</a> page and the collapsed panel on work pages are optional and stay off unless the site owner enables the bounded assistant backend with a kill switch and the owner-approved 2026-12-16 limits: hard daily global ceiling 100 requests/day, 750,000 input tokens/day, 120,000 output tokens/day (UTC daily reset); per-request 8,000 input tokens and 1,000 output tokens; per-client/IP 10 requests/day and 2 requests/minute. Retrieval is local and deterministic over the public corpus only; every response carries numbered references with work, unit, <code>lb</code> locator and citation URL. Conversations are kept only in the browser tab where they were typed; server prompts are ephemeral and never logged or persisted. When any hard ceiling or limit is reached the assistant disables with a clear unavailable message until the next UTC day or owner reset; when the backend is unavailable or disabled, the static reading site is unaffected and the panel shows a plain message. The backend is not deployed in the current host state and public assistant stays off until the deferred host work order is approved and deployed; see the repository <code>docs/ASSISTANT.md</code> for the design and deferred work order.</p>
 </section>
 <section>
 <h2>Selection snapshot ({esc(release_date)})</h2>
@@ -1617,7 +1674,7 @@ def main() -> int:
     (out / "assets" / "app.js").write_text(JS, encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
     sitemap = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for href in ["/", "/search.html", "/reading.html", "/works.html", "/parallels.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
+    for href in ["/", "/search.html", "/reading.html", "/works.html", "/parallels.html", "/masters.html", "/glossary.html", "/gongan.html", "/scope.html", "/assistant.html", "/about.html"] + [f'/works/{w}.html' for w in ordered_ids]:
         sitemap.append(f"<url><loc>https://chanwiki.duckdns.org{href}</loc></url>")
     sitemap.append("</urlset>")
     (out / "sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
@@ -1807,6 +1864,29 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .entrance:hover, .entrance:focus { border-color: var(--accent); }
 .entrance-title { font-weight: 600; color: var(--accent); }
 .quiet-exit { display: none; }
+.assistant-room { max-width: 760px; margin: 0 auto; }
+.assistant-panel { margin: 12px 0; }
+details.assistant-panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+details.assistant-panel summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.assistant-box { margin-top: 8px; }
+.assistant-context { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.assistant-form { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.assistant-form label { font-weight: 600; font-size: .9rem; }
+.assistant-form textarea { width: 100%; padding: 9px 10px; font: inherit; font-size: .95rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
+.assistant-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.assistant-status { margin: 8px 0; }
+.assistant-status.assistant-unavailable { color: var(--warn); }
+.assistant-log { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.assistant-turn { border-left: 3px solid var(--line); padding: 6px 10px; }
+.assistant-turn.assistant-user { border-left-color: var(--accent2); }
+.assistant-turn.assistant-answer { border-left-color: var(--accent); }
+.assistant-role { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
+.assistant-answer-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-references { margin: 8px 0 0; padding-left: 20px; font-size: .86rem; }
+.assistant-references li { margin-bottom: 6px; }
+.assistant-ref-quote { font-family: var(--reading-font); margin: 3px 0; }
+.assistant-error { color: var(--warn); }
+body.quiet-reading .assistant-panel { display: none; }
 body.quiet-reading .site-header, body.quiet-reading .site-footer, body.quiet-reading .crumbs, body.quiet-reading .subtitle, body.quiet-reading .work-actions, body.quiet-reading .work-stats, body.quiet-reading .reading-tools, body.quiet-reading details.toc, body.quiet-reading .juan-nav, body.quiet-reading .work-pager, body.quiet-reading .citation-box, body.quiet-reading .aliases, body.quiet-reading .provenance-box { display: none; }
 body.quiet-reading .quiet-exit { display: inline-block; position: fixed; top: 10px; right: 12px; z-index: 60; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
 body.quiet-reading main { padding-top: 18px; }
@@ -2321,6 +2401,236 @@ JS = r"""(function () {
       var hashId = window.location.hash.slice("#master-".length);
       if (nodeById[hashId]) selectLineage(hashId);
     }
+  }
+
+  // Optional bounded assistant panel / corpus ask box (off by default; degrades when unavailable).
+  var assistantPanels = Array.prototype.slice.call(document.querySelectorAll("[data-assistant-panel]"));
+  if (assistantPanels.length) {
+    var assistantMeta = document.querySelector('meta[name="chanwiki-assistant-api"]');
+    var assistantBase = ((assistantMeta && assistantMeta.getAttribute("content")) || "/assistant-api").replace(/\/+$/, "");
+    function assistantSafeHref(url) {
+      return /^\/works\/[a-z0-9]+\.html#u\d{6}$/.test(url || "") ? url : "#";
+    }
+    function assistantRequest(path, opts) {
+      return fetch(assistantBase + path, opts).then(function (r) {
+        return r.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+          if (!r.ok) {
+            var m = (data && data.message) || (r.status === 404
+              ? "The assistant is not available right now. The reading site works without it."
+              : "The assistant is currently unavailable.");
+            var err = new Error(m);
+            err.assistantMessage = m;
+            err.status = r.status;
+            throw err;
+          }
+          if (!data) throw new Error("The assistant returned an unreadable response.");
+          return data;
+        });
+      }, function () {
+        var netErr = new Error("The assistant is not available right now. The reading site works without it.");
+        netErr.assistantMessage = netErr.message;
+        throw netErr;
+      });
+    }
+    function assistantEl(tag, cls, text) {
+      var el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      return el;
+    }
+    function assistantReferences(refs) {
+      var ol = document.createElement("ol");
+      ol.className = "assistant-references";
+      (Array.isArray(refs) ? refs : []).forEach(function (ref, idx) {
+        if (!ref || typeof ref !== "object") return;
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = assistantSafeHref(ref.url);
+        var title = ref.title || ref.work_id || "Passage";
+        a.textContent = "《" + title + "》" + (ref.cbeta_id ? " (" + ref.cbeta_id + ")" : "");
+        li.appendChild(a);
+        var bits = [];
+        if (ref.unit_id) bits.push("unit " + ref.unit_id);
+        if (ref.juan) bits.push("juan " + ref.juan);
+        if (ref.lb_start || ref.lb_end) bits.push("lb " + (ref.lb_start || "") + "–" + (ref.lb_end || ""));
+        if (bits.length) li.appendChild(assistantEl("div", "small", bits.join(" · ")));
+        if (ref.quote) {
+          var q = assistantEl("blockquote", "assistant-ref-quote zh", ref.quote);
+          q.setAttribute("lang", "zh-Hant");
+          li.appendChild(q);
+        }
+        ol.appendChild(li);
+      });
+      return ol;
+    }
+    function initAssistantPanel(panel) {
+      var workId = panel.getAttribute("data-assistant-work") || "";
+      var form = panel.querySelector("#assistant-form");
+      var questionEl = panel.querySelector("#assistant-question");
+      var submitEl = panel.querySelector("#assistant-submit");
+      var clearEl = panel.querySelector("#assistant-clear");
+      var statusEl = panel.querySelector("#assistant-status");
+      var logEl = panel.querySelector("#assistant-log");
+      var labelEl = panel.querySelector("[data-assistant-context-label]");
+      var clearCtxEl = panel.querySelector("[data-assistant-context-clear]");
+      var storageKey = "chanwiki.assistant.chat.v1:" + (workId || "library");
+      var conversation = [];
+      var contextUnitId = "";
+      var available = false;
+      var pending = false;
+
+      try {
+        var stored = window.sessionStorage.getItem(storageKey);
+        if (stored) conversation = JSON.parse(stored);
+      } catch (e) { conversation = []; }
+      if (!Array.isArray(conversation)) conversation = [];
+      conversation = conversation.filter(function (t) {
+        return t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string";
+      }).slice(-12);
+
+      function saveConversation() {
+        try { window.sessionStorage.setItem(storageKey, JSON.stringify(conversation.slice(-12))); } catch (e) {}
+      }
+      function setAssistantStatus(msg, bad) {
+        if (!statusEl) return;
+        statusEl.textContent = msg;
+        statusEl.classList.toggle("assistant-unavailable", !!bad);
+      }
+      function contextObject() {
+        if (!workId) return null;
+        var ctx = {work_id: workId};
+        if (contextUnitId) ctx.unit_id = contextUnitId;
+        return ctx;
+      }
+      function updateContextLabel() {
+        if (!labelEl) return;
+        if (!workId) { labelEl.textContent = "across the public library"; return; }
+        if (!contextUnitId) { labelEl.textContent = "this work"; return; }
+        var unitEl = document.getElementById(contextUnitId);
+        var lb = unitEl ? (unitEl.getAttribute("data-lb-start") || "") + "–" + (unitEl.getAttribute("data-lb-end") || "") : "";
+        labelEl.textContent = "passage " + contextUnitId + (lb ? " · lb " + lb : "");
+      }
+      function setAssistantContext(unitId) {
+        if (!workId) return;
+        contextUnitId = /^u\d{6}$/.test(unitId || "") ? unitId : "";
+        updateContextLabel();
+      }
+      function renderConversation() {
+        if (!logEl) return;
+        logEl.textContent = "";
+        conversation.forEach(function (turn) {
+          var wrap = assistantEl("div", "assistant-turn " + (turn.role === "user" ? "assistant-user" : "assistant-answer"));
+          wrap.appendChild(assistantEl("div", "assistant-role", turn.role === "user" ? "You" : "Assistant"));
+          wrap.appendChild(assistantEl("div", "assistant-answer-text", turn.content || ""));
+          if (turn.role === "assistant" && Array.isArray(turn.references) && turn.references.length) {
+            wrap.appendChild(assistantReferences(turn.references));
+          }
+          logEl.appendChild(wrap);
+        });
+      }
+      function refreshAssistantStatus() {
+        if (submitEl) submitEl.disabled = true;
+        setAssistantStatus("Checking assistant availability…", false);
+        return assistantRequest("/status").then(function (st) {
+          available = !!(st && st.available);
+          setAssistantStatus((st && st.message) || (available ? "The assistant is available." : "The assistant is currently unavailable."), !available);
+          if (submitEl) submitEl.disabled = !available || pending;
+          return available;
+        }, function (err) {
+          available = false;
+          setAssistantStatus(err.assistantMessage || "The assistant is not available right now. The reading site works without it.", true);
+          if (submitEl) submitEl.disabled = true;
+          return false;
+        });
+      }
+      if (form) {
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (pending) return;
+          var q = (questionEl && questionEl.value || "").trim();
+          if (!q) { setAssistantStatus("Please enter a question.", true); return; }
+          var prior = conversation.filter(function (t) {
+            return (t.role === "user" || t.role === "assistant") && typeof t.content === "string";
+          }).slice(-8).map(function (t) { return {role: t.role, content: t.content}; });
+          var userTurn = {role: "user", content: q};
+          conversation.push(userTurn);
+          renderConversation();
+          if (questionEl) questionEl.value = "";
+          pending = true;
+          if (submitEl) submitEl.disabled = true;
+          setAssistantStatus("Asking the public-library assistant…", false);
+          var payload = {question: q, messages: prior};
+          var ctx = contextObject();
+          if (ctx) payload.context = ctx;
+          assistantRequest("/ask", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+          }).then(function (data) {
+            pending = false;
+            var ans = data && typeof data.answer === "string" ? data.answer : "";
+            var refs = data && Array.isArray(data.references) ? data.references : [];
+            if (!ans) throw new Error("The assistant returned an empty answer.");
+            conversation.push({role: "assistant", content: ans, references: refs});
+            conversation = conversation.slice(-12);
+            saveConversation();
+            renderConversation();
+            setAssistantStatus("Answer ready. Every item has a numbered reference; prompts are ephemeral.", false);
+            if (submitEl) submitEl.disabled = !available;
+          }).catch(function (err) {
+            pending = false;
+            if (conversation.length && conversation[conversation.length - 1] === userTurn) conversation.pop();
+            saveConversation();
+            renderConversation();
+            if (questionEl && !questionEl.value) questionEl.value = q;
+            if (err && (err.status === 503 || err.status === 403)) available = false;
+            setAssistantStatus((err && (err.assistantMessage || err.message)) ||
+              "The assistant is not available right now. The reading site works without it.", true);
+            if (submitEl) submitEl.disabled = !available;
+          });
+        });
+      }
+      if (clearEl) {
+        clearEl.addEventListener("click", function () {
+          conversation = [];
+          saveConversation();
+          renderConversation();
+          setAssistantStatus(available ? "Conversation cleared." : "Conversation cleared; the assistant is still unavailable.", !available);
+        });
+      }
+      if (clearCtxEl) {
+        clearCtxEl.addEventListener("click", function () { setAssistantContext(""); });
+      }
+      if (workId) {
+        var workEl = document.querySelector(".work-page");
+        if (workEl) {
+          workEl.addEventListener("click", function (e) {
+            var t = e.target;
+            while (t && t !== workEl && !(t.classList && t.classList.contains("unit"))) t = t.parentElement;
+            if (t && t.classList && t.classList.contains("unit") && /^u\d{6}$/.test(t.id || "")) {
+              setAssistantContext(t.id);
+            }
+          });
+        }
+        var hashMatch = (window.location.hash || "").match(/^#(u\d{6})$/);
+        if (hashMatch) setAssistantContext(hashMatch[1]);
+        updateContextLabel();
+      }
+      renderConversation();
+      if (panel.getAttribute("data-assistant-auto-status") === "1") {
+        refreshAssistantStatus();
+      } else {
+        var detailsEl = panel.closest ? panel.closest("details") : null;
+        if (detailsEl) {
+          detailsEl.addEventListener("toggle", function () {
+            if (detailsEl.open) refreshAssistantStatus();
+          });
+        }
+      }
+    }
+    assistantPanels.forEach(initAssistantPanel);
   }
 
   // Deterministic daily reading (no cookies, reading state, or tracking).
