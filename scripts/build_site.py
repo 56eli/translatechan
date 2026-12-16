@@ -572,6 +572,13 @@ def main() -> int:
             f'is displayed for this record.</p>'
         )
 
+    def article_state_label(a: dict) -> str:
+        if is_public_content_allowed(a) and a.get("body"):
+            return f'reviewed {a["provenance"]["review"]["reviewed_date"]}'
+        if not is_reviewed(a):
+            return f'{str(a["provenance"]["review"]["status"]).replace("_", " ")} — not reviewed; not published'
+        return "reviewed — metadata/link-only"
+
     def render_external_links(links, css: str = "book-links") -> str:
         links = list(links or [])
         if not links:
@@ -835,14 +842,8 @@ def main() -> int:
         if articles_here:
             parts.append('<h3>Related reviewed articles</h3><ul class="book-article-links">')
             for a in articles_here:
-                published = is_public_content_allowed(a) and bool(a.get("body"))
                 label = article_link(a["id"])
-                note = (
-                    f'reviewed {a["provenance"]["review"]["reviewed_date"]}'
-                    if published
-                    else f'{str(a["provenance"]["review"]["status"]).replace("_", " ")} — not reviewed; not published'
-                )
-                parts.append(f'<li>{label} <span class="small">{esc(note)}</span></li>')
+                parts.append(f'<li>{label} <span class="small">{esc(article_state_label(a))}</span></li>')
             parts.append("</ul>")
         parts.append("</section>")
         return "\n".join(parts)
@@ -1682,12 +1683,9 @@ def main() -> int:
             )
         article_items = []
         for a in articles_by_master.get(mid, []):
-            state = (
-                f'reviewed {a["provenance"]["review"]["reviewed_date"]}'
-                if is_public_content_allowed(a) and a.get("body")
-                else f'{str(a["provenance"]["review"]["status"]).replace("_", " ")} — not reviewed; not published'
+            article_items.append(
+                f'<li>{article_link(a["id"])} <span class="small">{esc(article_state_label(a))}</span></li>'
             )
-            article_items.append(f'<li>{article_link(a["id"])} <span class="small">{esc(state)}</span></li>')
         enrichment_cards = "".join(render_enrichment_card(e) for e in enrichments_by_master.get(mid, []))
         parts = []
         if book_items:

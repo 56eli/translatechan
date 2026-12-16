@@ -169,7 +169,14 @@ def validate_provenance(where: str, rec: dict, errors: list[str]) -> None:
     return
 
 
-def validate_links(where: str, links, errors: list[str], *, required: bool = False) -> None:
+def validate_links(
+    where: str,
+    links,
+    errors: list[str],
+    *,
+    required: bool = False,
+    nonempty: bool = False,
+) -> None:
     if links is None:
         if required:
             errors.append(f"{where}: missing links list")
@@ -177,7 +184,7 @@ def validate_links(where: str, links, errors: list[str], *, required: bool = Fal
     if not isinstance(links, list):
         errors.append(f"{where}: links must be a list")
         return
-    if required and not links:
+    if nonempty and not links:
         errors.append(f"{where}: metadata/link-only record requires at least one link")
     for i, link in enumerate(links):
         if not isinstance(link, dict):
@@ -411,7 +418,13 @@ def validate_books(
         if rec.get("excerpt") is not None and not isinstance(rec.get("excerpt"), str):
             errors.append(f"{where}: excerpt must be string or null")
         rights = ((rec.get("provenance") or {}).get("rights") or {})
-        validate_links(where, rec.get("links"), errors, required=rights.get("status") == "metadata_link_only")
+        validate_links(
+            where,
+            rec.get("links"),
+            errors,
+            required=True,
+            nonempty=rights.get("status") == "metadata_link_only",
+        )
 
     # ---- related reading (always outside-library, link/metadata only) ----
     for i, rec in enumerate(related):
@@ -507,7 +520,7 @@ def validate_books(
         for mid in rec.get("linked_masters") or []:
             if mid not in master_ids:
                 errors.append(f"{where}: unknown linked master {mid!r}")
-        validate_links(where, rec.get("links"), errors)
+        validate_links(where, rec.get("links"), errors, required=True)
 
     # ---- Chan Masters enrichments ----
     for i, rec in enumerate(enrichments):
@@ -525,7 +538,7 @@ def validate_books(
             if not _nonempty(rec.get(key)):
                 errors.append(f"{where}: missing {key}")
         validate_sources_shape(where, rec.get("sources"), errors)
-        validate_links(where, rec.get("links"), errors)
+        validate_links(where, rec.get("links"), errors, required=True)
 
     # ---- cross references + fail-closed public visibility links ----
     def check_link_target(where: str, owner: dict, kind: str, rid: str, errors_list: list[str]) -> None:

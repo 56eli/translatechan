@@ -149,6 +149,29 @@ def make_fixture_docs() -> dict[str, dict]:
             "visibility": "geo",
             "provenance": prov(),
         },
+        {
+            "id": "fixture_book_owner",
+            "kind": "book",
+            "title": "[FIXTURE] Synthetic Owner Reference",
+            "authors": ["Fixture Owner Author (synthetic)"],
+            "translators": [],
+            "editors": [],
+            "edition": "Synthetic owner",
+            "isbn": None,
+            "language": "en",
+            "publication": {
+                "publisher": "Fixture Press (synthetic)",
+                "year": "2026",
+                "copyright": "Synthetic fixture placeholder; owner test.",
+            },
+            "links": [link("Fixture owner link", "https://example.invalid/fixture/owner-book")],
+            "linked_works": [WB],
+            "linked_masters": ["bodhidharma"],
+            "linked_articles": [],
+            "excerpt": "OWNER_BOOK_SECRET_MUST_NOT_LEAK",
+            "visibility": "owner",
+            "provenance": prov(),
+        },
     ]
     related = [
         {
@@ -169,6 +192,16 @@ def make_fixture_docs() -> dict[str, dict]:
             "linked_works": [WB],
             "linked_masters": ["bodhidharma"],
             "visibility": "geo",
+            "provenance": prov(rights_status="metadata_link_only", review_status="reviewed"),
+        },
+        {
+            "id": "fixture_related_owner",
+            "title": "[FIXTURE] Synthetic Owner External Reading",
+            "description": "OWNER_RELATED_SECRET_MUST_NOT_LEAK",
+            "url": "https://example.invalid/fixture/related-owner",
+            "linked_works": [WB],
+            "linked_masters": ["bodhidharma"],
+            "visibility": "owner",
             "provenance": prov(rights_status="metadata_link_only", review_status="reviewed"),
         },
     ]
@@ -255,6 +288,23 @@ def make_fixture_docs() -> dict[str, dict]:
             "visibility": "geo",
             "provenance": prov(),
         },
+        {
+            "id": "fixture_translation_owner",
+            "work_id": WB,
+            "title": "[FIXTURE] Synthetic Owner Translation",
+            "language": "en",
+            "translator": "Fixture Owner Translator (synthetic)",
+            "method": "human",
+            "source_edition": "Synthetic source edition 5",
+            "alignment": "whole_work",
+            "whole_work_fallback": True,
+            "segments": [],
+            "whole_work_text": "OWNER_TRANSLATION_SECRET_MUST_NOT_LEAK",
+            "book_ids": [],
+            "links": [],
+            "visibility": "owner",
+            "provenance": prov(),
+        },
     ]
     articles = [
         {
@@ -293,7 +343,7 @@ def make_fixture_docs() -> dict[str, dict]:
             "body": "UNCLEARED_ARTICLE_SECRET_MUST_NOT_LEAK",
             "sources": [{"kind": "book", "id": "fixture_book_cleared", "locator": "synthetic p. 3"}],
             "linked_works": [WB],
-            "linked_masters": [],
+            "linked_masters": ["bodhidharma"],
             "linked_articles": [],
             "links": [link("Fixture uncleared article link", "https://example.invalid/fixture/article-uncleared")],
             "visibility": "public",
@@ -325,6 +375,20 @@ def make_fixture_docs() -> dict[str, dict]:
             "linked_articles": [],
             "links": [],
             "visibility": "geo",
+            "provenance": prov(),
+        },
+        {
+            "id": "fixture_article_owner",
+            "kind": "topic",
+            "title": "[FIXTURE] Synthetic Owner Article",
+            "summary": "SYNTHETIC_FIXTURE_OWNER_ARTICLE_SUMMARY",
+            "body": "OWNER_ARTICLE_SECRET_MUST_NOT_LEAK",
+            "sources": [{"kind": "book", "id": "fixture_book_cleared", "locator": "synthetic p. 9"}],
+            "linked_works": [WB],
+            "linked_masters": ["bodhidharma"],
+            "linked_articles": [],
+            "links": [],
+            "visibility": "owner",
             "provenance": prov(),
         },
     ]
@@ -374,6 +438,17 @@ def make_fixture_docs() -> dict[str, dict]:
             "sources": [{"kind": "book", "id": "fixture_book_cleared", "locator": "synthetic p. 8"}],
             "links": [],
             "visibility": "geo",
+            "provenance": prov(),
+        },
+        {
+            "id": "fixture_enrichment_owner",
+            "master_id": "bodhidharma",
+            "kind": "biography",
+            "title": "[FIXTURE] Synthetic Owner Enrichment",
+            "text": "OWNER_ENRICHMENT_SECRET_MUST_NOT_LEAK",
+            "sources": [{"kind": "book", "id": "fixture_book_cleared", "locator": "synthetic p. 10"}],
+            "links": [],
+            "visibility": "owner",
             "provenance": prov(),
         },
     ]
@@ -426,12 +501,22 @@ def test_repo_data_is_valid() -> None:
     errors = vb.validate_books()
     if errors:
         raise AssertionError(f"committed data/books invalid: {errors[:5]}")
+    docs = {}
     for name, schema in vb.EXPECTED_FILES.items():
         doc = json.loads((ROOT / "data" / "books" / name).read_text(encoding="utf-8"))
+        docs[name] = doc
         if doc.get("schema") != schema:
             raise AssertionError(f"data/books/{name} bad schema")
-    if json.loads((ROOT / "data" / "books" / "library.json").read_text(encoding="utf-8")).get("books"):
-        raise AssertionError("public data/books/library.json must stay empty until owner intake")
+    empty_checks = {
+        ("library.json", "books"),
+        ("library.json", "related_reading"),
+        ("translations.json", "translations"),
+        ("articles.json", "articles"),
+        ("enrichments.json", "enrichments"),
+    }
+    for fname, key in sorted(empty_checks):
+        if docs[fname].get(key) != []:
+            raise AssertionError(f"public data/books/{fname} {key} must stay empty until owner intake")
 
 
 def test_fixture_validator_and_negative_mutations() -> None:
@@ -487,6 +572,15 @@ def test_fixture_validator_and_negative_mutations() -> None:
         expect_mutation_error(docs, "metadata_only_without_links",
                               lambda d: mutate_book(d, "fixture_book_linkonly", lambda b: b.__setitem__("links", [])),
                               "requires at least one link", td)
+        expect_mutation_error(docs, "book_missing_links",
+                              lambda d: mutate_book(d, "fixture_book_cleared", lambda b: b.pop("links")),
+                              "missing links list", td)
+        expect_mutation_error(docs, "article_missing_links",
+                              lambda d: mutate_article(d, "fixture_article_cleared", lambda a: a.pop("links")),
+                              "missing links list", td)
+        expect_mutation_error(docs, "enrichment_missing_links",
+                              lambda d: mutate_enrichment(d, "fixture_enrichment_cleared", lambda e: e.pop("links")),
+                              "missing links list", td)
         expect_mutation_error(docs, "fixture_marker_missing",
                               lambda d: mutate_book(d, "fixture_book_cleared",
                                                     lambda b: b.__setitem__("title", "Synthetic Cleared Reference")),
@@ -529,23 +623,33 @@ SECRET_SENTINELS = [
     "UNCLEARED_BOOK_SECRET_MUST_NOT_LEAK",
     "DRAFT_BOOK_SECRET_MUST_NOT_LEAK",
     "GEO_BOOK_SECRET_MUST_NOT_LEAK",
+    "OWNER_BOOK_SECRET_MUST_NOT_LEAK",
     "GEO_RELATED_SECRET_MUST_NOT_LEAK",
+    "OWNER_RELATED_SECRET_MUST_NOT_LEAK",
     "UNCLEARED_TRANSLATION_SECRET_MUST_NOT_LEAK",
     "DRAFT_TRANSLATION_SECRET_MUST_NOT_LEAK",
     "GEO_TRANSLATION_SECRET_MUST_NOT_LEAK",
+    "OWNER_TRANSLATION_SECRET_MUST_NOT_LEAK",
     "UNCLEARED_ARTICLE_SECRET_MUST_NOT_LEAK",
     "DRAFT_ARTICLE_SECRET_MUST_NOT_LEAK",
     "GEO_ARTICLE_SECRET_MUST_NOT_LEAK",
+    "OWNER_ARTICLE_SECRET_MUST_NOT_LEAK",
     "DRAFT_ENRICHMENT_SECRET_MUST_NOT_LEAK",
     "UNCLEARED_ENRICHMENT_SECRET_MUST_NOT_LEAK",
     "GEO_ENRICHMENT_SECRET_MUST_NOT_LEAK",
+    "OWNER_ENRICHMENT_SECRET_MUST_NOT_LEAK",
 ]
-GEO_TITLES = [
+HIDDEN_TITLES = [
     "[FIXTURE] Synthetic Geo Reference",
+    "[FIXTURE] Synthetic Owner Reference",
     "[FIXTURE] Synthetic Geo External Reading",
+    "[FIXTURE] Synthetic Owner External Reading",
     "[FIXTURE] Synthetic Geo Translation",
+    "[FIXTURE] Synthetic Owner Translation",
     "[FIXTURE] Synthetic Geo Article",
+    "[FIXTURE] Synthetic Owner Article",
     "[FIXTURE] Synthetic Geo Enrichment",
+    "[FIXTURE] Synthetic Owner Enrichment",
 ]
 
 
@@ -589,7 +693,7 @@ def test_fixture_site_rendering_and_leakage() -> None:
         ]:
             if needle not in books_html:
                 raise AssertionError(f"fixture books.html missing {needle!r}")
-        for banned in SECRET_SENTINELS + GEO_TITLES:
+        for banned in SECRET_SENTINELS + HIDDEN_TITLES:
             if banned in books_html:
                 raise AssertionError(f"fixture books.html leaked {banned!r}")
 
@@ -604,7 +708,7 @@ def test_fixture_site_rendering_and_leakage() -> None:
         ]:
             if needle not in articles_html:
                 raise AssertionError(f"fixture articles.html missing {needle!r}")
-        for banned in SECRET_SENTINELS + GEO_TITLES:
+        for banned in SECRET_SENTINELS + HIDDEN_TITLES:
             if banned in articles_html:
                 raise AssertionError(f"fixture articles.html leaked {banned!r}")
 
@@ -637,10 +741,13 @@ def test_fixture_site_rendering_and_leakage() -> None:
             "[FIXTURE] Synthetic Metadata Link-Only Reference",
             "[FIXTURE] Synthetic Draft Translation",
             "not reviewed; not published",
+            "reviewed — metadata/link-only",
         ]:
             if needle not in work_html:
                 raise AssertionError(f"fixture work page book layer missing {needle!r}")
-        for banned in SECRET_SENTINELS + GEO_TITLES:
+        if "reviewed — not reviewed" in work_html:
+            raise AssertionError("fixture work page mislabeled reviewed-but-uncleared article")
+        for banned in SECRET_SENTINELS + HIDDEN_TITLES:
             if banned in work_html:
                 raise AssertionError(f"fixture work page leaked {banned!r}")
         body_start = work_html.find('<div class="body-text"')
@@ -668,10 +775,13 @@ def test_fixture_site_rendering_and_leakage() -> None:
             "[FIXTURE] Synthetic Draft Enrichment",
             "[FIXTURE] Synthetic Uncleared Enrichment",
             "Related library records",
+            "reviewed — metadata/link-only",
         ]:
             if needle not in masters_html:
                 raise AssertionError(f"fixture masters.html missing {needle!r}")
-        for banned in SECRET_SENTINELS + GEO_TITLES:
+        if "reviewed — not reviewed" in masters_html:
+            raise AssertionError("fixture masters page mislabeled reviewed-but-uncleared article")
+        for banned in SECRET_SENTINELS + HIDDEN_TITLES:
             if banned in masters_html:
                 raise AssertionError(f"fixture masters.html leaked {banned!r}")
 
@@ -686,12 +796,12 @@ def test_fixture_site_rendering_and_leakage() -> None:
         if lib_by_id["fixture_book_linkonly"]["excerpt"] is not None or lib_by_id["fixture_book_draft"]["excerpt"] is not None:
             raise AssertionError("public library copy kept hidden excerpt")
         if {r["id"] for r in lib_pub["related_reading"]} != {"fixture_related_public"}:
-            raise AssertionError("public related reading copy leaked geo record")
+            raise AssertionError("public related reading copy leaked geo/owner record")
 
         trans_pub = json.loads((out / "data" / "books" / "translations.json").read_text(encoding="utf-8"))
         t_by_id = {t["id"]: t for t in trans_pub["translations"]}
-        if "fixture_translation_geo" in t_by_id:
-            raise AssertionError("public translations copy leaked geo translation")
+        if "fixture_translation_geo" in t_by_id or "fixture_translation_owner" in t_by_id:
+            raise AssertionError("public translations copy leaked geo/owner translation")
         if t_by_id["fixture_translation_cleared"]["segments"][0]["text"] is None:
             raise AssertionError("public translations copy lost cleared text")
         if t_by_id["fixture_translation_uncleared"]["whole_work_text"] is not None:
@@ -701,8 +811,8 @@ def test_fixture_site_rendering_and_leakage() -> None:
 
         art_pub = json.loads((out / "data" / "books" / "articles.json").read_text(encoding="utf-8"))
         a_by_id = {a["id"]: a for a in art_pub["articles"]}
-        if "fixture_article_geo" in a_by_id:
-            raise AssertionError("public articles copy leaked geo article")
+        if "fixture_article_geo" in a_by_id or "fixture_article_owner" in a_by_id:
+            raise AssertionError("public articles copy leaked geo/owner article")
         if a_by_id["fixture_article_cleared"]["body"] is None:
             raise AssertionError("public articles copy lost cleared body")
         if a_by_id["fixture_article_uncleared"]["body"] is not None or a_by_id["fixture_article_draft"]["body"] is not None:
@@ -710,8 +820,8 @@ def test_fixture_site_rendering_and_leakage() -> None:
 
         enr_pub = json.loads((out / "data" / "books" / "enrichments.json").read_text(encoding="utf-8"))
         e_by_id = {e["id"]: e for e in enr_pub["enrichments"]}
-        if "fixture_enrichment_geo" in e_by_id:
-            raise AssertionError("public enrichments copy leaked geo enrichment")
+        if "fixture_enrichment_geo" in e_by_id or "fixture_enrichment_owner" in e_by_id:
+            raise AssertionError("public enrichments copy leaked geo/owner enrichment")
         if e_by_id["fixture_enrichment_cleared"]["text"] is None:
             raise AssertionError("public enrichments copy lost cleared text")
         if e_by_id["fixture_enrichment_draft"]["text"] is not None or e_by_id["fixture_enrichment_uncleared"]["text"] is not None:
@@ -726,7 +836,7 @@ def test_fixture_site_rendering_and_leakage() -> None:
                 except OSError:
                     pass
         blob = "\n".join(all_text)
-        for banned in SECRET_SENTINELS + GEO_TITLES:
+        for banned in SECRET_SENTINELS + HIDDEN_TITLES:
             if banned in blob:
                 raise AssertionError(f"restricted content leaked somewhere in dist: {banned!r}")
         search_blob = "\n".join(

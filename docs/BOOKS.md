@@ -52,7 +52,7 @@ External pointers with `title`, `description`, http(s) `url`, `linked_works`, `l
 
 ### Translations (`translations.json` `translations`)
 
-Required fields: `work_id` (included manifest work), `title`, `language`, `translator`, `method` (`human`, `machine` or `mixed`), `source_edition`, `alignment` (`passage` or `whole_work`), `whole_work_fallback` boolean, `segments` list, `whole_work_text` (string or `null`), optional `book_ids`, `links`, `visibility`, `provenance`.
+Required fields: `work_id` (included manifest work), `title`, `language`, `translator`, `method` (`human`, `machine` or `mixed`), `source_edition`, `alignment` (`passage` or `whole_work`), `whole_work_fallback` boolean, `segments` list, `whole_work_text` (string or `null`), `visibility`, `provenance`; optional `book_ids`, `links`.
 
 - `alignment: "passage"` requires `whole_work_fallback: false`, non-empty segments, and `whole_work_text: null`. Each segment has `unit_id`, `lb_start`, `lb_end` and `text`; its `lb` range must match the committed corpus unit exactly.
 - `alignment: "whole_work"` requires `whole_work_fallback: true`, empty segments and non-empty `whole_work_text`.
