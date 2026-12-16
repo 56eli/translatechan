@@ -1,0 +1,28 @@
+{
+  "enabled": false,
+  "kill_switch_file": null,
+  "ledger_path": "/var/lib/chanwiki-assistant/ledger.json",
+  "corpus_dir": "/srv/oc1/translatechan/data/corpus",
+  "manifest_path": "/srv/oc1/translatechan/data/manifest/cbeta_chan_manifest.json",
+  "broker_url": "http://127.0.0.1:PORT/v1/chat",
+  "broker_model": "chanwiki-assistant",
+  "broker_token_env": "CHANWIKI_ASSISTANT_BROKER_TOKEN",
+  "broker_timeout_seconds": 20,
+  "retrieval_top_k": 5,
+  "max_question_chars": 2000,
+  "trust_proxy": true,
+  "cache_entries": 128,
+  "global_limits": {
+    "requests_per_utc_day": 100,
+    "input_tokens_per_utc_day": 750000,
+    "output_tokens_per_utc_day": 120000
+  },
+  "request_limits": {
+    "input_tokens": 8000,
+    "output_tokens": 1000
+  },
+  "client_limits": {
+    "requests_per_utc_day": 10,
+    "requests_per_minute": 2
+  }
+}

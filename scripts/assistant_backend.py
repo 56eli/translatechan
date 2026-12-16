@@ -15,27 +15,36 @@ Design constraints enforced here:
     keys are hashes (raw prompts are never persisted or logged);
   * remote inference through an injectable broker adapter (``oc-broker`` in the
     eventual host work order); no live network call is made by this milestone;
-  * owner kill switch and hard owner-configured spending ceiling.  The ceiling
-    has no built-in monetary default: when it is unset the assistant reports a
-    clear unavailable state and never calls the broker;
-  * public per-client rate limits and daily quotas over hashed client keys;
+  * owner-approved (2026-12-16) hard limits enforced from config with a UTC daily
+    reset: 100 requests/day, 750,000 input tokens/day, 120,000 output tokens/day
+    globally; 8,000 input tokens and 1,000 output tokens per request; 10
+    requests/day and 2 requests/minute per hashed client/IP.  All limits are
+    configurable; when a hard ceiling is reached the assistant reports a clear
+    unavailable message until the next UTC day or an owner reset.  The public
+    assistant stays disabled (`enabled: false`) until the host work order is
+    approved and deployed;
+  * owner kill switch is immediate;
   * numbered references for every retrieved passage, with stable work/unit/lb
     URLs and the quote, independent of what the model chooses to cite.
 """
 from __future__ import annotations
 
 import argparse
+import copy
 import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 from collections import OrderedDict, deque
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -51,6 +60,25 @@ MAX_QUOTE_CHARS = 800
 MAX_ANSWER_CHARS = 12000
 MAX_HISTORY_MESSAGES = 8
 MAX_HISTORY_CHARS = 12000
+OWNER_DECISION_DATE = "2026-12-16"
+
+# Exact owner-approved limits (2026-12-16).  They are defaults and are read
+# from config on every check so the owner can change them in the service config.
+OWNER_APPROVED_LIMITS = {
+    "global_limits": {
+        "requests_per_utc_day": 100,
+        "input_tokens_per_utc_day": 750000,
+        "output_tokens_per_utc_day": 120000,
+    },
+    "request_limits": {
+        "input_tokens": 8000,
+        "output_tokens": 1000,
+    },
+    "client_limits": {
+        "requests_per_utc_day": 10,
+        "requests_per_minute": 2,
+    },
+}
 
 CJK_RE = re.compile(
     "[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3007\U00020000-\U0002fa1f]"
@@ -81,6 +109,48 @@ def _is_int(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def estimate_tokens(text: str) -> int:
+    """Deterministic token estimate: 1 per CJK character + ~4 UTF-8 bytes/other.
+
+    Used for pre-flight per-request checks and reservations.  Broker-reported
+    usage is authoritative when settling; an estimate miss freezes the ledger
+    rather than silently overshooting a hard daily ceiling.
+    """
+    s = text or ""
+    cjk = len(CJK_RE.findall(s))
+    other_bytes = len(CJK_ONLY_RE.sub("", s).encode("utf-8"))
+    return cjk + (other_bytes + 3) // 4
+
+
+def estimate_prompt_tokens(system: str, messages: list[dict]) -> int:
+    total = estimate_tokens(system)
+    for msg in messages:
+        total += 4 + estimate_tokens(msg.get("content", ""))
+    return total
+
+
+def utc_day(now: float) -> str:
+    return datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d")
+
+
+def seconds_until_next_utc_day(now: float) -> int:
+    dt = datetime.fromtimestamp(now, timezone.utc)
+    next_day = datetime(dt.year, dt.month, dt.day, tzinfo=timezone.utc).timestamp() + 86400
+    return max(1, int(math.ceil(next_day - now)))
+
+
+def _deep_merge(base: dict, override: dict) -> dict:
+    out = {}
+    for key, value in base.items():
+        out[key] = dict(value) if isinstance(value, dict) else value
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = _deep_merge(out[key], value)
+        else:
+            out[key] = copy.deepcopy(value)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Configuration and status
 # ---------------------------------------------------------------------------
@@ -88,8 +158,6 @@ def _is_int(value) -> bool:
 DEFAULT_CONFIG = {
     "enabled": False,
     "kill_switch_file": None,
-    "spending_ceiling_micros": None,
-    "max_request_cost_micros": None,
     "ledger_path": None,
     "corpus_dir": None,
     "manifest_path": None,
@@ -98,17 +166,17 @@ DEFAULT_CONFIG = {
     "broker_token_env": TOKEN_ENV_DEFAULT,
     "broker_timeout_seconds": 20,
     "retrieval_top_k": 5,
-    "max_output_tokens": 512,
     "max_question_chars": 2000,
-    "rate_limit_per_minute": 6,
-    "rate_limit_per_day": 100,
     "trust_proxy": False,
     "cache_entries": 128,
+    "global_limits": copy.deepcopy(OWNER_APPROVED_LIMITS["global_limits"]),
+    "request_limits": copy.deepcopy(OWNER_APPROVED_LIMITS["request_limits"]),
+    "client_limits": copy.deepcopy(OWNER_APPROVED_LIMITS["client_limits"]),
 }
 
 
 def load_config(path: str | Path | None = None) -> dict:
-    cfg = dict(DEFAULT_CONFIG)
+    cfg = copy.deepcopy(DEFAULT_CONFIG)
     if path:
         p = Path(path)
         try:
@@ -117,7 +185,7 @@ def load_config(path: str | Path | None = None) -> dict:
             raise AssistantError(500, "config_unreadable", "The assistant configuration could not be read.") from exc
         if not isinstance(raw, dict):
             raise AssistantError(500, "config_invalid", "The assistant configuration is invalid.")
-        cfg.update(raw)
+        cfg = _deep_merge(cfg, raw)
     env_path = os.environ.get("CHANWIKI_ASSISTANT_CONFIG")
     if env_path and path is None:
         return load_config(env_path)
@@ -125,17 +193,32 @@ def load_config(path: str | Path | None = None) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Spending ledger (hard ceiling, fail-closed)
+# Daily quota ledger (hard ceilings, UTC daily reset, fail-closed)
 # ---------------------------------------------------------------------------
 
-class SpendLedger:
-    """Small file-backed ledger holding only numeric spend/reservation state.
+def _empty_ledger_state(day: str | None = None, frozen: bool = False) -> dict:
+    return {
+        "day": day,
+        "requests": 0,
+        "input_tokens_spent": 0,
+        "output_tokens_spent": 0,
+        "input_tokens_reserved": 0,
+        "output_tokens_reserved": 0,
+        "client_requests": {},
+        "frozen": bool(frozen),
+    }
 
-    State keys: ``spent_micros``, ``reserved_micros``, ``frozen``.  No prompt
-    text, answer text, client address, or broker token is ever written here.
-    Reservations are taken before a broker call and settled afterwards; a
-    crashed/timed-out call keeps its reservation as spend, which is
-    conservative under the hard ceiling.
+
+class DailyLedger:
+    """Small file-backed UTC-day ledger holding only numeric usage and hashed client counts.
+
+    State keys: ``day`` (UTC YYYY-MM-DD), ``requests``,
+    ``input_tokens_spent``/``output_tokens_spent``,
+    ``input_tokens_reserved``/``output_tokens_reserved``, ``client_requests``
+    (SHA-256 client hash -> daily count), and ``frozen``.  No prompt text, answer
+    text, raw client address, or broker token is ever written here.  On the first
+    request of a new UTC day, counters reset (an audit ``frozen`` flag persists
+    until the owner resets the ledger).
     """
 
     def __init__(self, path: str | Path):
@@ -146,39 +229,51 @@ class SpendLedger:
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
-            return {"spent_micros": 0, "reserved_micros": 0, "frozen": False}
+            return _empty_ledger_state(None)
         except (OSError, ValueError) as exc:
-            raise AssistantError(503, "ledger_unavailable", "The assistant spending ledger is unavailable.") from exc
+            raise AssistantError(503, "ledger_unavailable", "The assistant usage ledger is unavailable.") from exc
         if not isinstance(raw, dict):
-            raise AssistantError(503, "ledger_unavailable", "The assistant spending ledger is unavailable.")
-        spent = raw.get("spent_micros", 0)
-        reserved = raw.get("reserved_micros", 0)
+            raise AssistantError(503, "ledger_unavailable", "The assistant usage ledger is unavailable.")
+        day = raw.get("day")
+        numeric = ("requests", "input_tokens_spent", "output_tokens_spent", "input_tokens_reserved", "output_tokens_reserved")
         frozen = raw.get("frozen", False)
-        if not (_is_int(spent) and spent >= 0 and _is_int(reserved) and reserved >= 0 and isinstance(frozen, bool)):
-            raise AssistantError(503, "ledger_unavailable", "The assistant spending ledger is unavailable.")
-        return {"spent_micros": spent, "reserved_micros": reserved, "frozen": frozen}
+        client_requests = raw.get("client_requests", {})
+        if (
+            (day is not None and not isinstance(day, str))
+            or any(not _is_int(raw.get(k, 0)) or raw.get(k, 0) < 0 for k in numeric)
+            or not isinstance(frozen, bool)
+            or not isinstance(client_requests, dict)
+            or any(not isinstance(k, str) or not _is_int(v) or v < 0 for k, v in client_requests.items())
+        ):
+            raise AssistantError(503, "ledger_unavailable", "The assistant usage ledger is unavailable.")
+        state = _empty_ledger_state(day, frozen)
+        for k in numeric:
+            state[k] = raw.get(k, 0)
+        state["client_requests"] = dict(client_requests)
+        return state
 
     def _write_unlocked(self, state: dict) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_name(self.path.name + f".tmp.{os.getpid()}")
-        data = json.dumps(
-            {
-                "spent_micros": int(state["spent_micros"]),
-                "reserved_micros": int(state["reserved_micros"]),
-                "frozen": bool(state.get("frozen", False)),
-            },
-            separators=(",", ":"),
-            sort_keys=True,
-        ) + "\n"
-        tmp.write_text(data, encoding="utf-8")
+        tmp = self.path.with_name(self.path.name + f".tmp.{os.getpid()}.{threading.get_ident()}")
+        payload = {
+            "day": state.get("day"),
+            "requests": int(state["requests"]),
+            "input_tokens_spent": int(state["input_tokens_spent"]),
+            "output_tokens_spent": int(state["output_tokens_spent"]),
+            "input_tokens_reserved": int(state["input_tokens_reserved"]),
+            "output_tokens_reserved": int(state["output_tokens_reserved"]),
+            "client_requests": {k: int(v) for k, v in sorted(state.get("client_requests", {}).items())},
+            "frozen": bool(state.get("frozen", False)),
+        }
+        tmp.write_text(json.dumps(payload, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
         os.replace(tmp, self.path)
 
-    def _locked(self, fn: Callable[[dict], tuple[dict, object]]):
+    def _locked(self, fn: Callable[[dict], tuple[dict | None, object]]):
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             lock_f = open(self.lock_path, "a+", encoding="utf-8")
         except OSError as exc:
-            raise AssistantError(503, "ledger_unavailable", "The assistant spending ledger is unavailable.") from exc
+            raise AssistantError(503, "ledger_unavailable", "The assistant usage ledger is unavailable.") from exc
         with lock_f:
             fcntl.flock(lock_f.fileno(), fcntl.LOCK_EX)
             try:
@@ -188,62 +283,105 @@ class SpendLedger:
                     self._write_unlocked(new_state)
                 return result
             except OSError as exc:
-                raise AssistantError(503, "ledger_unavailable", "The assistant spending ledger is unavailable.") from exc
+                raise AssistantError(503, "ledger_unavailable", "The assistant usage ledger is unavailable.") from exc
             finally:
                 fcntl.flock(lock_f.fileno(), fcntl.LOCK_UN)
 
-    def budget_state(self, ceiling: int, reservation: int) -> str:
+    @staticmethod
+    def _effective_state(state: dict, day: str) -> dict:
+        if state.get("day") == day:
+            return copy.deepcopy(state)
+        fresh = _empty_ledger_state(day, bool(state.get("frozen", False)))
+        return fresh
+
+    def inspect(self, day: str, client_hash: str | None, config: dict) -> str:
+        gl = config["global_limits"]
+        cl = config["client_limits"]
+
         def fn(state):
-            if state.get("frozen"):
+            st = self._effective_state(state, day)
+            if st["frozen"]:
                 return None, "frozen"
-            if state["spent_micros"] + state["reserved_micros"] + reservation > ceiling:
-                return None, "ceiling"
+            if st["requests"] >= gl["requests_per_utc_day"]:
+                return None, "global_request_ceiling"
+            if st["input_tokens_spent"] + st["input_tokens_reserved"] >= gl["input_tokens_per_utc_day"]:
+                return None, "input_tokens_ceiling"
+            if st["output_tokens_spent"] + st["output_tokens_reserved"] >= gl["output_tokens_per_utc_day"]:
+                return None, "output_tokens_ceiling"
+            if client_hash and st["client_requests"].get(client_hash, 0) >= cl["requests_per_utc_day"]:
+                return None, "client_daily_limit"
             return None, "ok"
 
         return self._locked(fn)
 
-    def reserve(self, ceiling: int, reservation: int) -> bool:
+    def admit_request(
+        self,
+        day: str,
+        client_hash: str,
+        input_reserved: int,
+        output_reserved: int,
+        config: dict,
+    ) -> str:
+        gl = config["global_limits"]
+        cl = config["client_limits"]
+
         def fn(state):
-            if state.get("frozen"):
-                return None, False
-            if state["spent_micros"] + state["reserved_micros"] + reservation > ceiling:
-                return None, False
-            new_state = dict(state)
-            new_state["reserved_micros"] = state["reserved_micros"] + reservation
-            return new_state, True
+            st = self._effective_state(state, day)
+            if st["frozen"]:
+                return None, "frozen"
+            if st["requests"] >= gl["requests_per_utc_day"]:
+                return None, "global_request_ceiling"
+            if st["client_requests"].get(client_hash, 0) >= cl["requests_per_utc_day"]:
+                return None, "client_daily_limit"
+            if st["input_tokens_spent"] + st["input_tokens_reserved"] + input_reserved > gl["input_tokens_per_utc_day"]:
+                return None, "input_tokens_ceiling"
+            if st["output_tokens_spent"] + st["output_tokens_reserved"] + output_reserved > gl["output_tokens_per_utc_day"]:
+                return None, "output_tokens_ceiling"
+            st["requests"] += 1
+            st["client_requests"][client_hash] = st["client_requests"].get(client_hash, 0) + 1
+            st["input_tokens_reserved"] += input_reserved
+            st["output_tokens_reserved"] += output_reserved
+            return st, "ok"
 
         return self._locked(fn)
 
-    def settle(self, reservation: int, actual: int) -> None:
-        if actual < 0:
-            actual = reservation
-
+    def settle_tokens(self, day: str, input_reserved: int, output_reserved: int, input_actual: int, output_actual: int) -> None:
         def fn(state):
-            new_state = dict(state)
-            new_state["reserved_micros"] = max(0, state["reserved_micros"] - reservation)
-            new_state["spent_micros"] = state["spent_micros"] + max(actual, 0)
-            # The reservation is documented as an upper bound; if the broker
-            # reports more, fail closed until the owner reviews the ledger.
-            if actual > reservation:
-                new_state["frozen"] = True
-            return new_state, None
+            if state.get("day") != day:
+                # The UTC day rolled over (or the owner reset the ledger) while
+                # the broker call was in flight; do not carry old reservations
+                # or charges into the new day.
+                return None, None
+            st = copy.deepcopy(state)
+            st["input_tokens_reserved"] = max(0, st["input_tokens_reserved"] - input_reserved)
+            st["output_tokens_reserved"] = max(0, st["output_tokens_reserved"] - output_reserved)
+            st["input_tokens_spent"] += max(0, input_actual)
+            st["output_tokens_spent"] += max(0, output_actual)
+            # Reservations are documented upper bounds; a broker report above
+            # its reservation fails closed until the owner reviews the ledger.
+            if input_actual > input_reserved or output_actual > output_reserved:
+                st["frozen"] = True
+            return st, None
 
         self._locked(fn)
 
+    def reset(self, day: str) -> None:
+        self._locked(lambda state: (_empty_ledger_state(day, False), None))
+
 
 # ---------------------------------------------------------------------------
-# Rate limiting
+# Per-client minute-burst limiter (daily per-client quota lives in the ledger)
 # ---------------------------------------------------------------------------
 
 class RateLimiter:
-    """In-memory sliding-window per-minute/day limits over hashed client keys."""
+    """In-memory sliding-window per-minute burst limits over hashed client keys."""
 
-    def __init__(self, per_minute: int, per_day: int, clock: Callable[[], float] = time.monotonic, max_clients: int = 4096):
+    def __init__(self, per_minute: int, clock: Callable[[], float] = time.time, max_clients: int = 4096):
         self.per_minute = per_minute
-        self.per_day = per_day
         self.clock = clock
         self.max_clients = max_clients
         self.clients: "OrderedDict[str, deque[float]]" = OrderedDict()
+        self.lock = threading.Lock()
 
     @staticmethod
     def client_key(raw_client: str) -> str:
@@ -251,35 +389,61 @@ class RateLimiter:
 
     def check(self, client_key: str) -> None:
         now = self.clock()
-        window = self.clients.get(client_key)
-        if window is None:
-            window = deque()
-            self.clients[client_key] = window
-            while len(self.clients) > self.max_clients:
-                self.clients.popitem(last=False)
-        else:
-            self.clients.move_to_end(client_key)
-        cutoff_day = now - 86400
-        while window and window[0] <= cutoff_day:
-            window.popleft()
-        in_minute = [t for t in window if t > now - 60]
-        if len(window) >= self.per_day:
-            retry = max(1, int(window[0] + 86400 - now))
-            raise AssistantError(
-                429,
-                "rate_limit_day",
-                "The assistant's daily public quota has been reached; please try again tomorrow.",
-                {"Retry-After": str(retry)},
-            )
-        if len(in_minute) >= self.per_minute:
-            retry = max(1, int(in_minute[0] + 60 - now))
-            raise AssistantError(
-                429,
-                "rate_limit_minute",
-                "Too many assistant requests in a short time; please wait a moment and try again.",
-                {"Retry-After": str(retry)},
-            )
-        window.append(now)
+        with self.lock:
+            window = self.clients.get(client_key)
+            if window is None:
+                window = deque()
+                self.clients[client_key] = window
+                while len(self.clients) > self.max_clients:
+                    self.clients.popitem(last=False)
+            else:
+                self.clients.move_to_end(client_key)
+            while window and window[0] <= now - 60:
+                window.popleft()
+            if len(window) >= self.per_minute:
+                retry = max(1, int(math.ceil(window[0] + 60 - now)))
+                raise AssistantError(
+                    429,
+                    "rate_limit_minute",
+                    "Too many assistant requests in a short time; please wait a moment and try again.",
+                    {"Retry-After": str(retry)},
+                )
+            window.append(now)
+
+
+def limit_message(code: str) -> tuple[int, str, str]:
+    """Return (status, state, clear unavailable message) for a quota/guard code."""
+    if code == "frozen":
+        return (
+            503,
+            "ceiling",
+            "The assistant is unavailable after a usage-guard anomaly; the owner must review it.",
+        )
+    if code == "global_request_ceiling":
+        return (
+            503,
+            "ceiling",
+            "The assistant has reached its daily request ceiling and is unavailable until the next UTC day or until the owner resets the limits.",
+        )
+    if code == "input_tokens_ceiling":
+        return (
+            503,
+            "ceiling",
+            "The assistant has reached its daily input-token ceiling and is unavailable until the next UTC day or until the owner resets the limits.",
+        )
+    if code == "output_tokens_ceiling":
+        return (
+            503,
+            "ceiling",
+            "The assistant has reached its daily output-token ceiling and is unavailable until the next UTC day or until the owner resets the limits.",
+        )
+    if code == "client_daily_limit":
+        return (
+            503,
+            "client_daily_limit",
+            "You have reached the assistant's daily request limit; it is unavailable until the next UTC day or until the owner resets the limits.",
+        )
+    return (503, "ceiling", "The assistant has reached its configured limits and is unavailable.")
 
 
 # ---------------------------------------------------------------------------
@@ -315,15 +479,12 @@ class CorpusIndex:
         if self._loaded:
             return
         included: list[str] | None = None
-        manifest_titles: dict[str, dict] = {}
         if self.manifest_path and self.manifest_path.exists():
             manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
             included = []
             for entry in manifest.get("entries", []):
                 if entry.get("included"):
-                    wid = entry["work_id"]
-                    included.append(wid)
-                    manifest_titles[wid] = entry
+                    included.append(entry["work_id"])
         if included is None:
             included = sorted(p.stem for p in self.corpus_dir.glob("*.json"))
         work_index = 0
@@ -424,7 +585,6 @@ class Retriever:
             if len(cjk) == 1:
                 terms = [cjk]
             else:
-                # Unique CJK bigrams plus any Latin tokens (for work titles).
                 seen = []
                 for i in range(len(cjk) - 1):
                     bg = cjk[i : i + 2]
@@ -453,7 +613,6 @@ class Retriever:
                 if ctx_idx is None:
                     raise AssistantError(400, "invalid_context", "The passage context is not in the public library.")
             else:
-                # Work-only context: boost the first unit of that work.
                 for i, u in enumerate(self.index.units):
                     if u.work_id == wid:
                         ctx_idx = i
@@ -475,7 +634,7 @@ class Retriever:
             return list(cached)
 
         cjk, terms, ascii_terms = self._query_terms(question)
-        scored: list[tuple[int, int, int]] = []  # (-score, work_index, unit_index)
+        scored: list[tuple[int, int, int]] = []
         units = self.index.units
         for idx, u in enumerate(units):
             score = 0
@@ -518,7 +677,8 @@ class Retriever:
 @dataclass(frozen=True)
 class BrokerResult:
     answer: str
-    cost_micros: int | None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
 
 
 class BrokerError(Exception):
@@ -529,8 +689,9 @@ class HttpBroker:
     """HTTP adapter for the remote oc-broker inference path.
 
     Contract: POST JSON ``{model, system, messages, max_output_tokens}`` and
-    expect ``{"answer": "...", "cost_micros": <int>}``.  The token comes from
-    the environment variable named in config; it is never logged.
+    expect ``{"answer": "...", "usage": {"input_tokens": <int>,
+    "output_tokens": <int>}}``.  The token comes from the environment variable
+    named in config; it is never logged.
     """
 
     def __init__(self, url: str, model: str, token_env: str, timeout: float = 20.0):
@@ -566,10 +727,14 @@ class HttpBroker:
             raise BrokerError("broker response was not JSON") from exc
         if not isinstance(data, dict) or not isinstance(data.get("answer"), str):
             raise BrokerError("broker response missing answer")
-        cost = data.get("cost_micros")
-        if cost is not None and (not _is_int(cost) or cost < 0):
-            raise BrokerError("broker response had invalid cost")
-        return BrokerResult(answer=data["answer"], cost_micros=cost)
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else data
+        inp = usage.get("input_tokens")
+        out = usage.get("output_tokens")
+        if inp is not None and (not _is_int(inp) or inp < 0):
+            raise BrokerError("broker response had invalid input_tokens")
+        if out is not None and (not _is_int(out) or out < 0):
+            raise BrokerError("broker response had invalid output_tokens")
+        return BrokerResult(answer=data["answer"], input_tokens=inp, output_tokens=out)
 
 
 # ---------------------------------------------------------------------------
@@ -591,21 +756,25 @@ SYSTEM_PROMPT = (
 
 
 class AssistantService:
-    def __init__(self, config: dict, broker=None, clock: Callable[[], float] = time.monotonic):
+    def __init__(self, config: dict, broker=None, clock: Callable[[], float] = time.time):
         self.config = config
         self.broker = broker
         self.clock = clock
+        cl = config.get("client_limits") if isinstance(config.get("client_limits"), dict) else {}
+        per_minute = cl.get("requests_per_minute")
         self.limiter = RateLimiter(
-            int(config.get("rate_limit_per_minute") or 0),
-            int(config.get("rate_limit_per_day") or 0),
+            per_minute if _is_int(per_minute) and per_minute > 0 else 1,
             clock=clock,
         )
-        self.cache = RetrievalCache(int(config.get("cache_entries") if config.get("cache_entries") is not None else 128))
+        cache_entries = config.get("cache_entries")
+        self.cache = RetrievalCache(
+            cache_entries if _is_int(cache_entries) else 128
+        )
         self.index: CorpusIndex | None = None
         self.retriever: Retriever | None = None
-        self.ledger: SpendLedger | None = None
+        self.ledger: DailyLedger | None = None
         if config.get("ledger_path"):
-            self.ledger = SpendLedger(config["ledger_path"])
+            self.ledger = DailyLedger(config["ledger_path"])
         if broker is None and config.get("broker_url"):
             try:
                 timeout = float(config.get("broker_timeout_seconds") or 20)
@@ -625,44 +794,45 @@ class AssistantService:
         kill_file = self.config.get("kill_switch_file")
         return bool(kill_file) and Path(str(kill_file)).exists()
 
+    def _limits_valid(self) -> bool:
+        gl = self.config.get("global_limits")
+        rl = self.config.get("request_limits")
+        cl = self.config.get("client_limits")
+        if not all(isinstance(x, dict) for x in (gl, rl, cl)):
+            return False
+        gl_keys = ("requests_per_utc_day", "input_tokens_per_utc_day", "output_tokens_per_utc_day")
+        rl_keys = ("input_tokens", "output_tokens")
+        cl_keys = ("requests_per_utc_day", "requests_per_minute")
+        return (
+            all(_is_int(gl.get(k)) and gl[k] > 0 for k in gl_keys)
+            and all(_is_int(rl.get(k)) and rl[k] > 0 for k in rl_keys)
+            and all(_is_int(cl.get(k)) and cl[k] > 0 for k in cl_keys)
+        )
+
     def _config_problem(self) -> tuple[str, str] | None:
         if not self.config.get("enabled"):
             return ("disabled", "The assistant is not enabled by the site owner.")
-        ceiling = self.config.get("spending_ceiling_micros")
-        if ceiling is None:
-            return (
-                "no_ceiling",
-                "The assistant is unavailable: the site owner has not configured a spending ceiling.",
-            )
-        if not _is_int(ceiling) or ceiling <= 0:
-            return (
-                "no_ceiling",
-                "The assistant is unavailable: the owner spending ceiling is not configured correctly.",
-            )
-        max_cost = self.config.get("max_request_cost_micros")
-        if not _is_int(max_cost) or max_cost <= 0:
-            return (
-                "misconfigured",
-                "The assistant is unavailable: its spending guard is not configured correctly.",
-            )
+        if not self._limits_valid():
+            return ("misconfigured", "The assistant is unavailable: its owner-approved limits are not configured correctly.")
         if not self.ledger:
-            return ("misconfigured", "The assistant is unavailable: its spending ledger is not configured.")
+            return ("misconfigured", "The assistant is unavailable: its usage ledger is not configured.")
         if not self.config.get("broker_url") or self.broker is None:
             return ("misconfigured", "The assistant is unavailable: remote inference is not configured.")
-        if not _is_int(self.config.get("retrieval_top_k")) or not (1 <= self.config["retrieval_top_k"] <= 10):
+        top_k = self.config.get("retrieval_top_k")
+        if not _is_int(top_k) or not (1 <= top_k <= 10):
             return ("misconfigured", "The assistant is unavailable: its retrieval bounds are not configured correctly.")
-        if not _is_int(self.config.get("rate_limit_per_minute")) or self.config["rate_limit_per_minute"] <= 0:
-            return ("misconfigured", "The assistant is unavailable: its public rate limits are not configured correctly.")
-        if not _is_int(self.config.get("rate_limit_per_day")) or self.config["rate_limit_per_day"] <= 0:
-            return ("misconfigured", "The assistant is unavailable: its public quota is not configured correctly.")
+        max_q = self.config.get("max_question_chars")
+        if not _is_int(max_q) or max_q <= 0:
+            return ("misconfigured", "The assistant is unavailable: its question bound is not configured correctly.")
         return None
 
-    def status(self) -> dict:
-        def unavailable(state: str, message: str) -> dict:
+    def status(self, client_id: str | None = None) -> dict:
+        def unavailable(state: str, message: str, reason: str | None = None) -> dict:
             return {
                 "schema": ASSISTANT_API,
                 "available": False,
                 "state": state,
+                "reason": reason or state,
                 "message": message,
                 "public_library_only": True,
                 "ephemeral_prompts": True,
@@ -673,22 +843,14 @@ class AssistantService:
         problem = self._config_problem()
         if problem:
             return unavailable(*problem)
+        client_hash = RateLimiter.client_key(client_id) if client_id is not None else None
         try:
-            budget = self.ledger.budget_state(
-                int(self.config["spending_ceiling_micros"]), int(self.config["max_request_cost_micros"])
-            )
+            code = self.ledger.inspect(utc_day(self.clock()), client_hash, self.config)
         except AssistantError as exc:
             return unavailable("ledger_unavailable", exc.message)
-        if budget == "frozen":
-            return unavailable(
-                "ceiling",
-                "The assistant is unavailable after a spending-guard anomaly; the owner must review it.",
-            )
-        if budget == "ceiling":
-            return unavailable(
-                "ceiling",
-                "The assistant has reached its configured spending ceiling and is unavailable.",
-            )
+        if code != "ok":
+            _, state, message = limit_message(code)
+            return unavailable(state, message, code)
         return {
             "schema": ASSISTANT_API,
             "available": True,
@@ -746,7 +908,7 @@ class AssistantService:
         return question, context, clean_messages
 
     # -- ask --------------------------------------------------------------
-    def _build_prompt(self, question: str, history: list[dict], refs: list[dict]) -> list[dict]:
+    def _build_prompt(self, question: str, history: list[dict], refs: list[dict]) -> tuple[str, list[dict]]:
         lines = ["Public-library passages available for this question:"]
         for ref in refs:
             loc = f"juan {ref['juan']}, lb {ref['lb_start']}–{ref['lb_end']}"
@@ -758,16 +920,16 @@ class AssistantService:
             lines.append("")
         system = SYSTEM_PROMPT + "\n\n" + "\n".join(lines)
         messages = list(history) + [{"role": "user", "content": question}]
-        return [{"system": system, "messages": messages}]
+        return system, messages
 
     def ask(self, payload, client_id: str) -> dict:
         question, context, history = self._validate_question(payload)
-        st = self.status()
+        st = self.status(client_id)
         if not st["available"]:
-            raise AssistantError(503, st["state"], st["message"])
-        # The rate limiter is checked before any retrieval or broker work.
-        # Only a SHA-256 of the client identifier is kept in memory.
-        self.limiter.check(RateLimiter.client_key(client_id))
+            raise AssistantError(503, st.get("reason") or st["state"], st["message"])
+        client_hash = RateLimiter.client_key(client_id)
+        # The per-minute burst limiter is checked before retrieval work.
+        self.limiter.check(client_hash)
         if self.index is None:
             corpus_dir = Path(self.config.get("corpus_dir") or DEFAULT_CORPUS)
             manifest_path = self.config.get("manifest_path")
@@ -786,57 +948,69 @@ class AssistantService:
             )
         self.index.load()
         refs = [self.index.reference(i + 1, idx) for i, idx in enumerate(passage_indices)]
-        prompt_bundle = self._build_prompt(question, history, refs)
-        ceiling = int(self.config["spending_ceiling_micros"])
-        reservation = int(self.config["max_request_cost_micros"])
-        if not self.ledger.reserve(ceiling, reservation):
+        system, messages = self._build_prompt(question, history, refs)
+        input_estimate = estimate_prompt_tokens(system, messages)
+        request_limits = self.config["request_limits"]
+        if input_estimate > request_limits["input_tokens"]:
             raise AssistantError(
-                503,
-                "ceiling",
-                "The assistant has reached its configured spending ceiling and is unavailable.",
+                400,
+                "input_too_large",
+                f"The request exceeds the per-request input limit of {request_limits['input_tokens']:,} tokens; shorten the question or conversation.",
             )
+        output_reserved = int(request_limits["output_tokens"])
+        day = utc_day(self.clock())
+        admission = self.ledger.admit_request(day, client_hash, input_estimate, output_reserved, self.config)
+        if admission != "ok":
+            status_code, state, message = limit_message(admission)
+            raise AssistantError(status_code, state if state != "ceiling" else admission, message)
         try:
-            result = self.broker.complete(
-                prompt_bundle[0]["system"],
-                prompt_bundle[0]["messages"],
-                int(self.config.get("max_output_tokens") or 512),
-            )
+            result = self.broker.complete(system, messages, output_reserved)
         except BrokerError as exc:
-            # Spend is uncertain after a transport failure; keep the
-            # reservation as spend so the hard ceiling is never exceeded.
-            self.ledger.settle(reservation, reservation)
+            # Usage is uncertain after a transport failure; settle the
+            # reservation as spent so the hard daily ceiling is never exceeded.
+            self.ledger.settle_tokens(day, input_estimate, output_reserved, input_estimate, output_reserved)
             raise AssistantError(
                 502,
                 "broker_unavailable",
                 "The assistant backend could not be reached; the reading site works without it.",
             ) from exc
-        except Exception as exc:  # defensive: unknown adapter failure is also conservative
-            self.ledger.settle(reservation, reservation)
+        except Exception as exc:
+            self.ledger.settle_tokens(day, input_estimate, output_reserved, input_estimate, output_reserved)
             raise AssistantError(
                 502,
                 "broker_unavailable",
                 "The assistant backend could not be reached; the reading site works without it.",
             ) from exc
         answer = result.answer if isinstance(result, BrokerResult) else getattr(result, "answer", None)
-        cost = result.cost_micros if isinstance(result, BrokerResult) else getattr(result, "cost_micros", None)
+        input_actual = result.input_tokens if isinstance(result, BrokerResult) else getattr(result, "input_tokens", None)
+        output_actual = result.output_tokens if isinstance(result, BrokerResult) else getattr(result, "output_tokens", None)
+        if not isinstance(input_actual, int) or isinstance(input_actual, bool) or input_actual < 0:
+            input_actual = input_estimate
+        if not isinstance(output_actual, int) or isinstance(output_actual, bool) or output_actual < 0:
+            output_actual = output_reserved
         if not isinstance(answer, str) or not answer.strip():
-            self.ledger.settle(reservation, reservation)
+            self.ledger.settle_tokens(day, input_estimate, output_reserved, input_actual, output_actual)
             raise AssistantError(502, "broker_invalid", "The assistant returned an empty answer; please try again.")
         answer = answer.strip()
         if len(answer) > MAX_ANSWER_CHARS:
-            self.ledger.settle(reservation, reservation)
+            self.ledger.settle_tokens(day, input_estimate, output_reserved, input_actual, output_actual)
             raise AssistantError(502, "broker_invalid", "The assistant returned an oversized answer.")
-        if not isinstance(cost, int) or isinstance(cost, bool) or cost < 0:
-            cost = reservation
+        if input_actual > request_limits["input_tokens"] or output_actual > request_limits["output_tokens"]:
+            self.ledger.settle_tokens(day, input_estimate, output_reserved, input_actual, output_actual)
+            raise AssistantError(
+                502,
+                "broker_invalid",
+                "The assistant response exceeded the per-request token limit; please try again.",
+            )
         cited = [int(m) for m in CITE_RE.findall(answer)]
         if any(n < 1 or n > len(refs) for n in cited):
-            self.ledger.settle(reservation, cost)
+            self.ledger.settle_tokens(day, input_estimate, output_reserved, input_actual, output_actual)
             raise AssistantError(
                 502,
                 "broker_invalid",
                 "The assistant returned an invalid citation; please try again.",
             )
-        self.ledger.settle(reservation, cost)
+        self.ledger.settle_tokens(day, input_estimate, output_reserved, input_actual, output_actual)
         return {
             "schema": ASSISTANT_API,
             "answer": answer,
@@ -879,6 +1053,16 @@ def _status_text(status: int) -> str:
     }.get(status, "Error")
 
 
+def _client_id_from_environ(service: AssistantService, environ: dict) -> str:
+    raw_client = ""
+    if service.config.get("trust_proxy"):
+        xff = environ.get("HTTP_X_FORWARDED_FOR", "")
+        raw_client = xff.split(",")[0].strip() if xff else ""
+    if not raw_client:
+        raw_client = environ.get("REMOTE_ADDR") or "unknown"
+    return raw_client
+
+
 def make_wsgi_app(service: AssistantService):
     def application(environ, start_response):
         method = (environ.get("REQUEST_METHOD") or "GET").upper()
@@ -888,7 +1072,10 @@ def make_wsgi_app(service: AssistantService):
         if path in ("/assistant-api/status", "/status"):
             if method != "GET":
                 return _json_response(start_response, 405, {"error": "method_not_allowed", "message": "Use GET."}, {"Allow": "GET"})
-            return _json_response(start_response, 200, service.status())
+            try:
+                return _json_response(start_response, 200, service.status(_client_id_from_environ(service, environ)))
+            except AssistantError as exc:
+                return _json_response(start_response, exc.status, {"error": exc.code, "message": exc.message}, exc.headers)
         if path in ("/assistant-api/ask", "/ask"):
             if method != "POST":
                 return _json_response(start_response, 405, {"error": "method_not_allowed", "message": "Use POST."}, {"Allow": "POST"})
@@ -905,12 +1092,7 @@ def make_wsgi_app(service: AssistantService):
                     payload = json.loads(body.decode("utf-8"))
                 except (UnicodeDecodeError, ValueError) as exc:
                     raise AssistantError(400, "invalid_json", "The assistant request was not valid JSON.") from exc
-                raw_client = ""
-                if service.config.get("trust_proxy"):
-                    xff = environ.get("HTTP_X_FORWARDED_FOR", "")
-                    raw_client = xff.split(",")[0].strip() if xff else ""
-                if not raw_client:
-                    raw_client = environ.get("REMOTE_ADDR") or "unknown"
+                raw_client = _client_id_from_environ(service, environ)
                 result = service.ask(payload, raw_client)
                 return _json_response(start_response, 200, result)
             except AssistantError as exc:
@@ -936,6 +1118,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Chan Wiki bounded assistant backend (offline slice)")
     ap.add_argument("--config", type=Path, default=None, help="JSON config path (or CHANWIKI_ASSISTANT_CONFIG)")
     ap.add_argument("--status", action="store_true", help="print the public status JSON and exit")
+    ap.add_argument("--reset-ledger", action="store_true", help="owner reset of daily usage/limits for the current UTC day")
     args = ap.parse_args()
     try:
         cfg = load_config(args.config)
@@ -943,7 +1126,12 @@ def main() -> int:
         print(json.dumps({"available": False, "state": exc.code, "message": exc.message}))
         return 1
     service = AssistantService(cfg)
-    if args.status:
+    if args.reset_ledger:
+        if not service.ledger:
+            print(json.dumps({"available": False, "state": "misconfigured", "message": "The assistant is unavailable: its usage ledger is not configured."}))
+            return 1
+        service.ledger.reset(utc_day(service.clock()))
+    if args.status or args.reset_ledger:
         print(json.dumps(service.status(), ensure_ascii=False, separators=(",", ":")))
         return 0
     # The eventual host work order wraps this WSGI app; this milestone does

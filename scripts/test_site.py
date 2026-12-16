@@ -880,10 +880,13 @@ def main() -> int:
         'id="assistant-panel"', 'data-assistant-auto-status="1"', 'data-assistant-panel',
         'id="assistant-form"', 'id="assistant-question"',
         'id="assistant-status"', 'id="assistant-log"', 'id="assistant-clear"',
-        'Ask the Library', 'public library', 'public-library', 'spending ceiling',
+        'Ask the Library', 'public library', 'public-library', 'hard daily global ceiling',
+        '100 requests/day', '750,000 input tokens/day', '120,000 output tokens/day',
+        '8,000 input tokens', '1,000 output tokens', '10 requests/day', '2 requests/minute',
+        'UTC daily reset', 'next UTC day', 'owner reset', 'per-client',
         'kill switch', 'ephemeral', 'session storage', 'numbered reference',
         'works unchanged', 'no translations', 'live web lookups',
-        'The optional assistant needs JavaScript',
+        'deferred host work order', 'The optional assistant needs JavaScript',
     ]:
         if needle not in html_assistant:
             errors.append(f"assistant.html missing {needle!r}")
