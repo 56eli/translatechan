@@ -12,8 +12,9 @@ by the assistant (owner decision 5A).
 
 The owner approved these exact limits for the assistant (relayed in the 2026-12-16 issue-loop decision for PR #139);
 they are the defaults in `scripts/assistant_backend.py` and the committed example config
-`docs/assistant-config.example.json`. The backend reads them from config on every check, so the owner can change
-them in the service config without code changes:
+`docs/assistant-config.example.json`. The backend reads them from the loaded service config (applied at service
+start; restart the service after changing the config file), so the owner can change them in the service config
+without code changes:
 
 | Scope | Limit |
 | --- | --- |
@@ -63,8 +64,10 @@ them in the service config without code changes:
 ## Public-library-only retrieval
 
 - The backend reads only committed `data/corpus/<work_id>.json` works marked `included` in the dated manifest
-  (`data/manifest/cbeta_chan_manifest.json`). Excluded works, translations, curated-only layers, private/backend
-  media and live web content are not in the retrieval index or the prompt.
+  (`data/manifest/cbeta_chan_manifest.json`). A readable manifest is required: if it is missing, unreadable or
+  invalid the service fails closed as `misconfigured`/unavailable and never globs the corpus directory as a
+  fallback. Excluded works, translations, curated-only layers, private/backend media and live web content are not
+  in the retrieval index or the prompt.
 - Retrieval is deterministic lexical matching over normalized CJK text (unique query bigrams with phrase boost)
   plus ASCII work metadata/alias matching, bounded to `retrieval_top_k` (1–10, default 5). Work-only or unit context
   from a work page boosts the context passage and its immediate neighbours; unknown or excluded context is rejected
@@ -111,9 +114,10 @@ above.
   file path or `CHANWIKI_ASSISTANT_KILL_SWITCH=1` turns it off immediately even when enabled. Status returns 200
   with `available: false`, state `kill_switch`/`disabled`, and a clear message; `/ask` returns 503 with that message.
 - **Hard daily ceilings and per-client limits:** enforced from `global_limits`, `request_limits` and `client_limits`
-  in config with the approved defaults above; see the owner-approved limits section for UTC reset, owner reset,
-  reservation/settlement, per-request caps, and clear messages. There is no separate monetary field in this slice;
-  the approved ceiling is expressed as daily request and token limits.
+  in the loaded service config with the approved defaults above; see the owner-approved limits section for UTC
+  reset, owner reset, reservation/settlement, per-request caps, and clear messages. Changing the config file takes
+  effect on service restart (owner ledger reset clears the current UTC day's counters, not config values). There is
+  no separate monetary field in this slice; the approved ceiling is expressed as daily request and token limits.
 - **Public client identity:** `REMOTE_ADDR` by default, or the first `X-Forwarded-For` value only when `trust_proxy`
   is explicitly true behind Caddy. Only SHA-256 hashes of the client identifier are stored in the ledger and memory;
   raw addresses are not stored.
@@ -178,8 +182,9 @@ same-origin `/assistant-api/` routing, service-owned config/ledger/secret paths,
 approved limit values travel in the service config (`docs/assistant-config.example.json`), and public assistant
 stays `enabled: false` until that work order is approved and deployed. None of that is changed here.
 
-Offline verification in this milestone: `scripts/test_assistant.py` (12 tests: approved config/defaults and
-disabled state, misconfiguration/kill switch, per-client daily/minute limits with UTC reset, 100/day global request
+Offline verification in this milestone: `scripts/test_assistant.py` (14 tests: approved config/defaults and
+disabled state, ASCII/mixed token-estimator regression, required-manifest fail-closed regression,
+misconfiguration/kill switch, per-client daily/minute limits with UTC reset, 100/day global request
 ceiling, daily input/output token ceilings and accounting, per-request caps, owner reset/CLI, public-only retrieval
 and numbered references, context/message bounds, ephemeral ledger/cache checks, broker failure/usage fallback/
 invalid citation/overspend freeze, cache bound, WSGI surface) and the expanded `scripts/test_site.py` contract

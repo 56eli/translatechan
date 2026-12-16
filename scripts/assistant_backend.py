@@ -62,8 +62,8 @@ MAX_HISTORY_MESSAGES = 8
 MAX_HISTORY_CHARS = 12000
 OWNER_DECISION_DATE = "2026-12-16"
 
-# Exact owner-approved limits (2026-12-16).  They are defaults and are read
-# from config on every check so the owner can change them in the service config.
+# Exact owner-approved limits (2026-12-16).  They are defaults in the loaded
+# service config; editing the config file takes effect after a service restart.
 OWNER_APPROVED_LIMITS = {
     "global_limits": {
         "requests_per_utc_day": 100,
@@ -118,7 +118,7 @@ def estimate_tokens(text: str) -> int:
     """
     s = text or ""
     cjk = len(CJK_RE.findall(s))
-    other_bytes = len(CJK_ONLY_RE.sub("", s).encode("utf-8"))
+    other_bytes = len(CJK_RE.sub("", s).encode("utf-8"))
     return cjk + (other_bytes + 3) // 4
 
 
@@ -478,15 +478,38 @@ class CorpusIndex:
     def load(self) -> None:
         if self._loaded:
             return
-        included: list[str] | None = None
-        if self.manifest_path and self.manifest_path.exists():
+        if not self.manifest_path:
+            raise AssistantError(
+                503,
+                "misconfigured",
+                "The assistant is unavailable: its public-corpus manifest is not configured.",
+            )
+        try:
             manifest = json.loads(self.manifest_path.read_text(encoding="utf-8"))
-            included = []
-            for entry in manifest.get("entries", []):
-                if entry.get("included"):
-                    included.append(entry["work_id"])
-        if included is None:
-            included = sorted(p.stem for p in self.corpus_dir.glob("*.json"))
+        except (OSError, ValueError) as exc:
+            raise AssistantError(
+                503,
+                "misconfigured",
+                "The assistant is unavailable: its public-corpus manifest could not be read.",
+            ) from exc
+        if not isinstance(manifest, dict) or not isinstance(manifest.get("entries"), list):
+            raise AssistantError(
+                503,
+                "misconfigured",
+                "The assistant is unavailable: its public-corpus manifest is invalid.",
+            )
+        included: list[str] = []
+        for entry in manifest["entries"]:
+            if not isinstance(entry, dict) or not entry.get("included"):
+                continue
+            wid = entry.get("work_id")
+            if not isinstance(wid, str) or not re.fullmatch(r"[a-z0-9]+", wid):
+                raise AssistantError(
+                    503,
+                    "misconfigured",
+                    "The assistant is unavailable: its public-corpus manifest is invalid.",
+                )
+            included.append(wid)
         work_index = 0
         for wid in included:
             path = self.corpus_dir / f"{wid}.json"
@@ -794,6 +817,17 @@ class AssistantService:
         kill_file = self.config.get("kill_switch_file")
         return bool(kill_file) and Path(str(kill_file)).exists()
 
+    def _corpus_paths(self) -> tuple[Path, Path | None]:
+        corpus_dir = Path(self.config.get("corpus_dir") or DEFAULT_CORPUS)
+        raw_manifest = self.config.get("manifest_path")
+        if raw_manifest:
+            manifest_path: Path | None = Path(raw_manifest)
+        elif corpus_dir == DEFAULT_CORPUS:
+            manifest_path = DEFAULT_MANIFEST
+        else:
+            manifest_path = None
+        return corpus_dir, manifest_path
+
     def _limits_valid(self) -> bool:
         gl = self.config.get("global_limits")
         rl = self.config.get("request_limits")
@@ -816,6 +850,14 @@ class AssistantService:
             return ("misconfigured", "The assistant is unavailable: its owner-approved limits are not configured correctly.")
         if not self.ledger:
             return ("misconfigured", "The assistant is unavailable: its usage ledger is not configured.")
+        corpus_dir, manifest_path = self._corpus_paths()
+        if not corpus_dir.is_dir() or not os.access(corpus_dir, os.R_OK):
+            return ("misconfigured", "The assistant is unavailable: its public corpus directory is not readable.")
+        if manifest_path is None or not manifest_path.is_file() or not os.access(manifest_path, os.R_OK):
+            return (
+                "misconfigured",
+                "The assistant is unavailable: its public-corpus manifest is not configured or readable.",
+            )
         if not self.config.get("broker_url") or self.broker is None:
             return ("misconfigured", "The assistant is unavailable: remote inference is not configured.")
         top_k = self.config.get("retrieval_top_k")
@@ -931,12 +973,8 @@ class AssistantService:
         # The per-minute burst limiter is checked before retrieval work.
         self.limiter.check(client_hash)
         if self.index is None:
-            corpus_dir = Path(self.config.get("corpus_dir") or DEFAULT_CORPUS)
-            manifest_path = self.config.get("manifest_path")
-            mp = Path(manifest_path) if manifest_path else (
-                DEFAULT_MANIFEST if corpus_dir == DEFAULT_CORPUS else None
-            )
-            self.index = CorpusIndex(corpus_dir, mp)
+            corpus_dir, manifest_path = self._corpus_paths()
+            self.index = CorpusIndex(corpus_dir, manifest_path)
             self.retriever = Retriever(self.index, self.cache)
         top_k = int(self.config["retrieval_top_k"])
         passage_indices = self.retriever.retrieve(question, context, top_k)

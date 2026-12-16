@@ -152,7 +152,12 @@ def test_approved_config_and_disabled(td: Path):
     assert example["request_limits"] == APPROVED["request_limits"]
     assert example["client_limits"] == APPROVED["client_limits"]
     docs = (ROOT / "docs" / "ASSISTANT.md").read_text(encoding="utf-8")
-    for needle in ("2026-12-16", "100 requests/day", "750,000 input tokens/day", "120,000 output tokens/day", "8,000 input tokens", "1,000 output tokens", "10 requests/day", "2 requests/minute"):
+    for needle in (
+        "2026-12-16", "100 requests/day", "750,000 input tokens/day", "120,000 output tokens/day",
+        "8,000 input tokens", "1,000 output tokens", "10 requests/day", "2 requests/minute",
+        "loaded service config", "restart the service after changing the config file",
+        "never globs the corpus directory",
+    ):
         assert needle in docs, f"docs/ASSISTANT.md missing {needle!r}"
     # Built-in defaults are disabled; no broker call happens while disabled.
     broker = FakeBroker()
@@ -170,6 +175,59 @@ def test_approved_config_and_disabled(td: Path):
     assert cfg["global_limits"]["input_tokens_per_utc_day"] == 750000
     assert cfg["client_limits"] == APPROVED["client_limits"]
     expect_error(lambda: ab.load_config(td / "missing.json"), 500, "config_unreadable")
+
+
+def test_token_estimator_regression(td: Path):
+    # Regression: pure ASCII must not estimate as 0 (CJK_RE removes CJK, leaving other text).
+    assert ab.estimate_tokens("hello world this is English text") == 8
+    assert ab.estimate_tokens(ab.SYSTEM_PROMPT) > 0
+    assert ab.estimate_tokens("本來面目") == 4
+    assert ab.estimate_tokens("abc 本來面目 xyz") == 6
+    assert ab.estimate_prompt_tokens("hello world this is English text", [{"role": "user", "content": "abc"}]) > 8
+    assert ab.estimate_tokens("") == 0
+
+
+def test_manifest_required_fail_closed(td: Path):
+    corpus, manifest_path = make_fixture(td)
+    # Missing manifest path: fail closed, never glob the custom corpus (which
+    # contains the excluded private work t99n9999).
+    cfg = base_config(td, corpus, manifest_path)
+    cfg["manifest_path"] = str(td / "missing-manifest.json")
+    broker = FakeBroker()
+    service = ab.AssistantService(cfg, broker=broker, clock=FakeClock())
+    st = service.status()
+    assert st["available"] is False and st["state"] == "misconfigured"
+    assert "manifest" in st["message"].lower()
+    expect_error(lambda: service.ask({"question": "秘密私有文本"}, "client"), 503, "misconfigured")
+    assert broker.calls == []
+    assert not (td / "ledger.json").exists()
+
+    # Custom corpus directory with no manifest_path configured at all.
+    cfg_none = base_config(td, corpus, manifest_path)
+    cfg_none["manifest_path"] = None
+    broker_none = FakeBroker()
+    service_none = ab.AssistantService(cfg_none, broker=broker_none, clock=FakeClock())
+    st_none = service_none.status()
+    assert st_none["available"] is False and st_none["state"] == "misconfigured"
+    assert "manifest" in st_none["message"].lower()
+    expect_error(lambda: service_none.ask({"question": "秘密私有文本"}, "client"), 503, "misconfigured")
+    assert broker_none.calls == []
+
+    # Direct index load must also fail closed rather than falling back to globbing.
+    idx = ab.CorpusIndex(corpus, td / "missing-manifest.json")
+    expect_error(idx.load, 503, "misconfigured")
+    idx_none = ab.CorpusIndex(corpus, None)
+    expect_error(idx_none.load, 503, "misconfigured")
+
+    # An unreadable/invalid manifest fails closed on ask without a broker call.
+    bad = td / "bad-manifest.json"
+    bad.write_text("not json", encoding="utf-8")
+    cfg_bad = base_config(td, corpus, manifest_path)
+    cfg_bad["manifest_path"] = str(bad)
+    broker_bad = FakeBroker()
+    service_bad = ab.AssistantService(cfg_bad, broker=broker_bad, clock=FakeClock())
+    expect_error(lambda: service_bad.ask({"question": "秘密私有文本"}, "client"), 503, "misconfigured")
+    assert broker_bad.calls == []
 
 
 def test_misconfigured_and_kill_switch(td: Path):
@@ -591,6 +649,8 @@ def test_wsgi_surface(td: Path):
 def main() -> int:
     tests = [
         test_approved_config_and_disabled,
+        test_token_estimator_regression,
+        test_manifest_required_fail_closed,
         test_misconfigured_and_kill_switch,
         test_per_client_limits_and_utc_reset,
         test_global_request_ceiling_approved_defaults,
