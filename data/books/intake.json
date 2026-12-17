@@ -1,0 +1,2809 @@
+{
+ "schema": "chanwiki.books_intake.v1",
+ "captured_date": "2026-12-17",
+ "note": "Fail-closed geo-only source register of the owner OneDrive books intake (issue #141). Metadata/provenance only: no book text, scans or copyrighted content in Git. Every item defaults to visibility geo, rights.status not_cleared, public_display_permission false, review.status draft and title null (bibliographic metadata not extracted).",
+ "source": {
+  "remote": "onedrive",
+  "folder": "books-folder-2026-12",
+  "reference": "onedrive:books-folder-2026-12",
+  "capture_method": "rclone lsjson onedrive:books-folder-2026-12 --recursive --hash --no-mimetype (read-only metadata listing; no files downloaded or opened)",
+  "hash_note": "Records the OneDrive provider quickxor hash, OneDrive item ID and modification time from the rclone listing. SHA-256 was not computed for this inventory-only milestone; no file contents were downloaded or hashed locally."
+ },
+ "counts": {
+  "files": 90,
+  "directories": 5,
+  "total_bytes": 488737492
+ },
+ "items": [
+  {
+   "id": "onedrive_36b25b7cdd33d7fb",
+   "file_name": "A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.epub",
+   "relative_path": "ACIM/A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.epub",
+   "extension": "epub",
+   "size_bytes": 2364522,
+   "modified_utc": "2026-12-14T23:45:10Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ACIM/A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.epub",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s44dfcb9198994733918d8d8f75dc7b61;quickxor=a42bff1af01275a1088145566789e3df614d8a3d",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_08fdfdc1938e80fb",
+   "file_name": "A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.pdf",
+   "relative_path": "ACIM/A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.pdf",
+   "extension": "pdf",
+   "size_bytes": 9796871,
+   "modified_utc": "2026-12-14T23:46:32Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ACIM/A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sf706916429224e349c4580eb254cb38b;quickxor=cadc24ff600392a21597da6477e6611a9b00b96f",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_93fe123c3ce76293",
+   "file_name": "A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.epub",
+   "relative_path": "ACIM/A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.epub",
+   "extension": "epub",
+   "size_bytes": 1188990,
+   "modified_utc": "2026-12-14T23:45:23Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ACIM/A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.epub",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sa7e06565824346bda76cd1ecc879444d;quickxor=fab3ae3962ff1caca3020645e5c177d4d5361db3",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_449f6cc3536ef54d",
+   "file_name": "A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.pdf",
+   "relative_path": "ACIM/A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.pdf",
+   "extension": "pdf",
+   "size_bytes": 3902910,
+   "modified_utc": "2026-12-14T23:45:44Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ACIM/A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s9a54f4d9b31b437d81f2d9fabf36e1b7;quickxor=05c5d1f6f93b3e66723a6e6fe61a38570d3b18fa",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_ec81e878128ec7c4",
+   "file_name": "A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.epub",
+   "relative_path": "ACIM/A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.epub",
+   "extension": "epub",
+   "size_bytes": 1181792,
+   "modified_utc": "2026-12-14T23:45:52Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ACIM/A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.epub",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s7f917604e8ad4fb68302df9ff6e3f707;quickxor=3ebccac5ce6bf1d23e71497749664546d061133f",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_e5b5716dc17c535c",
+   "file_name": "A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.pdf",
+   "relative_path": "ACIM/A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.pdf",
+   "extension": "pdf",
+   "size_bytes": 8845753,
+   "modified_utc": "2026-12-14T23:46:15Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ACIM/A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sbc05d6aff8dc466cb464421fdc463fed;quickxor=107a274719a98d1632c313770e8f5a9bbcad8bba",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_f6fb4ace861b2dc1",
+   "file_name": "A Course in Miracles - Sparkly.pdf",
+   "relative_path": "ACIM/A Course in Miracles - Sparkly.pdf",
+   "extension": "pdf",
+   "size_bytes": 11076086,
+   "modified_utc": "2026-12-14T23:45:45Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ACIM/A Course in Miracles - Sparkly.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s48d954c86e924e228491b0023d1419eb;quickxor=64c0cfef7c4bd19ac30d1186fe22c05792361f85",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_c560619e11454264",
+   "file_name": "A Course in Miracles - Urtext Manuscripts vol7.pdf",
+   "relative_path": "ACIM/A Course in Miracles - Urtext Manuscripts vol7.pdf",
+   "extension": "pdf",
+   "size_bytes": 11910019,
+   "modified_utc": "2026-12-14T23:45:39Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ACIM/A Course in Miracles - Urtext Manuscripts vol7.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s374f8fd0e5b249ea865feffa8799a202;quickxor=065d5680d6ffea4e4d3b7ab1d712f7139a230240",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_a647ab944a54c50c",
+   "file_name": "Book of Serenity.pdf",
+   "relative_path": "Book of Serenity.pdf",
+   "extension": "pdf",
+   "size_bytes": 22194134,
+   "modified_utc": "2026-12-14T23:42:13Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Book of Serenity.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s2b9f306abeb84d25ac028731facbd497;quickxor=a8a2accdf3928270fa6ffcf69320e5d9d172a335",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_0e4a57dd205d5c6c",
+   "file_name": "Ch'an Commentaries on the Heart Sutra - Preliminary Inferences on the Permutation of Chinese Buddhism - John R. McRae.pdf",
+   "relative_path": "Ch'an Commentaries on the Heart Sutra - Preliminary Inferences on the Permutation of Chinese Buddhism - John R. McRae.pdf",
+   "extension": "pdf",
+   "size_bytes": 2021104,
+   "modified_utc": "2025-11-25T14:33:15Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Ch'an Commentaries on the Heart Sutra - Preliminary Inferences on the Permutation of Chinese Buddhism - John R. McRae.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s8f8ada08c5b247b5befb1612bf4e5f6c;quickxor=d73924d151e813a6664e0a288cb1a22dcbbba7c5",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_d6f4e69fb60d37ba",
+   "file_name": "Diamond Sutra -Red Pine.pdf",
+   "relative_path": "Diamond Sutra -Red Pine.pdf",
+   "extension": "pdf",
+   "size_bytes": 2041601,
+   "modified_utc": "2026-12-14T23:40:55Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Diamond Sutra -Red Pine.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s865498ccf89842ed97aedbee36b2622a;quickxor=4fc08f2a1c282a4bb8ba07416d2a1561ba39dd69",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_29697ff90dc76126",
+   "file_name": "Extensive Record of Pai-Chang (scanned).pdf",
+   "relative_path": "Extensive Record of Pai-Chang (scanned).pdf",
+   "extension": "pdf",
+   "size_bytes": 4414411,
+   "modified_utc": "2026-12-14T23:41:20Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Extensive Record of Pai-Chang (scanned).pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!seb978f1810bc428d93455975999b3cc1;quickxor=29b7add021fbaac6bf664322db56e00508941280",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_74ad5f688a1aeed8",
+   "file_name": "Heart Sutra - Red Pine.pdf",
+   "relative_path": "Heart Sutra - Red Pine.pdf",
+   "extension": "pdf",
+   "size_bytes": 2829078,
+   "modified_utc": "2026-12-14T23:41:27Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Heart Sutra - Red Pine.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s3db23b8eea2c4952a43e75439841b7d2;quickxor=170092accd519b10b811bce2c49d2d81a33b50bf",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_65696353ce5b5286",
+   "file_name": "Hsin-Hsin-Ming.pdf",
+   "relative_path": "Hsin-Hsin-Ming.pdf",
+   "extension": "pdf",
+   "size_bytes": 3617277,
+   "modified_utc": "2026-12-14T23:41:44Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Hsin-Hsin-Ming.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sb7882b4e1bc64fc48b7cd769594f5903;quickxor=764902782b6c5200a8651e711c940cad06d238d4",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_3d1daa2d6a6fe8ac",
+   "file_name": "Huangpo - OTTOM - Blofeld.pdf",
+   "relative_path": "Huangpo - OTTOM - Blofeld.pdf",
+   "extension": "pdf",
+   "size_bytes": 3054721,
+   "modified_utc": "2026-12-14T23:41:46Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Huangpo - OTTOM - Blofeld.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sad6ee3e726c644c3a2b0157a7e42c85e;quickxor=4c2e514527679671c2332d5441bea8ead5a20ee5",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_09fe26e375c3ddaf",
+   "file_name": "Hui Hai - John Blofeld.pdf",
+   "relative_path": "Hui Hai - John Blofeld.pdf",
+   "extension": "pdf",
+   "size_bytes": 3775631,
+   "modified_utc": "2026-12-14T23:42:11Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Hui Hai - John Blofeld.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s0ed931661588426cbfacfcf49175aa08;quickxor=ff31e5e68efb26d9a7e0aeb88e7730a3c695ce48",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_37b787765cf81f74",
+   "file_name": "Instant Zen - Foyen - Cleary.pdf",
+   "relative_path": "Instant Zen - Foyen - Cleary.pdf",
+   "extension": "pdf",
+   "size_bytes": 5396842,
+   "modified_utc": "2026-12-14T23:42:16Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Instant Zen - Foyen - Cleary.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s50c994b2c7e3456c92f1012b70ee39c2;quickxor=79db6a57d4bd15fdc75a545384b54e8f7a14d115",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_6f6803108e713cb4",
+   "file_name": "Lankavatara sutra - Red Pine.pdf",
+   "relative_path": "Lankavatara sutra - Red Pine.pdf",
+   "extension": "pdf",
+   "size_bytes": 2106007,
+   "modified_utc": "2026-12-14T23:42:19Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Lankavatara sutra - Red Pine.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sa4e28408600c4be581204548bcb19078;quickxor=97f12d2799ffe8af93b433b22389fc0b80202c67",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_8fbe0276b78f5ee3",
+   "file_name": "Layman Pang - James Green.pdf",
+   "relative_path": "Layman Pang - James Green.pdf",
+   "extension": "pdf",
+   "size_bytes": 1382402,
+   "modified_utc": "2026-12-14T23:42:21Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Layman Pang - James Green.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s6b3b94e31b2a435bb52a0cede796a072;quickxor=883d94f5c86a2bbf8fcffaf9f82b305b6e50a31c",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_6487bd726a6425db",
+   "file_name": "Nonviolent Communication -  - Marshall B Rosenberg.pdf",
+   "relative_path": "Nonviolent Communication -  - Marshall B Rosenberg.pdf",
+   "extension": "pdf",
+   "size_bytes": 1547819,
+   "modified_utc": "2026-12-14T23:42:24Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Nonviolent Communication -  - Marshall B Rosenberg.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s48577f3f37f749b497d16ddb233c2b30;quickxor=a108bbd7f670199595d6fb1adc919f1130b23b51",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_4f68f88fed104437",
+   "file_name": "Platform Sutra - Red Pine.pdf",
+   "relative_path": "Platform Sutra - Red Pine.pdf",
+   "extension": "pdf",
+   "size_bytes": 3564663,
+   "modified_utc": "2026-12-14T23:42:35Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Platform Sutra - Red Pine.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s942866e27cc54d3bab06a5a725a51c6e;quickxor=40e95e51d8f1569e1cd6e83327c6c1f619d923ad",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_bcfdd6706dd02c1a",
+   "file_name": "Prior To Consciousness - Nisargadatta Maharaj.pdf",
+   "relative_path": "Prior To Consciousness - Nisargadatta Maharaj.pdf",
+   "extension": "pdf",
+   "size_bytes": 1201491,
+   "modified_utc": "2026-12-14T23:42:30Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Prior To Consciousness - Nisargadatta Maharaj.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sfb8f2c4061a54d0da5a3bce49d2a25fb;quickxor=7f52e2794dbdc63270b522baa8e01055020fcd9c",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_97bb75e656a6ef2e",
+   "file_name": "Quotables.odt",
+   "relative_path": "Quotables/Quotables.odt",
+   "extension": "odt",
+   "size_bytes": 73432,
+   "modified_utc": "2026-12-14T23:44:52Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Quotables/Quotables.odt",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sfa4578fe274548bdbba4d0aab338ddc5;quickxor=4eb29195ccdd734dea41a42c5a4f42d587a5bf2c",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_6cae9147ce10da5f",
+   "file_name": "Record of Linji -Ruth Fuller Sasaki.pdf",
+   "relative_path": "Record of Linji -Ruth Fuller Sasaki.pdf",
+   "extension": "pdf",
+   "size_bytes": 4031038,
+   "modified_utc": "2026-12-14T23:42:44Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Record of Linji -Ruth Fuller Sasaki.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s17d7def54f134bcb97607c1ce3f78340;quickxor=33ef77b03ed87a2d93dc00eae51709ac08412b55",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_b758a7235bc093a3",
+   "file_name": "Sayings and Doings of Pai-chang.pdf",
+   "relative_path": "Sayings and Doings of Pai-chang.pdf",
+   "extension": "pdf",
+   "size_bytes": 10552893,
+   "modified_utc": "2026-12-14T23:43:10Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Sayings and Doings of Pai-chang.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s9628117006c84c3dba009f4485b8aad2;quickxor=92672c58d8f8a1ec27d29bfd49a57a93ecbe9f6f",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_a989af4ce5baecbf",
+   "file_name": "Seeing That Frees - EDITS AND REFLECTIONS for the 2016 revised edition.docx",
+   "relative_path": "Seeing That Frees - EDITS AND REFLECTIONS for the 2016 revised edition.docx",
+   "extension": "docx",
+   "size_bytes": 1028508,
+   "modified_utc": "2025-07-01T19:12:27Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Seeing That Frees - EDITS AND REFLECTIONS for the 2016 revised edition.docx",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s66994ee781a64db1986d7da422d59fac;quickxor=95c018b1e61aa3d5efb5a935fb0efba9a24d4008",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_269261fedb969ad6",
+   "file_name": "Seeing that frees - Robert Burbea.pdf",
+   "relative_path": "Seeing that frees - Robert Burbea.pdf",
+   "extension": "pdf",
+   "size_bytes": 2076948,
+   "modified_utc": "2026-12-14T23:42:57Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Seeing that frees - Robert Burbea.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s320e677da506499780f82858c218377b;quickxor=92fb7a8d69e816cafc2037f1a8df15a9bd44c81f",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_3c34456b1d0fb25f",
+   "file_name": "Song of Enlightenment.pdf",
+   "relative_path": "Song of Enlightenment.pdf",
+   "extension": "pdf",
+   "size_bytes": 252719,
+   "modified_utc": "2026-12-14T23:42:50Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Song of Enlightenment.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s03ad1cb189f14892807566e523532238;quickxor=1a56c21d874f5ba607b62154812c0fdbee6d3516",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_0cdfbe69a84252f7",
+   "file_name": "Sun-face buddha - the teachings of Ma-tsu.pdf",
+   "relative_path": "Sun-face buddha - the teachings of Ma-tsu.pdf",
+   "extension": "pdf",
+   "size_bytes": 8875939,
+   "modified_utc": "2026-12-14T23:43:32Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Sun-face buddha - the teachings of Ma-tsu.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sfaf3d3e85a0b4ad4986626fe5d492992;quickxor=13ce8de3348ce3569c565fc313262429404a1416",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_8132493d2ac12bde",
+   "file_name": "Swampland Flowers - The Letters and Lectures of Zen Master Ta Hui - J C Cleary.epub",
+   "relative_path": "Swampland Flowers - The Letters and Lectures of Zen Master Ta Hui - J C Cleary.epub",
+   "extension": "epub",
+   "size_bytes": 206884,
+   "modified_utc": "2026-04-21T10:33:33Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Swampland Flowers - The Letters and Lectures of Zen Master Ta Hui - J C Cleary.epub",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s8702072240b540fe89558fb2eec37fd3;quickxor=eb936268fa2ac87645b10eba721a4405a8fee0d6",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_d3c79908936b979a",
+   "file_name": "TREASURY OF THE EYE OF TRUE TEACHING - Thomas Cleary.pdf",
+   "relative_path": "TREASURY OF THE EYE OF TRUE TEACHING - Thomas Cleary.pdf",
+   "extension": "pdf",
+   "size_bytes": 2254839,
+   "modified_utc": "2026-12-14T23:44:10Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/TREASURY OF THE EYE OF TRUE TEACHING - Thomas Cleary.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sea2f339920d44a4eba42a48b3ed5866e;quickxor=b9ebd31379c3a91fbc0a0cf3c20d4a4add318c24",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_c3feac8c3c57bad0",
+   "file_name": "The Blue Cliff Record - Thomas Cleary and J C  Cleary.pdf",
+   "relative_path": "The Blue Cliff Record - Thomas Cleary and J C  Cleary.pdf",
+   "extension": "pdf",
+   "size_bytes": 23190569,
+   "modified_utc": "2026-12-14T23:44:48Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/The Blue Cliff Record - Thomas Cleary and J C  Cleary.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s44019bd0c4174ca692482db819f2c167;quickxor=83fb90276bd31a5a2221f627acd9c1118b8b425f",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_935d266f62b06162",
+   "file_name": "The Record of Tung-Shan - Liang-chieh.pdf",
+   "relative_path": "The Record of Tung-Shan - Liang-chieh.pdf",
+   "extension": "pdf",
+   "size_bytes": 954582,
+   "modified_utc": "2026-12-14T23:43:42Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/The Record of Tung-Shan - Liang-chieh.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!se81e533875c1410cb2562d3ec0a4fbdc;quickxor=fe74431c993809b3f6dae3fe088822536a105e6c",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_969bfa523d987c54",
+   "file_name": "The Recorded Sayings of Zen Master Joshu - James Green.pdf",
+   "relative_path": "The Recorded Sayings of Zen Master Joshu - James Green.pdf",
+   "extension": "pdf",
+   "size_bytes": 8130713,
+   "modified_utc": "2024-10-14T19:59:34Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/The Recorded Sayings of Zen Master Joshu - James Green.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s7c84794478a9416cad3cdc01a3a97725;quickxor=743e44d13c4a0cb6e16d480659d2b061cf4dea06",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_fb67f5f52ac837bb",
+   "file_name": "The Zen Teaching of Bodhidharma - Red Pine",
+   "relative_path": "The Zen Teaching of Bodhidharma - Red Pine",
+   "extension": null,
+   "size_bytes": 5599758,
+   "modified_utc": "2026-12-14T23:44:13Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/The Zen Teaching of Bodhidharma - Red Pine",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s85585be148134b4786b58fe1a6412c5b;quickxor=a8c5a11a58843d04fbca97c52750f4ca880a1de7",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_6163a1e3e5104c84",
+   "file_name": "BaizhangRegulations.pdf",
+   "relative_path": "Unread/BaizhangRegulations.pdf",
+   "extension": "pdf",
+   "size_bytes": 2732741,
+   "modified_utc": "2026-12-14T23:47:43Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/BaizhangRegulations.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sd94eaa3885404a0d84a78a37975bc6fb;quickxor=3f4a0418ed0056364f3145bec8251dba527c5622",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_3f2d11f11ff73a85",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 1.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 1.pdf",
+   "extension": "pdf",
+   "size_bytes": 4120413,
+   "modified_utc": "2026-12-14T23:52:45Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 1.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s917965c81c324ead8dff119211612972;quickxor=0f6e37f2de9611793359370314c62b906e7ca529",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_9e73e129e9f0fac4",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 10.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 10.pdf",
+   "extension": "pdf",
+   "size_bytes": 7211260,
+   "modified_utc": "2026-12-14T23:53:22Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 10.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sa1713f6125ad4852aaa9ba3731c4d159;quickxor=b3ae0176912817a28473a909862e3ccdad0c42e9",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_b16641e22dc473d6",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 11.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 11.pdf",
+   "extension": "pdf",
+   "size_bytes": 4073166,
+   "modified_utc": "2026-12-14T23:52:26Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 11.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s1dbb653216374b9f807e5f551c022bac;quickxor=8418d519c2b6f1d43b7abbb710371fad5663f51f",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_319ba8b4379a89db",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 12.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 12.pdf",
+   "extension": "pdf",
+   "size_bytes": 5996473,
+   "modified_utc": "2026-12-14T23:53:29Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 12.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sd04982d22c8a4ef286f2e9ff65c47dd7;quickxor=4faaa1751286ddc485c092a1a1d07315950784a4",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_1a02a775d235af8d",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 2.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 2.pdf",
+   "extension": "pdf",
+   "size_bytes": 4437785,
+   "modified_utc": "2026-12-14T23:52:49Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 2.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s7f36e38d794c484e8ab5eaf507d7d934;quickxor=c4e16ead59f9236c8556e4ffa89eb0ebb28cfbed",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_2eb2c678f5c78971",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 3.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 3.pdf",
+   "extension": "pdf",
+   "size_bytes": 3919959,
+   "modified_utc": "2026-12-14T23:52:04Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 3.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sed70c893ff7241c6b27a57c6bf260fab;quickxor=72d2acb57bc3dc9960e419e4fcb915b921ae0c96",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_3b695b6759c0853a",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 4.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 4.pdf",
+   "extension": "pdf",
+   "size_bytes": 4696441,
+   "modified_utc": "2026-12-14T23:52:39Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 4.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s6be426d9f97d492a9302d7f2418fec20;quickxor=6017ac175d8993d2c336ec2ee9848af7712fa460",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_dce8102e5c3ce06c",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 5.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 5.pdf",
+   "extension": "pdf",
+   "size_bytes": 5809544,
+   "modified_utc": "2026-12-14T23:52:23Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 5.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s951591365cf2451590f362034b8814ba;quickxor=99f9d5540bbf209d58cb4d019c5712cdb6cd058a",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_0f105e2b64aed2a1",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 6.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 6.pdf",
+   "extension": "pdf",
+   "size_bytes": 4701559,
+   "modified_utc": "2026-12-14T23:53:17Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 6.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sbbdf9588ff244fcb99446072bca182af;quickxor=87d6b3245d6716d619810fddd54053f5537e46e7",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_573ec1bf2c92156d",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 7-1.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 7-1.pdf",
+   "extension": "pdf",
+   "size_bytes": 5187849,
+   "modified_utc": "2026-12-14T23:52:17Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 7-1.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sb8cdb5236902492e8489e473f35b7631;quickxor=d012b2625fb0c5a20372397b94c5cdf8fa866e84",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_1f1710c6760669dd",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 7-2.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 7-2.pdf",
+   "extension": "pdf",
+   "size_bytes": 3260914,
+   "modified_utc": "2026-12-14T23:51:53Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 7-2.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s200b6edb34e245d6997fef71ab0ff20b;quickxor=94c48d6b3dc12d7f75e3bc1cba85296c7b4d0f47",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_dcd8c9ad028e2f9d",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 8.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 8.pdf",
+   "extension": "pdf",
+   "size_bytes": 4805525,
+   "modified_utc": "2026-12-14T23:51:44Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 8.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s2534baec78d6446faec54d1bface8306;quickxor=01efba39112fc3e97d753b8b05f56f2804ce9842",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_564243b14ffa588d",
+   "file_name": "Collected Works of Korean Buddhism, Vol. 9.pdf",
+   "relative_path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 9.pdf",
+   "extension": "pdf",
+   "size_bytes": 4290288,
+   "modified_utc": "2026-12-14T23:52:59Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 9.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s9f9eb1024e59461888d2b7cb45e979cd;quickxor=1213c3e22b71166ca3cc18b070d30118092934dc",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_a57a930bb198e972",
+   "file_name": "Coming to Terms With Chinese Buddhism - Robert H_ Sharf.pdf",
+   "relative_path": "Unread/Coming to Terms With Chinese Buddhism - Robert H_ Sharf.pdf",
+   "extension": "pdf",
+   "size_bytes": 6992053,
+   "modified_utc": "2026-12-14T23:49:50Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Coming to Terms With Chinese Buddhism - Robert H_ Sharf.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s0189839214d74e52bc5a7fd5b37350e7;quickxor=d58faf2b0d9c1af9f458e02f053d0e141f264b8e",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_f0d409309642ba35",
+   "file_name": "Currents and Countercurrents - Robert E_ Buswell.pdf",
+   "relative_path": "Unread/Currents and Countercurrents - Robert E_ Buswell.pdf",
+   "extension": "pdf",
+   "size_bytes": 1801641,
+   "modified_utc": "2026-12-14T23:47:29Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Currents and Countercurrents - Robert E_ Buswell.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s297759feb034491ea2c09fc2475fa79e;quickxor=85b2dc71bc5cd4389010e81d7b72236f6a8a2874",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_5e8fa091cf32ad50",
+   "file_name": "Gospel of Ramakrishna (spelling mistakes).pdf",
+   "relative_path": "Unread/Gospel of Ramakrishna (spelling mistakes).pdf",
+   "extension": "pdf",
+   "size_bytes": 11215406,
+   "modified_utc": "2026-12-14T23:49:29Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Gospel of Ramakrishna (spelling mistakes).pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!se60662272695409a963b6a929760da4f;quickxor=713508e5d0bee869e2704bbc0f28bc191e44f8c0",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_2ca6880786878d27",
+   "file_name": "I Am Unborn - Nisargadatta Maharaj.pdf",
+   "relative_path": "Unread/I Am Unborn - Nisargadatta Maharaj.pdf",
+   "extension": "pdf",
+   "size_bytes": 425380,
+   "modified_utc": "2026-12-14T23:47:50Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/I Am Unborn - Nisargadatta Maharaj.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sff2394555458495fa27f734dceaa7bab;quickxor=67f03ce28d9e337f1484cfaee2770ce8e6d3434f",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_9eadc3337d6b21bc",
+   "file_name": "A Treasure Trove of Scriptural Transmission - Basic Space -  Klon-Chen-Pa Dri-Med Od-Zer",
+   "relative_path": "Unread/Longchenpa/A Treasure Trove of Scriptural Transmission - Basic Space -  Klon-Chen-Pa Dri-Med Od-Zer",
+   "extension": null,
+   "size_bytes": 26855347,
+   "modified_utc": "2026-12-14T23:54:35Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Longchenpa/A Treasure Trove of Scriptural Transmission - Basic Space -  Klon-Chen-Pa Dri-Med Od-Zer",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sc5eafa47bb834ec99e21a8afcf48dd39;quickxor=1d684c8e4747c1c50766d8c932e3b7af7808a118",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_7c73a977491fbb68",
+   "file_name": "Longchenpa's - Advice from the Heart.pdf",
+   "relative_path": "Unread/Longchenpa/Longchenpa's - Advice from the Heart.pdf",
+   "extension": "pdf",
+   "size_bytes": 584329,
+   "modified_utc": "2026-12-14T23:53:56Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Longchenpa/Longchenpa's - Advice from the Heart.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s5e1ebbf6827c4bcba846a9cdf00768f8;quickxor=9fc7363763245fd636dca2744d5555bbc35c087a",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_7fa802cb428fa40e",
+   "file_name": "Mirror to Reflect the Most Essential - Longchenpa.pdf",
+   "relative_path": "Unread/Longchenpa/Mirror to Reflect the Most Essential - Longchenpa.pdf",
+   "extension": "pdf",
+   "size_bytes": 801246,
+   "modified_utc": "2026-12-14T23:54:04Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Longchenpa/Mirror to Reflect the Most Essential - Longchenpa.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s20c96b48c735404f8ea2d4dd12af6ce0;quickxor=7189255854786ac74f96729816d87fbf97912990",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_30b18c8c4541ce73",
+   "file_name": "Natural Perfection - Longchenpa's Radical Dzogchen - Keith Dowman.pdf",
+   "relative_path": "Unread/Longchenpa/Natural Perfection - Longchenpa's Radical Dzogchen - Keith Dowman.pdf",
+   "extension": "pdf",
+   "size_bytes": 1747379,
+   "modified_utc": "2026-12-14T23:54:07Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Longchenpa/Natural Perfection - Longchenpa's Radical Dzogchen - Keith Dowman.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s02fad83eb47343148b499db21fa74e5c;quickxor=38a941e2539d8c0711959b4579a20e948262f79f",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_c4e8c770698de268",
+   "file_name": "Original Perfection - Vairotsana's Five Early Transmissions - Keith Dowman.pdf",
+   "relative_path": "Unread/Longchenpa/Original Perfection - Vairotsana's Five Early Transmissions - Keith Dowman.pdf",
+   "extension": "pdf",
+   "size_bytes": 821942,
+   "modified_utc": "2026-12-14T23:53:37Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Longchenpa/Original Perfection - Vairotsana's Five Early Transmissions - Keith Dowman.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s5fa3c4d5dd3e4cf3a68dd4d90a3253e4;quickxor=205a6f3baed18865c8c7516feba2ffed01067bb8",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_2f6129ab11c7e8fb",
+   "file_name": "The Precious Treasury of the Basic Space of Phenomena - Longchenpa - Richard Barron.pdf",
+   "relative_path": "Unread/Longchenpa/The Precious Treasury of the Basic Space of Phenomena - Longchenpa - Richard Barron.pdf",
+   "extension": "pdf",
+   "size_bytes": 4968137,
+   "modified_utc": "2026-12-14T23:53:50Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Longchenpa/The Precious Treasury of the Basic Space of Phenomena - Longchenpa - Richard Barron.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sbe57d08b30f4435bb4f547fabe74efcf;quickxor=813c14aae0cf4861c9346dfe75c071e95dbba997",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_93eefd1c29187424",
+   "file_name": "The Precious Treasury of the Fundamental Nature - Longchenpa -  Padmakara Translation Group.pdf",
+   "relative_path": "Unread/Longchenpa/The Precious Treasury of the Fundamental Nature - Longchenpa -  Padmakara Translation Group.pdf",
+   "extension": "pdf",
+   "size_bytes": 2898010,
+   "modified_utc": "2026-12-14T23:53:55Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Longchenpa/The Precious Treasury of the Fundamental Nature - Longchenpa -  Padmakara Translation Group.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sd248d36410d8460182b37332dcb561a9;quickxor=7ef55ac9b4259bea2a1587e78db5587410dcbefd",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_d4c5007224442656",
+   "file_name": "Lotus Sutra -Bukkyō Dendō Kyōkai .pdf",
+   "relative_path": "Unread/Lotus Sutra -Bukkyō Dendō Kyōkai .pdf",
+   "extension": "pdf",
+   "size_bytes": 1562307,
+   "modified_utc": "2026-12-14T23:51:14Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Lotus Sutra -Bukkyō Dendō Kyōkai .pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sb8347d00c46d452085fbd3ecf1e094ab;quickxor=7a21b35f909435770f2f89c459d4c18f9ea4bddd",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_2f43a41073fe9477",
+   "file_name": "Meister Eckhart - Werke I - Quint.pdf",
+   "relative_path": "Unread/Meister Eckhart - Werke I - Quint.pdf",
+   "extension": "pdf",
+   "size_bytes": 10159021,
+   "modified_utc": "2026-12-14T23:50:45Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Meister Eckhart - Werke I - Quint.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s3b1ee90bc5c5441c9b78f54ee7b960fd;quickxor=4652c35a8b0fab668beb186ad63517613840bfb6",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_2cbccb28b3a64ba3",
+   "file_name": "Meister Eckhart - Werke II - Quint.pdf",
+   "relative_path": "Unread/Meister Eckhart - Werke II - Quint.pdf",
+   "extension": "pdf",
+   "size_bytes": 13539618,
+   "modified_utc": "2026-12-14T23:47:26Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Meister Eckhart - Werke II - Quint.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s38be5bbe131745deadab72affdef07d2;quickxor=28a50a8b33191c604b13caa83086594495c742da",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_3b2406809470a70c",
+   "file_name": "Northern School and the Formation of Early Chan Buddhism - John McRae.pdf",
+   "relative_path": "Unread/Northern School and the Formation of Early Chan Buddhism - John McRae.pdf",
+   "extension": "pdf",
+   "size_bytes": 9985043,
+   "modified_utc": "2026-12-14T23:49:12Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Northern School and the Formation of Early Chan Buddhism - John McRae.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s9878d948e5ae406fbfe00ea088dfdb72;quickxor=b285ffe9f9bf9e106fb7453cba65205943d4c653",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_c75718cfe024334c",
+   "file_name": "Ordinary Mind As the Way _ The Hongzhou School and the -- Mario Pocesk.pdf",
+   "relative_path": "Unread/Ordinary Mind As the Way _ The Hongzhou School and the -- Mario Pocesk.pdf",
+   "extension": "pdf",
+   "size_bytes": 2061757,
+   "modified_utc": "2026-12-14T23:47:03Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Ordinary Mind As the Way _ The Hongzhou School and the -- Mario Pocesk.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sb138a3fc1a724a808368a22dbaee363d;quickxor=e3add9158fb70b2b0250d8c5f9321d0dba654c5a",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_919a94c8f88a46f0",
+   "file_name": "Radical Nonduality Gregory Forgues.pdf",
+   "relative_path": "Unread/Radical Nonduality Gregory Forgues.pdf",
+   "extension": "pdf",
+   "size_bytes": 2380379,
+   "modified_utc": "2026-12-14T23:46:47Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Radical Nonduality Gregory Forgues.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sb6b544654aa244b7bd4411f7856abf49;quickxor=83353f7aa9260ac32ad975766142924e213934fb",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_9701feb95d910252",
+   "file_name": "Road to heaven - encounters with Chinese hermits - Red Pine.pdf",
+   "relative_path": "Unread/Road to heaven - encounters with Chinese hermits - Red Pine.pdf",
+   "extension": "pdf",
+   "size_bytes": 15982419,
+   "modified_utc": "2026-12-14T23:47:19Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Road to heaven - encounters with Chinese hermits - Red Pine.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sd6f10d35c97048ee8b309818d577c0d4;quickxor=79237da00c4fef3ee9c08b9f97dd7b7aeb1e3b8b",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_9b611ef4ed6bba91",
+   "file_name": "Shobogenzo _ Zen Essays by Dogen -- Dōgen; Cleary, Thomas F_ -- University of Hawai'i, Honolulu, 1986 -- Honolulu_ University of Hawaii Press -- 9780585250106 -- 6de9a8126f390820bd6a228a94d7cbc2 -- Anna’s Archive.pdf",
+   "relative_path": "Unread/Shobogenzo _ Zen Essays by Dogen -- Dōgen; Cleary, Thomas F_ -- University of Hawai'i, Honolulu, 1986 -- Honolulu_ University of Hawaii Press -- 9780585250106 -- 6de9a8126f390820bd6a228a94d7cbc2 -- Anna’s Archive.pdf",
+   "extension": "pdf",
+   "size_bytes": 4775620,
+   "modified_utc": "2026-12-14T23:51:42Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Shobogenzo _ Zen Essays by Dogen -- Dōgen; Cleary, Thomas F_ -- University of Hawai'i, Honolulu, 1986 -- Honolulu_ University of Hawaii Press -- 9780585250106 -- 6de9a8126f390820bd6a228a94d7cbc2 -- Anna’s Archive.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sedace479b74e4e1fa9158d8605940f7f;quickxor=4cc5cabd83130a68e9f6771a025159bba34f9279",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_598cfd9e70869915",
+   "file_name": "Stonehouse - Red Pine.pdf",
+   "relative_path": "Unread/Stonehouse - Red Pine.pdf",
+   "extension": "pdf",
+   "size_bytes": 15613625,
+   "modified_utc": "2026-12-14T23:49:30Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Stonehouse - Red Pine.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sa34ebb7634594a099e360d9fa8097060;quickxor=3e785ff9da2867ea721be1cd2e2078c83c346a7c",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_8f422b0be15fd80a",
+   "file_name": "Surangama_new_translation.pdf",
+   "relative_path": "Unread/Surangama_new_translation.pdf",
+   "extension": "pdf",
+   "size_bytes": 2770901,
+   "modified_utc": "2026-12-14T23:46:12Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Surangama_new_translation.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s4189fb42feae4c21985468ac6475b944;quickxor=dff7d40edfa1a019b6fc942761e242625735bec0",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_b11712d0ad4e1f3f",
+   "file_name": "Switched-On Living - Easy Ways to Use the Mind - Body - Teplitz, Jerry.pdf",
+   "relative_path": "Unread/Switched-On Living - Easy Ways to Use the Mind - Body - Teplitz, Jerry.pdf",
+   "extension": "pdf",
+   "size_bytes": 5746832,
+   "modified_utc": "2026-12-14T23:47:42Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Switched-On Living - Easy Ways to Use the Mind - Body - Teplitz, Jerry.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s44d9609f561d4d5b9c2891451506f00e;quickxor=bc102dbdb5f0c6814bc3bb9cd28bbfc38d588dd5",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_89ea1a74139289af",
+   "file_name": "The Dharma Bums -- Kerouac, Jack -- 1, 2013 -- Allen & Unwin Pty Ltd -- 9781742697154 -- 5064da1187d58df6f0ed1c1b46ca3466 -- Anna’s Archive.pdf",
+   "relative_path": "Unread/The Dharma Bums -- Kerouac, Jack -- 1, 2013 -- Allen & Unwin Pty Ltd -- 9781742697154 -- 5064da1187d58df6f0ed1c1b46ca3466 -- Anna’s Archive.pdf",
+   "extension": "pdf",
+   "size_bytes": 9650085,
+   "modified_utc": "2026-12-14T23:48:16Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/The Dharma Bums -- Kerouac, Jack -- 1, 2013 -- Allen & Unwin Pty Ltd -- 9781742697154 -- 5064da1187d58df6f0ed1c1b46ca3466 -- Anna’s Archive.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s4a2549aaed8b4107ad8bac23bc7ff3f8;quickxor=916f4a246436a944bc83e5dff28ba8c80850f21a",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_0d857a182c610099",
+   "file_name": "The Five Houses of Zen -- Thomas Cleary -- Shambhala Publications -- 59a053636220c0e963c422e6c4a5e40b -- Anna’s Archive.epub",
+   "relative_path": "Unread/The Five Houses of Zen -- Thomas Cleary -- Shambhala Publications -- 59a053636220c0e963c422e6c4a5e40b -- Anna’s Archive.epub",
+   "extension": "epub",
+   "size_bytes": 1000212,
+   "modified_utc": "2026-12-14T23:47:40Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/The Five Houses of Zen -- Thomas Cleary -- Shambhala Publications -- 59a053636220c0e963c422e6c4a5e40b -- Anna’s Archive.epub",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sbf0d2b68ca8c48ee97e08d901a9a4da5;quickxor=645177d5f2c9bde915549a9997724ff2e3199200",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_bc8a60a68eeeea37",
+   "file_name": "The Records of Mazu and the Making of Classical Chan - Mario Poceski.pdf",
+   "relative_path": "Unread/The Records of Mazu and the Making of Classical Chan - Mario Poceski.pdf",
+   "extension": "pdf",
+   "size_bytes": 2461422,
+   "modified_utc": "2026-12-14T23:48:13Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/The Records of Mazu and the Making of Classical Chan - Mario Poceski.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s32c5707dfa15414e9ad812971cc419cb;quickxor=54c77ad8691e4a9957463c2c99e035fee7e51e79",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_cd6af5162b740001",
+   "file_name": "The admonitions and encouraging words of master Guishan _ -- Thich Nhat Hanh; Laity, Annabel -- Berkeley, California, 2022 -- Palm Leaves Press an -- 9781952692185 -- 47a5f69fbd4efbddfa9003e28efe4821 -- Anna’s Archive.epub",
+   "relative_path": "Unread/The admonitions and encouraging words of master Guishan _ -- Thich Nhat Hanh; Laity, Annabel -- Berkeley, California, 2022 -- Palm Leaves Press an -- 9781952692185 -- 47a5f69fbd4efbddfa9003e28efe4821 -- Anna’s Archive.epub",
+   "extension": "epub",
+   "size_bytes": 1341538,
+   "modified_utc": "2026-12-14T23:49:24Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/The admonitions and encouraging words of master Guishan _ -- Thich Nhat Hanh; Laity, Annabel -- Berkeley, California, 2022 -- Palm Leaves Press an -- 9781952692185 -- 47a5f69fbd4efbddfa9003e28efe4821 -- Anna’s Archive.epub",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s088838720c684c1aa5866399c0c6591e;quickxor=36b51d5523fb7ab78d2f5d70f7c65c827a21e85c",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_ae2fb53855dd675b",
+   "file_name": "The collected songs of Cold Mountain - Red Pine.pdf",
+   "relative_path": "Unread/The collected songs of Cold Mountain - Red Pine.pdf",
+   "extension": "pdf",
+   "size_bytes": 11523057,
+   "modified_utc": "2026-12-14T23:51:46Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/The collected songs of Cold Mountain - Red Pine.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sfda05054a8cf4be9a37439c607e87b9a;quickxor=0164f494773bf856e311669ab2d796fcb0431ec8",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_a8df35bd0caf1d28",
+   "file_name": "The cult of emptiness - Urs App.pdf",
+   "relative_path": "Unread/The cult of emptiness - Urs App.pdf",
+   "extension": "pdf",
+   "size_bytes": 9683424,
+   "modified_utc": "2026-12-14T23:50:58Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/The cult of emptiness - Urs App.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s08fd7fa2ed71439e919d090e121eaca0;quickxor=bcf7cead69b66d4aa3b5ac54dbce845b3b557212",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_c673c9b694926ce6",
+   "file_name": "The letters of Chan master Dahui Pujue - smashing the mind - Broughton, Jeffrey L.pdf",
+   "relative_path": "Unread/The letters of Chan master Dahui Pujue - smashing the mind - Broughton, Jeffrey L.pdf",
+   "extension": "pdf",
+   "size_bytes": 3607405,
+   "modified_utc": "2026-12-14T23:49:50Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/The letters of Chan master Dahui Pujue - smashing the mind - Broughton, Jeffrey L.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sc162f30f3f844abc819741736305108d;quickxor=4b51e64498a835e7892505c0713c0400fda6431d",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_b72c04edc17e0106",
+   "file_name": "Tracking Bodhidharma - A Journey to the Heart of Chinese - Andy Ferguson.pdf",
+   "relative_path": "Unread/Tracking Bodhidharma - A Journey to the Heart of Chinese - Andy Ferguson.pdf",
+   "extension": "pdf",
+   "size_bytes": 2322404,
+   "modified_utc": "2026-12-14T23:47:19Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Tracking Bodhidharma - A Journey to the Heart of Chinese - Andy Ferguson.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s9e909d54facc40489004402f74192e26;quickxor=e0bd18b20c8374184bac7cdd0f083047b7ce683c",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_ceb6efa13de5ac39",
+   "file_name": "Transmission of Light (Denkoroku)_ Zen in the Art of -- by Keizan; translated and with an introduction by Thomas Cleary",
+   "relative_path": "Unread/Transmission of Light (Denkoroku)_ Zen in the Art of -- by Keizan; translated and with an introduction by Thomas Cleary",
+   "extension": null,
+   "size_bytes": 11180654,
+   "modified_utc": "2026-12-14T23:48:35Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Transmission of Light (Denkoroku)_ Zen in the Art of -- by Keizan; translated and with an introduction by Thomas Cleary",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s5d7a9c4625884e60807b2fc98a015c40;quickxor=bdb08fe2e6918f28115dfeac73313edaf0860d77",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_6c1c3e8f559f74ea",
+   "file_name": "Yongming Yanshou's Conception of Chan in the Zongjing Lu - Albert Welter",
+   "relative_path": "Unread/Yongming Yanshou's Conception of Chan in the Zongjing Lu - Albert Welter",
+   "extension": null,
+   "size_bytes": 1970001,
+   "modified_utc": "2026-12-14T23:47:56Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Yongming Yanshou's Conception of Chan in the Zongjing Lu - Albert Welter",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sf4637341512a4bd3a823fe0c2bc8557c;quickxor=c74c18583fbbdbd8c980516bee0eb72baa4dc005",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_fdebd11046f3fae0",
+   "file_name": "Zen Baggage - A Pilgrimage to China - Bill Porter.pdf",
+   "relative_path": "Unread/Zen Baggage - A Pilgrimage to China - Bill Porter.pdf",
+   "extension": "pdf",
+   "size_bytes": 25380029,
+   "modified_utc": "2026-12-14T23:51:15Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Zen Baggage - A Pilgrimage to China - Bill Porter.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sd2273cb07484451aa23141375e896830;quickxor=df29220014c2ff0a26bc94b84380b0f78b939046",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_b0f1df357dd37177",
+   "file_name": "Zen antics _ a hundred stories of enlightenment -- translated and edited by Thomas Cleary.pdf",
+   "relative_path": "Unread/Zen antics _ a hundred stories of enlightenment -- translated and edited by Thomas Cleary.pdf",
+   "extension": "pdf",
+   "size_bytes": 925697,
+   "modified_utc": "2026-12-14T23:50:58Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Zen antics _ a hundred stories of enlightenment -- translated and edited by Thomas Cleary.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sc132b815f6914259a1f96388441efd66;quickxor=fd1be2ada4dabeb75ae306b7a6104a6839ac7129",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_dbb5c85f2c58ce12",
+   "file_name": "Zen's Chinese Heritage - The Masters and Their Teachings - Andrew E_ Ferguson.pdf",
+   "relative_path": "Unread/Zen's Chinese Heritage - The Masters and Their Teachings - Andrew E_ Ferguson.pdf",
+   "extension": "pdf",
+   "size_bytes": 2540600,
+   "modified_utc": "2026-12-14T23:46:33Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/Zen's Chinese Heritage - The Masters and Their Teachings - Andrew E_ Ferguson.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sc546ae75a6f040af8f27791629be8a96;quickxor=ff8b4664f93849b57e26fdcfa97b952cf6dfe8a1",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_f244d34824936554",
+   "file_name": "consciousness and the absolute Nisargadatta Maharaj.pdf",
+   "relative_path": "Unread/consciousness and the absolute Nisargadatta Maharaj.pdf",
+   "extension": "pdf",
+   "size_bytes": 594589,
+   "modified_utc": "2026-12-14T23:48:20Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/consciousness and the absolute Nisargadatta Maharaj.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s74ad34c249d04c0c85646e828a5a2078;quickxor=0fee8e991e01e74228e9df06dcdb865373bbd3b9",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_0dad5f87e708ffc1",
+   "file_name": "surangama.pdf",
+   "relative_path": "Unread/surangama.pdf",
+   "extension": "pdf",
+   "size_bytes": 2044413,
+   "modified_utc": "2026-12-14T23:50:05Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Unread/surangama.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sc99842c89dbe43998b0ea7cf990001af;quickxor=96fa7e61c01511d39ba0e38da0f2a8ec00b59845",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_0d429f47f9e9d79b",
+   "file_name": "Yunmen - Urs App.pdf",
+   "relative_path": "Yunmen - Urs App.pdf",
+   "extension": "pdf",
+   "size_bytes": 8749947,
+   "modified_utc": "2026-12-14T23:44:52Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Yunmen - Urs App.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sa98a85d69bcd4293aa486df3e0110703;quickxor=870cd3b303cf113a147d7336fc0f9dd2b641197e",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_1906f85f122f7f61",
+   "file_name": "Zen Roots - Red Pine.pdf",
+   "relative_path": "Zen Roots - Red Pine.pdf",
+   "extension": "pdf",
+   "size_bytes": 1881403,
+   "modified_utc": "2026-12-14T23:44:53Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Zen Roots - Red Pine.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s5b52cb7a3e2e48c2a0b8ec9f0041dd5b;quickxor=03b9e8af0e2a71de0d354c7d834fca0576782cab",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_dbdf10f46a1c510f",
+   "file_name": "Zen letters - Teachings of Yuanwu - Cleary.pdf",
+   "relative_path": "Zen letters - Teachings of Yuanwu - Cleary.pdf",
+   "extension": "pdf",
+   "size_bytes": 5158096,
+   "modified_utc": "2026-12-14T23:44:43Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/Zen letters - Teachings of Yuanwu - Cleary.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!sf6163e9656d34c46b5bfbd55c1c698ea;quickxor=dd942d7c60ab2d78388e428e83284bd3c8cd0736",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  },
+  {
+   "id": "onedrive_1f44dbc4d74882bb",
+   "file_name": "ellam-ondre-all-is-one.pdf",
+   "relative_path": "ellam-ondre-all-is-one.pdf",
+   "extension": "pdf",
+   "size_bytes": 1147261,
+   "modified_utc": "2026-12-14T23:41:06Z",
+   "title": null,
+   "metadata_status": "not_extracted",
+   "visibility": "geo",
+   "provenance": {
+    "source": "onedrive:books-folder-2026-12/ellam-ondre-all-is-one.pdf",
+    "source_type": "onedrive",
+    "capture_date": "2026-12-17",
+    "sha256": null,
+    "revision": "onedrive-id=6FD351B223437587#6FD351B223437587!s93bc2fe5a6cb47f98787719a6328686b;quickxor=ab9fb9197e0aefcfa2be764600e5ac237cf2e9fe",
+    "rights": {
+     "license": "Unknown (rights not assessed; owner classification pending)",
+     "status": "not_cleared",
+     "public_display_permission": false,
+     "evidence": "Inventory metadata only; no rights classification or license evidence recorded yet.",
+     "attribution": null
+    },
+    "transformation_notes": "None; inventory metadata only (filename, size, modification time, OneDrive item ID and quickxor hash from the read-only rclone listing). No file content opened, extracted or committed.",
+    "review": {
+     "status": "draft",
+     "reviewed_date": null,
+     "reviewer": null
+    }
+   }
+  }
+ ]
+}

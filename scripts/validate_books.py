@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import hashlib
 import json
 import re
 import sys
@@ -28,11 +29,17 @@ SCHEMA_LIBRARY = "chanwiki.books_library.v1"
 SCHEMA_TRANSLATIONS = "chanwiki.books_translations.v1"
 SCHEMA_ARTICLES = "chanwiki.books_articles.v1"
 SCHEMA_ENRICHMENTS = "chanwiki.books_enrichments.v1"
+SCHEMA_INTAKE = "chanwiki.books_intake.v1"
+SCHEMA_INTAKE_LISTING = "chanwiki.books_intake_listing.v1"
 EXPECTED_FILES = {
     "library.json": SCHEMA_LIBRARY,
     "translations.json": SCHEMA_TRANSLATIONS,
     "articles.json": SCHEMA_ARTICLES,
     "enrichments.json": SCHEMA_ENRICHMENTS,
+}
+INTAKE_FILES = {
+    "intake.json": SCHEMA_INTAKE,
+    "intake-listing.json": SCHEMA_INTAKE_LISTING,
 }
 
 ID_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
@@ -41,6 +48,39 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 HTTP_RE = re.compile(r"^https?://")
 UNIT_ID_RE = re.compile(r"^u\d{6}$")
 LB_RE = re.compile(r"^\d{4}[a-z]\d{2}$")
+INTAKE_SOURCE_REF = "onedrive:books-folder-2026-12"
+INTAKE_ID_RE = re.compile(r"^onedrive_[0-9a-f]{16}$")
+INTAKE_REVISION_RE = re.compile(r"^onedrive-id=[^;]+;quickxor=[0-9a-f]{40}$")
+QUICKXOR_RE = re.compile(r"^[0-9a-f]{40}$")
+TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+EXTENSION_RE = re.compile(r"^[a-z0-9]{1,10}$")
+INTAKE_ITEM_KEYS = {
+    "id",
+    "file_name",
+    "relative_path",
+    "extension",
+    "size_bytes",
+    "modified_utc",
+    "title",
+    "metadata_status",
+    "visibility",
+    "provenance",
+}
+FORBIDDEN_TEXT = (
+    "rclone.conf",
+    "/config/rclone",
+    ".config/rclone",
+    "/home/",
+    "/root/",
+    "/srv/",
+    "/etc/",
+    "client_secret",
+    "refresh_token",
+    "access_token",
+    "bearer ",
+    "begin private key",
+    "github_pat_",
+)
 
 VISIBILITY_VALUES = ("public", "geo", "owner")
 SOURCE_TYPE_VALUES = ("onedrive", "public_url", "fixture")
@@ -91,13 +131,59 @@ def _valid_date(value) -> bool:
     return True
 
 
-def validate_provenance(where: str, rec: dict, errors: list[str]) -> None:
+def _valid_nonfuture_date(value) -> bool:
+    if not _valid_date(value):
+        return False
+    return _dt.date.fromisoformat(value) <= _dt.datetime.now(_dt.timezone.utc).date()
+
+
+def _valid_timestamp(value) -> bool:
+    if not isinstance(value, str) or not TIMESTAMP_RE.match(value):
+        return False
+    try:
+        _dt.datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return False
+    return True
+
+
+def intake_item_id(relative_path: str) -> str:
+    """Deterministic id derived from the OneDrive relative path."""
+    digest = hashlib.sha256(relative_path.encode("utf-8")).hexdigest()[:16]
+    return f"onedrive_{digest}"
+
+
+def derive_extension(file_name: str):
+    """Return the lower-case extension without the dot, or None when absent."""
+    if "." not in file_name or file_name.startswith("."):
+        return None
+    ext = file_name.rsplit(".", 1)[1].lower()
+    return ext or None
+
+
+def _scan_forbidden_text(where: str, value, errors: list[str]) -> None:
+    """Reject host paths and secret-looking markers from the intake register/listing."""
+    if isinstance(value, str):
+        low = value.lower()
+        for needle in FORBIDDEN_TEXT:
+            if needle in low:
+                errors.append(f"{where}: forbidden host path/secret-like text {needle!r}")
+                return
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            _scan_forbidden_text(f"{where}.{k}", v, errors)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            _scan_forbidden_text(f"{where}[{i}]", v, errors)
+
+
+def validate_provenance(where: str, rec: dict, errors: list[str], *, require_title: bool = True) -> None:
     """Validate the required source-register fields and fail-closed rights/review rules."""
     rec_id = rec.get("id")
     title = rec.get("title")
     if not _nonempty(rec_id) or not ID_RE.match(rec_id):
         errors.append(f"{where}: missing/invalid id {rec_id!r}")
-    if not _nonempty(title):
+    if require_title and not _nonempty(title):
         errors.append(f"{where}: missing title")
     if rec.get("visibility") not in VISIBILITY_VALUES:
         errors.append(f"{where}: invalid visibility {rec.get('visibility')!r}")
@@ -242,6 +328,257 @@ def validate_sources_shape(where: str, sources, errors: list[str]) -> None:
                 errors.append(f"{sw}: lb_start and lb_end must be paired")
 
 
+def validate_intake_listing(doc) -> list[str]:
+    """Validate the saved read-only rclone listing snapshot (no network, no secrets)."""
+    errors: list[str] = []
+    if not isinstance(doc, dict):
+        return ["intake-listing.json: top-level must be an object"]
+    if doc.get("schema") != SCHEMA_INTAKE_LISTING:
+        errors.append(f"intake-listing.json: bad schema {doc.get('schema')!r}, expected {SCHEMA_INTAKE_LISTING!r}")
+    if not _valid_nonfuture_date(doc.get("captured_date")):
+        errors.append(f"intake-listing.json: invalid/future captured_date {doc.get('captured_date')!r}")
+    if not _nonempty(doc.get("note")):
+        errors.append("intake-listing.json: missing note")
+    for key, expected in (
+        ("remote", "onedrive"),
+        ("folder", "books-folder-2026-12"),
+        ("reference", INTAKE_SOURCE_REF),
+    ):
+        if doc.get(key) != expected:
+            errors.append(f"intake-listing.json: {key} must be {expected!r}")
+    if not _nonempty(doc.get("capture_method")):
+        errors.append("intake-listing.json: missing capture_method")
+    for key in ("note", "capture_method"):
+        _scan_forbidden_text(f"intake-listing.json.{key}", doc.get(key), errors)
+    entries = doc.get("entries")
+    if not isinstance(entries, list) or not entries:
+        errors.append("intake-listing.json: entries must be a non-empty list")
+        return errors
+    seen_paths: set[str] = set()
+    for i, entry in enumerate(entries):
+        where = f"intake-listing.json.entries[{i}]"
+        if not isinstance(entry, dict):
+            errors.append(f"{where}: not an object")
+            continue
+        _scan_forbidden_text(where, entry, errors)
+        allowed = {"Path", "Name", "Size", "ModTime", "IsDir", "ID", "Hashes"}
+        extra = set(entry) - allowed
+        if extra:
+            errors.append(f"{where}: unexpected keys {sorted(extra)}")
+        for key in ("Path", "Name", "Size", "ModTime", "IsDir", "ID"):
+            if key not in entry:
+                errors.append(f"{where}: missing {key}")
+        path = entry.get("Path")
+        name = entry.get("Name")
+        size = entry.get("Size")
+        mod = entry.get("ModTime")
+        is_dir = entry.get("IsDir")
+        item_id = entry.get("ID")
+        if not _nonempty(path):
+            errors.append(f"{where}: missing/invalid Path")
+        else:
+            if path.startswith("/") or "\\" in path or path.endswith("/"):
+                errors.append(f"{where}: invalid relative Path {path!r}")
+            if any(seg in ("", ".", "..") for seg in path.split("/")):
+                errors.append(f"{where}: invalid relative Path {path!r}")
+            if any(ord(c) < 32 for c in path):
+                errors.append(f"{where}: control character in Path")
+            if path in seen_paths:
+                errors.append(f"{where}: duplicate Path {path!r}")
+            seen_paths.add(path)
+            if _nonempty(name) and name != path.split("/")[-1]:
+                errors.append(f"{where}: Name does not match Path basename")
+        if not _nonempty(name) or "/" in name or "\\" in name:
+            errors.append(f"{where}: missing/invalid Name")
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+            errors.append(f"{where}: Size must be a non-negative integer")
+        if not _valid_timestamp(mod):
+            errors.append(f"{where}: invalid ModTime {mod!r}")
+        if not isinstance(is_dir, bool):
+            errors.append(f"{where}: IsDir must be boolean")
+        if not _nonempty(item_id):
+            errors.append(f"{where}: missing/invalid ID")
+        hashes = entry.get("Hashes")
+        if is_dir is False:
+            if not isinstance(hashes, dict) or not isinstance(hashes.get("quickxor"), str) or not QUICKXOR_RE.match(hashes["quickxor"]):
+                errors.append(f"{where}: file entry missing valid Hashes.quickxor")
+        elif hashes is not None and not isinstance(hashes, dict):
+            errors.append(f"{where}: Hashes must be an object")
+    return errors
+
+
+def validate_intake_register(doc) -> list[str]:
+    """Validate the committed fail-closed OneDrive intake source register."""
+    errors: list[str] = []
+    if not isinstance(doc, dict):
+        return ["intake.json: top-level must be an object"]
+    if doc.get("schema") != SCHEMA_INTAKE:
+        errors.append(f"intake.json: bad schema {doc.get('schema')!r}, expected {SCHEMA_INTAKE!r}")
+    captured = doc.get("captured_date")
+    if not _valid_nonfuture_date(captured):
+        errors.append(f"intake.json: invalid/future captured_date {captured!r}")
+    if not _nonempty(doc.get("note")):
+        errors.append("intake.json: missing note")
+    _scan_forbidden_text("intake.json.note", doc.get("note"), errors)
+    source = doc.get("source")
+    if not isinstance(source, dict):
+        errors.append("intake.json: missing source object")
+    else:
+        for key, expected in (
+            ("remote", "onedrive"),
+            ("folder", "books-folder-2026-12"),
+            ("reference", INTAKE_SOURCE_REF),
+        ):
+            if source.get(key) != expected:
+                errors.append(f"intake.json.source: {key} must be {expected!r}")
+        for key in ("capture_method", "hash_note"):
+            if not _nonempty(source.get(key)):
+                errors.append(f"intake.json.source: missing {key}")
+        _scan_forbidden_text("intake.json.source", source, errors)
+    items = doc.get("items")
+    if not isinstance(items, list) or not items:
+        errors.append("intake.json: items must be a non-empty list")
+        return errors
+    counts = doc.get("counts")
+    if not isinstance(counts, dict):
+        errors.append("intake.json: missing counts object")
+    else:
+        for key in ("files", "directories", "total_bytes"):
+            if not isinstance(counts.get(key), int) or isinstance(counts.get(key), bool) or counts[key] < 0:
+                errors.append(f"intake.json.counts: {key} must be a non-negative integer")
+        if counts.get("files") != len(items):
+            errors.append(f"intake.json.counts.files {counts.get('files')!r} != items count {len(items)}")
+
+    seen_ids: set[str] = set()
+    seen_paths: set[str] = set()
+    total_bytes = 0
+    for i, item in enumerate(items):
+        where = f"intake.json.items[{i}]"
+        if not isinstance(item, dict):
+            errors.append(f"{where}: not an object")
+            continue
+        _scan_forbidden_text(where, item, errors)
+        keys = set(item)
+        missing = INTAKE_ITEM_KEYS - keys
+        extra = keys - INTAKE_ITEM_KEYS
+        if missing:
+            errors.append(f"{where}: missing keys {sorted(missing)}")
+        if extra:
+            errors.append(f"{where}: unexpected keys {sorted(extra)}")
+        validate_provenance(where, item, errors, require_title=False)
+        item_id = item.get("id")
+        if not isinstance(item_id, str) or not INTAKE_ID_RE.match(item_id):
+            errors.append(f"{where}: invalid intake id {item_id!r}")
+        file_name = item.get("file_name")
+        rel_path = item.get("relative_path")
+        if not _nonempty(file_name) or "/" in file_name or "\\" in file_name or any(ord(c) < 32 for c in file_name):
+            errors.append(f"{where}: invalid file_name {file_name!r}")
+        if not _nonempty(rel_path) or rel_path.startswith("/") or "\\" in rel_path or rel_path.endswith("/"):
+            errors.append(f"{where}: invalid relative_path {rel_path!r}")
+        else:
+            segs = rel_path.split("/")
+            if any(seg in ("", ".", "..") for seg in segs) or any(ord(c) < 32 for c in rel_path):
+                errors.append(f"{where}: invalid relative_path {rel_path!r}")
+            if _nonempty(file_name) and segs[-1] != file_name:
+                errors.append(f"{where}: file_name does not match relative_path basename")
+            if rel_path in seen_paths:
+                errors.append(f"{where}: duplicate relative_path {rel_path!r}")
+            seen_paths.add(rel_path)
+            if isinstance(item_id, str) and item_id != intake_item_id(rel_path):
+                errors.append(f"{where}: id does not match deterministic path id for {rel_path!r}")
+        if isinstance(item_id, str):
+            if item_id in seen_ids:
+                errors.append(f"{where}: duplicate intake id {item_id!r}")
+            seen_ids.add(item_id)
+        ext = item.get("extension")
+        expected_ext = derive_extension(file_name) if _nonempty(file_name) else None
+        if ext is not None and (not isinstance(ext, str) or not EXTENSION_RE.match(ext)):
+            errors.append(f"{where}: invalid extension {ext!r}")
+        if ext != expected_ext:
+            errors.append(f"{where}: extension {ext!r} differs from file_name extension {expected_ext!r}")
+        size = item.get("size_bytes")
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+            errors.append(f"{where}: size_bytes must be a non-negative integer")
+        else:
+            total_bytes += size
+        if not _valid_timestamp(item.get("modified_utc")):
+            errors.append(f"{where}: invalid modified_utc {item.get('modified_utc')!r}")
+        if item.get("title") is not None:
+            errors.append(f"{where}: intake title must be null (bibliographic metadata not extracted)")
+        if item.get("metadata_status") != "not_extracted":
+            errors.append(f"{where}: metadata_status must be 'not_extracted'")
+        if item.get("visibility") not in ("geo", "owner"):
+            errors.append(f"{where}: intake item must stay geo/owner-restricted, got {item.get('visibility')!r}")
+        prov = item.get("provenance")
+        if isinstance(prov, dict):
+            if prov.get("source_type") != "onedrive":
+                errors.append(f"{where}: intake source_type must be 'onedrive'")
+            if _nonempty(rel_path) and prov.get("source") != f"{INTAKE_SOURCE_REF}/{rel_path}":
+                errors.append(f"{where}: provenance.source must match relative_path under {INTAKE_SOURCE_REF}")
+            if prov.get("capture_date") != captured:
+                errors.append(f"{where}: provenance.capture_date must match register captured_date")
+            rev = prov.get("revision")
+            if not isinstance(rev, str) or not INTAKE_REVISION_RE.match(rev):
+                errors.append(f"{where}: provenance.revision must record OneDrive item id and quickxor hash (onedrive-id=<ID>;quickxor=<40hex>)")
+            rights = prov.get("rights")
+            if isinstance(rights, dict):
+                if rights.get("status") != "not_cleared":
+                    errors.append(f"{where}: intake item must have rights.status not_cleared (fail-closed)")
+                if rights.get("public_display_permission") is not False:
+                    errors.append(f"{where}: intake item must have public_display_permission false")
+            review = prov.get("review")
+            if isinstance(review, dict):
+                if review.get("status") != "draft":
+                    errors.append(f"{where}: intake item must remain review.status draft")
+                if review.get("reviewed_date") is not None or review.get("reviewer") is not None:
+                    errors.append(f"{where}: intake draft review must not carry reviewed_date/reviewer")
+    if isinstance(counts, dict) and isinstance(counts.get("total_bytes"), int) and counts["total_bytes"] != total_bytes:
+        errors.append(f"intake.json.counts.total_bytes {counts['total_bytes']!r} != item size sum {total_bytes}")
+    return errors
+
+
+def validate_intake_consistency(listing_doc, intake_doc) -> list[str]:
+    """Ensure the committed register is exactly derived from the saved listing snapshot."""
+    errors: list[str] = []
+    if not isinstance(listing_doc, dict) or not isinstance(intake_doc, dict):
+        return ["intake consistency: listing/register not objects"]
+    if listing_doc.get("captured_date") != intake_doc.get("captured_date"):
+        errors.append("intake consistency: listing and register captured_date differ")
+    entries = listing_doc.get("entries")
+    items = intake_doc.get("items")
+    if not isinstance(entries, list) or not isinstance(items, list):
+        return errors
+    listing_files = {e.get("Path"): e for e in entries if isinstance(e, dict) and e.get("IsDir") is False}
+    listing_dirs = [e for e in entries if isinstance(e, dict) and e.get("IsDir") is True]
+    register_files = {it.get("relative_path"): it for it in items if isinstance(it, dict)}
+    counts = intake_doc.get("counts") or {}
+    if isinstance(counts, dict):
+        if counts.get("files") != len(listing_files):
+            errors.append(f"intake consistency: counts.files {counts.get('files')!r} != listing file count {len(listing_files)}")
+        if counts.get("directories") != len(listing_dirs):
+            errors.append(f"intake consistency: counts.directories {counts.get('directories')!r} != listing directory count {len(listing_dirs)}")
+        expected_bytes = sum(e.get("Size", 0) for e in listing_files.values() if isinstance(e.get("Size"), int))
+        if counts.get("total_bytes") != expected_bytes:
+            errors.append(f"intake consistency: counts.total_bytes {counts.get('total_bytes')!r} != listing total {expected_bytes}")
+    missing = sorted(set(listing_files) - set(register_files))
+    extra = sorted(set(register_files) - set(listing_files))
+    for path in missing:
+        errors.append(f"intake consistency: listing file missing from register: {path!r}")
+    for path in extra:
+        errors.append(f"intake consistency: register item not in listing: {path!r}")
+    for path in sorted(set(listing_files) & set(register_files)):
+        entry = listing_files[path]
+        item = register_files[path]
+        if item.get("size_bytes") != entry.get("Size"):
+            errors.append(f"intake consistency: size mismatch for {path!r}")
+        if item.get("modified_utc") != entry.get("ModTime"):
+            errors.append(f"intake consistency: modified_utc mismatch for {path!r}")
+        expected_rev = f"onedrive-id={entry.get('ID')};quickxor={(entry.get('Hashes') or {}).get('quickxor')}"
+        if ((item.get("provenance") or {}).get("revision")) != expected_rev:
+            errors.append(f"intake consistency: revision mismatch for {path!r}")
+    return errors
+
+
 def _load_json(path: Path, errors: list[str], label: str):
     if not path.exists():
         errors.append(f"{label}: missing file {path}")
@@ -258,6 +595,7 @@ def validate_books(
     corpus_dir: Path = DEFAULT_CORPUS,
     manifest_path: Path = DEFAULT_MANIFEST,
     curated_dir: Path = DEFAULT_CURATED,
+    intake_required: bool = True,
 ) -> list[str]:
     errors: list[str] = []
     books_dir = Path(books_dir)
@@ -283,7 +621,7 @@ def validate_books(
         errors.append("curated masters.json missing/unusable")
 
     docs: dict[str, dict] = {}
-    expected_names = set(EXPECTED_FILES)
+    expected_names = set(EXPECTED_FILES) | set(INTAKE_FILES)
     if not books_dir.is_dir():
         errors.append(f"books directory missing: {books_dir}")
     else:
@@ -304,6 +642,27 @@ def validate_books(
             if not _nonempty(doc.get("note")):
                 errors.append(f"{fname}: missing note")
             docs[fname] = doc
+
+    intake_docs: dict[str, dict] = {}
+    for fname in INTAKE_FILES:
+        path = books_dir / fname
+        if not path.exists():
+            if intake_required:
+                errors.append(f"{fname}: missing file {path}")
+            continue
+        doc = _load_json(path, errors, fname)
+        if doc is None:
+            continue
+        if not isinstance(doc, dict):
+            errors.append(f"{fname}: top-level must be an object")
+            continue
+        intake_docs[fname] = doc
+        if fname == "intake.json":
+            errors.extend(validate_intake_register(doc))
+        else:
+            errors.extend(validate_intake_listing(doc))
+    if "intake.json" in intake_docs and "intake-listing.json" in intake_docs:
+        errors.extend(validate_intake_consistency(intake_docs["intake-listing.json"], intake_docs["intake.json"]))
 
     library = docs.get("library.json", {})
     translations_doc = docs.get("translations.json", {})
@@ -602,12 +961,19 @@ def validate_books(
             continue
         check_sources(where, rec)
 
+    # ---- intake ids stay unique across the layer and out of the witness corpus ----
+    intake_ids: list[str] = []
+    for item in (intake_docs.get("intake.json") or {}).get("items") or []:
+        if isinstance(item, dict) and isinstance(item.get("id"), str):
+            intake_ids.append(item["id"])
+            if item["id"] in registry:
+                errors.append(f"intake.json: id {item['id']!r} duplicates a layer record id")
     # ---- no book-layer ids/names mixed into the witness corpus ----
     if corpus_dir.is_dir():
-        for fname in EXPECTED_FILES:
+        for fname in set(EXPECTED_FILES) | set(INTAKE_FILES):
             if (corpus_dir / fname).exists():
                 errors.append(f"book layer file {fname!r} found inside witness corpus directory")
-        for rid in registry:
+        for rid in list(registry) + intake_ids:
             if (corpus_dir / f"{rid}.json").exists():
                 errors.append(f"book-layer id {rid!r} collides with a witness corpus file")
     return errors
@@ -638,10 +1004,14 @@ def main(argv: list[str] | None = None) -> int:
         "articles": len(docs["articles.json"].get("articles") or []),
         "enrichments": len(docs["enrichments.json"].get("enrichments") or []),
     }
+    intake_path = args.books / "intake.json"
+    if intake_path.exists():
+        intake = json.loads(intake_path.read_text(encoding="utf-8"))
+        counts["intake_items"] = len(intake.get("items") or [])
     print(
         "OK book layer: "
         + " | ".join(f"{k}={v}" for k, v in counts.items())
-        + " | separation, provenance, rights, review and visibility checked"
+        + " | separation, provenance, rights, review, visibility and intake checked"
     )
     return 0
 

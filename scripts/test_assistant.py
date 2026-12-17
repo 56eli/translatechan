@@ -454,7 +454,7 @@ def test_owner_reset(td: Path):
     status = json.loads(proc.stdout.strip())
     assert status["available"] is True
     ledger = json.loads((td / "ledger.json").read_text(encoding="utf-8"))
-    assert ledger["day"] == "2026-12-16" and ledger["requests"] == 0
+    assert ledger["day"] == datetime.now(timezone.utc).strftime("%Y-%m-%d") and ledger["requests"] == 0
     assert ledger["client_requests"] == {} and ledger["frozen"] is False
 
 
