@@ -32,10 +32,24 @@ Interpretation against the seven numbered options (implementation notes, not own
 - **6A** Deploy the updated static site when ready; the orchestrator/owner handles deploy, not this repository work.
 - **7A** A separate scoped botrunner host work order is approved in principle for backend ingestion service/storage/geo/Caddy/secrets when that stage is reached; it is not part of this repository layer and no host/container/Caddy/secret changes are made here.
 
+Later on 2026-12-17 UTC the owner scope-filtered the project and directed deletion from the raw source register (verbatim):
+
+```text
+Remove the Not Used and Owner Check items from the chanwiki project
+
+Keep The Dharma Bums
+```
+
+```text
+delete it from the raw geo source register
+```
+
+The committed geo register/listing therefore contain the 62-file project-scoped subset (28 non-project items removed; The Dharma Bums retained).
+
 ## Current state
 
-- `data/books/intake.json` — schema `chanwiki.books_intake.v1`, fail-closed geo-only source register of the owner OneDrive books intake: 90 files in 5 directories, 488,737,492 bytes, captured 2026-12-17 UTC from read-only `onedrive:books-folder-2026-12` metadata. No file contents, extracted text, scans, or copyrighted material are committed.
-- `data/books/intake-listing.json` — schema `chanwiki.books_intake_listing.v1`, saved read-only rclone `lsjson --recursive --hash --no-mimetype` metadata snapshot (relative paths, sizes, modification times, OneDrive item IDs, quickxor hashes). No credentials or host paths.
+- `data/books/intake.json` — schema `chanwiki.books_intake.v1`, fail-closed geo-only source register of the owner OneDrive books intake project subset: 62 files in 2 directories, 348,657,475 bytes, captured 2026-12-17 UTC from read-only `onedrive:books-folder-2026-12` metadata. No file contents, extracted text, scans, or copyrighted material are committed.
+- `data/books/intake-listing.json` — schema `chanwiki.books_intake_listing.v1`, owner-scoped read-only rclone `lsjson --recursive --hash --no-mimetype` metadata snapshot (relative paths, sizes, modification times, OneDrive item IDs, quickxor hashes). No credentials or host paths.
 - `data/books/library.json` — schema `chanwiki.books_library.v1`, empty `books` and `related_reading` lists.
 - `data/books/translations.json` — schema `chanwiki.books_translations.v1`, empty `translations` list.
 - `data/books/articles.json` — schema `chanwiki.books_articles.v1`, empty `articles` list.
@@ -49,7 +63,7 @@ The layer is separate from the CBETA witness corpus. Book, translation, article 
 
 ## OneDrive intake source register
 
-The owner OneDrive collection in `onedrive:books-folder-2026-12` was enumerated recursively read-only (2026-12-17 UTC) via the existing docIT rclone remote: 90 files, 5 directories, 488,737,492 bytes across PDF, EPUB, DOCX and ODT files plus four extensionless files. The saved snapshot records only metadata; no original file, extracted text, scan or copyrighted content is in Git.
+The owner OneDrive collection in `onedrive:books-folder-2026-12` was enumerated recursively read-only (2026-12-17 UTC) via the existing docIT rclone remote: the original capture had 90 files in 5 directories (488,737,492 bytes). The committed register/listing hold the owner-scoped project subset after 28 non-project items were deleted from the raw source register: 62 files in 2 directories (348,657,475 bytes; 56 PDF, 3 EPUB, 3 extensionless). The saved snapshot records only metadata; no original file, extracted text, scan or copyrighted content is in Git.
 
 Every intake item records:
 
@@ -172,7 +186,7 @@ Implemented in `scripts/validate_books.py` and used by `scripts/build_site.py` a
 
 ## Remaining milestones
 
-- **Owner rights classification:** classify the 90 intake items (or a slice) with recorded license/permission evidence and choose what may become public metadata/link-only or rights-cleared content; drafts stay unpublished until owner/reviewer approval (decision 4A).
+- **Owner rights classification:** classify the 62 project intake items (or a slice) with recorded license/permission evidence and choose what may become public metadata/link-only or rights-cleared content; drafts stay unpublished until owner/reviewer approval (decision 4A).
 - **Public online books (decision 3A):** later prioritize clearly public-domain/open-licensed editions with recorded rights evidence per item.
 - **Content and review:** reference/book records, translations aligned to witness locators where possible (whole-work fallback), reviewed Chan Wiki articles, and Chan Masters enrichments; extraction/OCR/transformation notes and citations recorded, no auto-publish; scans/media public display stays deferred / geo-only (decision 5).
 - **Discovery and assistant:** public vs `geo`/owner search/citation/retrieval separation and assistant approved retrieval scope.

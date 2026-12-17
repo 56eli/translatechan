@@ -1,108 +1,12 @@
 {
  "schema": "chanwiki.books_intake_listing.v1",
  "captured_date": "2026-12-17",
- "note": "Read-only rclone lsjson metadata snapshot for onedrive:books-folder-2026-12 captured 2026-12-17 UTC via the existing docIT rclone remote. Metadata only (relative paths, sizes, modification times, OneDrive item IDs and quickxor hashes); no file contents, credentials or host paths. Entries sorted by Path for determinism.",
+ "note": "Owner-scoped read-only rclone lsjson metadata snapshot for onedrive:books-folder-2026-12 captured 2026-12-17 UTC. Scope-filtered subset for the Chan Wiki project (28 non-project items removed from the original 90-file capture per owner direction); metadata only (relative paths, sizes, modification times, OneDrive item IDs and quickxor hashes); no file contents, credentials or host paths. Entries sorted by Path for determinism.",
  "remote": "onedrive",
  "folder": "books-folder-2026-12",
  "reference": "onedrive:books-folder-2026-12",
  "capture_method": "rclone lsjson onedrive:books-folder-2026-12 --recursive --hash --no-mimetype (read-only metadata listing; no files downloaded or opened)",
  "entries": [
-  {
-   "Path": "ACIM",
-   "Name": "ACIM",
-   "Size": 50266943,
-   "ModTime": "2026-12-14T23:40:44Z",
-   "IsDir": true,
-   "ID": "6FD351B223437587#6FD351B223437587!s1dc82942454341b4bc7bca64040ce777"
-  },
-  {
-   "Path": "ACIM/A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.epub",
-   "Name": "A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.epub",
-   "Size": 2364522,
-   "ModTime": "2026-12-14T23:45:10Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s44dfcb9198994733918d8d8f75dc7b61",
-   "Hashes": {
-    "quickxor": "a42bff1af01275a1088145566789e3df614d8a3d"
-   }
-  },
-  {
-   "Path": "ACIM/A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.pdf",
-   "Name": "A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.pdf",
-   "Size": 9796871,
-   "ModTime": "2026-12-14T23:46:32Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sf706916429224e349c4580eb254cb38b",
-   "Hashes": {
-    "quickxor": "cadc24ff600392a21597da6477e6611a9b00b96f"
-   }
-  },
-  {
-   "Path": "ACIM/A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.epub",
-   "Name": "A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.epub",
-   "Size": 1188990,
-   "ModTime": "2026-12-14T23:45:23Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sa7e06565824346bda76cd1ecc879444d",
-   "Hashes": {
-    "quickxor": "fab3ae3962ff1caca3020645e5c177d4d5361db3"
-   }
-  },
-  {
-   "Path": "ACIM/A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.pdf",
-   "Name": "A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.pdf",
-   "Size": 3902910,
-   "ModTime": "2026-12-14T23:45:44Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s9a54f4d9b31b437d81f2d9fabf36e1b7",
-   "Hashes": {
-    "quickxor": "05c5d1f6f93b3e66723a6e6fe61a38570d3b18fa"
-   }
-  },
-  {
-   "Path": "ACIM/A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.epub",
-   "Name": "A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.epub",
-   "Size": 1181792,
-   "ModTime": "2026-12-14T23:45:52Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s7f917604e8ad4fb68302df9ff6e3f707",
-   "Hashes": {
-    "quickxor": "3ebccac5ce6bf1d23e71497749664546d061133f"
-   }
-  },
-  {
-   "Path": "ACIM/A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.pdf",
-   "Name": "A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.pdf",
-   "Size": 8845753,
-   "ModTime": "2026-12-14T23:46:15Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sbc05d6aff8dc466cb464421fdc463fed",
-   "Hashes": {
-    "quickxor": "107a274719a98d1632c313770e8f5a9bbcad8bba"
-   }
-  },
-  {
-   "Path": "ACIM/A Course in Miracles - Sparkly.pdf",
-   "Name": "A Course in Miracles - Sparkly.pdf",
-   "Size": 11076086,
-   "ModTime": "2026-12-14T23:45:45Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s48d954c86e924e228491b0023d1419eb",
-   "Hashes": {
-    "quickxor": "64c0cfef7c4bd19ac30d1186fe22c05792361f85"
-   }
-  },
-  {
-   "Path": "ACIM/A Course in Miracles - Urtext Manuscripts vol7.pdf",
-   "Name": "A Course in Miracles - Urtext Manuscripts vol7.pdf",
-   "Size": 11910019,
-   "ModTime": "2026-12-14T23:45:39Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s374f8fd0e5b249ea865feffa8799a202",
-   "Hashes": {
-    "quickxor": "065d5680d6ffea4e4d3b7ab1d712f7139a230240"
-   }
-  },
   {
    "Path": "Book of Serenity.pdf",
    "Name": "Book of Serenity.pdf",
@@ -225,17 +129,6 @@
    }
   },
   {
-   "Path": "Nonviolent Communication -  - Marshall B Rosenberg.pdf",
-   "Name": "Nonviolent Communication -  - Marshall B Rosenberg.pdf",
-   "Size": 1547819,
-   "ModTime": "2026-12-14T23:42:24Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s48577f3f37f749b497d16ddb233c2b30",
-   "Hashes": {
-    "quickxor": "a108bbd7f670199595d6fb1adc919f1130b23b51"
-   }
-  },
-  {
    "Path": "Platform Sutra - Red Pine.pdf",
    "Name": "Platform Sutra - Red Pine.pdf",
    "Size": 3564663,
@@ -244,36 +137,6 @@
    "ID": "6FD351B223437587#6FD351B223437587!s942866e27cc54d3bab06a5a725a51c6e",
    "Hashes": {
     "quickxor": "40e95e51d8f1569e1cd6e83327c6c1f619d923ad"
-   }
-  },
-  {
-   "Path": "Prior To Consciousness - Nisargadatta Maharaj.pdf",
-   "Name": "Prior To Consciousness - Nisargadatta Maharaj.pdf",
-   "Size": 1201491,
-   "ModTime": "2026-12-14T23:42:30Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sfb8f2c4061a54d0da5a3bce49d2a25fb",
-   "Hashes": {
-    "quickxor": "7f52e2794dbdc63270b522baa8e01055020fcd9c"
-   }
-  },
-  {
-   "Path": "Quotables",
-   "Name": "Quotables",
-   "Size": 73432,
-   "ModTime": "2026-12-14T23:40:44Z",
-   "IsDir": true,
-   "ID": "6FD351B223437587#6FD351B223437587!sa0be521d55364cdfb0ab036df93ddb8f"
-  },
-  {
-   "Path": "Quotables/Quotables.odt",
-   "Name": "Quotables.odt",
-   "Size": 73432,
-   "ModTime": "2026-12-14T23:44:52Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sfa4578fe274548bdbba4d0aab338ddc5",
-   "Hashes": {
-    "quickxor": "4eb29195ccdd734dea41a42c5a4f42d587a5bf2c"
    }
   },
   {
@@ -296,28 +159,6 @@
    "ID": "6FD351B223437587#6FD351B223437587!s9628117006c84c3dba009f4485b8aad2",
    "Hashes": {
     "quickxor": "92672c58d8f8a1ec27d29bfd49a57a93ecbe9f6f"
-   }
-  },
-  {
-   "Path": "Seeing That Frees - EDITS AND REFLECTIONS for the 2016 revised edition.docx",
-   "Name": "Seeing That Frees - EDITS AND REFLECTIONS for the 2016 revised edition.docx",
-   "Size": 1028508,
-   "ModTime": "2025-07-01T19:12:27Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s66994ee781a64db1986d7da422d59fac",
-   "Hashes": {
-    "quickxor": "95c018b1e61aa3d5efb5a935fb0efba9a24d4008"
-   }
-  },
-  {
-   "Path": "Seeing that frees - Robert Burbea.pdf",
-   "Name": "Seeing that frees - Robert Burbea.pdf",
-   "Size": 2076948,
-   "ModTime": "2026-12-14T23:42:57Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s320e677da506499780f82858c218377b",
-   "Hashes": {
-    "quickxor": "92fb7a8d69e816cafc2037f1a8df15a9bd44c81f"
    }
   },
   {
@@ -601,113 +442,6 @@
    }
   },
   {
-   "Path": "Unread/Gospel of Ramakrishna (spelling mistakes).pdf",
-   "Name": "Gospel of Ramakrishna (spelling mistakes).pdf",
-   "Size": 11215406,
-   "ModTime": "2026-12-14T23:49:29Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!se60662272695409a963b6a929760da4f",
-   "Hashes": {
-    "quickxor": "713508e5d0bee869e2704bbc0f28bc191e44f8c0"
-   }
-  },
-  {
-   "Path": "Unread/I Am Unborn - Nisargadatta Maharaj.pdf",
-   "Name": "I Am Unborn - Nisargadatta Maharaj.pdf",
-   "Size": 425380,
-   "ModTime": "2026-12-14T23:47:50Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sff2394555458495fa27f734dceaa7bab",
-   "Hashes": {
-    "quickxor": "67f03ce28d9e337f1484cfaee2770ce8e6d3434f"
-   }
-  },
-  {
-   "Path": "Unread/Longchenpa",
-   "Name": "Longchenpa",
-   "Size": 38676390,
-   "ModTime": "2026-12-14T23:40:46Z",
-   "IsDir": true,
-   "ID": "6FD351B223437587#6FD351B223437587!s39b47643b20a4905acd7843d50006fcb"
-  },
-  {
-   "Path": "Unread/Longchenpa/A Treasure Trove of Scriptural Transmission - Basic Space -  Klon-Chen-Pa Dri-Med Od-Zer",
-   "Name": "A Treasure Trove of Scriptural Transmission - Basic Space -  Klon-Chen-Pa Dri-Med Od-Zer",
-   "Size": 26855347,
-   "ModTime": "2026-12-14T23:54:35Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sc5eafa47bb834ec99e21a8afcf48dd39",
-   "Hashes": {
-    "quickxor": "1d684c8e4747c1c50766d8c932e3b7af7808a118"
-   }
-  },
-  {
-   "Path": "Unread/Longchenpa/Longchenpa's - Advice from the Heart.pdf",
-   "Name": "Longchenpa's - Advice from the Heart.pdf",
-   "Size": 584329,
-   "ModTime": "2026-12-14T23:53:56Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s5e1ebbf6827c4bcba846a9cdf00768f8",
-   "Hashes": {
-    "quickxor": "9fc7363763245fd636dca2744d5555bbc35c087a"
-   }
-  },
-  {
-   "Path": "Unread/Longchenpa/Mirror to Reflect the Most Essential - Longchenpa.pdf",
-   "Name": "Mirror to Reflect the Most Essential - Longchenpa.pdf",
-   "Size": 801246,
-   "ModTime": "2026-12-14T23:54:04Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s20c96b48c735404f8ea2d4dd12af6ce0",
-   "Hashes": {
-    "quickxor": "7189255854786ac74f96729816d87fbf97912990"
-   }
-  },
-  {
-   "Path": "Unread/Longchenpa/Natural Perfection - Longchenpa's Radical Dzogchen - Keith Dowman.pdf",
-   "Name": "Natural Perfection - Longchenpa's Radical Dzogchen - Keith Dowman.pdf",
-   "Size": 1747379,
-   "ModTime": "2026-12-14T23:54:07Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s02fad83eb47343148b499db21fa74e5c",
-   "Hashes": {
-    "quickxor": "38a941e2539d8c0711959b4579a20e948262f79f"
-   }
-  },
-  {
-   "Path": "Unread/Longchenpa/Original Perfection - Vairotsana's Five Early Transmissions - Keith Dowman.pdf",
-   "Name": "Original Perfection - Vairotsana's Five Early Transmissions - Keith Dowman.pdf",
-   "Size": 821942,
-   "ModTime": "2026-12-14T23:53:37Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s5fa3c4d5dd3e4cf3a68dd4d90a3253e4",
-   "Hashes": {
-    "quickxor": "205a6f3baed18865c8c7516feba2ffed01067bb8"
-   }
-  },
-  {
-   "Path": "Unread/Longchenpa/The Precious Treasury of the Basic Space of Phenomena - Longchenpa - Richard Barron.pdf",
-   "Name": "The Precious Treasury of the Basic Space of Phenomena - Longchenpa - Richard Barron.pdf",
-   "Size": 4968137,
-   "ModTime": "2026-12-14T23:53:50Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sbe57d08b30f4435bb4f547fabe74efcf",
-   "Hashes": {
-    "quickxor": "813c14aae0cf4861c9346dfe75c071e95dbba997"
-   }
-  },
-  {
-   "Path": "Unread/Longchenpa/The Precious Treasury of the Fundamental Nature - Longchenpa -  Padmakara Translation Group.pdf",
-   "Name": "The Precious Treasury of the Fundamental Nature - Longchenpa -  Padmakara Translation Group.pdf",
-   "Size": 2898010,
-   "ModTime": "2026-12-14T23:53:55Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sd248d36410d8460182b37332dcb561a9",
-   "Hashes": {
-    "quickxor": "7ef55ac9b4259bea2a1587e78db5587410dcbefd"
-   }
-  },
-  {
    "Path": "Unread/Lotus Sutra -Bukkyō Dendō Kyōkai .pdf",
    "Name": "Lotus Sutra -Bukkyō Dendō Kyōkai .pdf",
    "Size": 1562307,
@@ -716,28 +450,6 @@
    "ID": "6FD351B223437587#6FD351B223437587!sb8347d00c46d452085fbd3ecf1e094ab",
    "Hashes": {
     "quickxor": "7a21b35f909435770f2f89c459d4c18f9ea4bddd"
-   }
-  },
-  {
-   "Path": "Unread/Meister Eckhart - Werke I - Quint.pdf",
-   "Name": "Meister Eckhart - Werke I - Quint.pdf",
-   "Size": 10159021,
-   "ModTime": "2026-12-14T23:50:45Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s3b1ee90bc5c5441c9b78f54ee7b960fd",
-   "Hashes": {
-    "quickxor": "4652c35a8b0fab668beb186ad63517613840bfb6"
-   }
-  },
-  {
-   "Path": "Unread/Meister Eckhart - Werke II - Quint.pdf",
-   "Name": "Meister Eckhart - Werke II - Quint.pdf",
-   "Size": 13539618,
-   "ModTime": "2026-12-14T23:47:26Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s38be5bbe131745deadab72affdef07d2",
-   "Hashes": {
-    "quickxor": "28a50a8b33191c604b13caa83086594495c742da"
    }
   },
   {
@@ -760,17 +472,6 @@
    "ID": "6FD351B223437587#6FD351B223437587!sb138a3fc1a724a808368a22dbaee363d",
    "Hashes": {
     "quickxor": "e3add9158fb70b2b0250d8c5f9321d0dba654c5a"
-   }
-  },
-  {
-   "Path": "Unread/Radical Nonduality Gregory Forgues.pdf",
-   "Name": "Radical Nonduality Gregory Forgues.pdf",
-   "Size": 2380379,
-   "ModTime": "2026-12-14T23:46:47Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!sb6b544654aa244b7bd4411f7856abf49",
-   "Hashes": {
-    "quickxor": "83353f7aa9260ac32ad975766142924e213934fb"
    }
   },
   {
@@ -815,17 +516,6 @@
    "ID": "6FD351B223437587#6FD351B223437587!s4189fb42feae4c21985468ac6475b944",
    "Hashes": {
     "quickxor": "dff7d40edfa1a019b6fc942761e242625735bec0"
-   }
-  },
-  {
-   "Path": "Unread/Switched-On Living - Easy Ways to Use the Mind - Body - Teplitz, Jerry.pdf",
-   "Name": "Switched-On Living - Easy Ways to Use the Mind - Body - Teplitz, Jerry.pdf",
-   "Size": 5746832,
-   "ModTime": "2026-12-14T23:47:42Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s44d9609f561d4d5b9c2891451506f00e",
-   "Hashes": {
-    "quickxor": "bc102dbdb5f0c6814bc3bb9cd28bbfc38d588dd5"
    }
   },
   {
@@ -972,17 +662,6 @@
    }
   },
   {
-   "Path": "Unread/consciousness and the absolute Nisargadatta Maharaj.pdf",
-   "Name": "consciousness and the absolute Nisargadatta Maharaj.pdf",
-   "Size": 594589,
-   "ModTime": "2026-12-14T23:48:20Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s74ad34c249d04c0c85646e828a5a2078",
-   "Hashes": {
-    "quickxor": "0fee8e991e01e74228e9df06dcdb865373bbd3b9"
-   }
-  },
-  {
    "Path": "Unread/surangama.pdf",
    "Name": "surangama.pdf",
    "Size": 2044413,
@@ -1024,17 +703,6 @@
    "ID": "6FD351B223437587#6FD351B223437587!sf6163e9656d34c46b5bfbd55c1c698ea",
    "Hashes": {
     "quickxor": "dd942d7c60ab2d78388e428e83284bd3c8cd0736"
-   }
-  },
-  {
-   "Path": "ellam-ondre-all-is-one.pdf",
-   "Name": "ellam-ondre-all-is-one.pdf",
-   "Size": 1147261,
-   "ModTime": "2026-12-14T23:41:06Z",
-   "IsDir": false,
-   "ID": "6FD351B223437587#6FD351B223437587!s93bc2fe5a6cb47f98787719a6328686b",
-   "Hashes": {
-    "quickxor": "ab9fb9197e0aefcfa2be764600e5ac237cf2e9fe"
    }
   }
  ]
