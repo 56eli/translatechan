@@ -603,6 +603,42 @@ def main() -> int:
         src = ROOT / "data" / "books" / name
         if not pub.exists() or json.loads(pub.read_text(encoding="utf-8")) != json.loads(src.read_text(encoding="utf-8")):
             errors.append(f"public book data copy {name} missing or differs from empty source register")
+    # The geo-only OneDrive intake register/listing are never published or leaked into dist.
+    for name in ("intake.json", "intake-listing.json"):
+        if (dist / "data" / "books" / name).exists():
+            errors.append(f"geo-only book intake file {name} was published in dist")
+    intake_path = ROOT / "data" / "books" / "intake.json"
+    if intake_path.exists():
+        intake_doc = json.loads(intake_path.read_text(encoding="utf-8"))
+        intake_items = intake_doc.get("items", [])
+        intake_ids = {item["id"] for item in intake_items if item.get("id")}
+        intake_sources = {
+            (item.get("provenance") or {}).get("source")
+            for item in intake_items
+            if (item.get("provenance") or {}).get("source")
+        }
+        leaked = None
+        for p in dist.rglob("*"):
+            if not p.is_file():
+                continue
+            raw_bytes = p.read_bytes()
+            if b"onedrive_" not in raw_bytes and b"onedrive:books-folder-2026-12" not in raw_bytes:
+                continue
+            text = raw_bytes.decode("utf-8", errors="ignore")
+            hit = set(re.findall(r"onedrive_[0-9a-f]{16}", text)) & intake_ids
+            if hit:
+                leaked = sorted(hit)[0]
+                break
+            for source in intake_sources:
+                if source in text:
+                    leaked = source
+                    break
+            if leaked:
+                break
+        if leaked:
+            errors.append(f"geo-only intake value leaked into public dist: {leaked!r}")
+    else:
+        errors.append("committed data/books/intake.json missing")
     for needle in ["Book Library and translations layer", "data/books", "rights and visibility are fail-closed", "metadata/link-only"]:
         if needle.lower() not in about_html.lower():
             errors.append(f"about page missing book layer text {needle!r}")

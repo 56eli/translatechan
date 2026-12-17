@@ -7,8 +7,10 @@ Reads:
   data/curated/{masters,glossary,gongan,aliases,corpus_links,attributions,lineage_sources}.json
   data/books/{library,translations,articles,enrichments}.json (separate public library layer)
 
-Writes a deterministic, read-only static site to dist/ (or --out PATH).
-No Node/npm, no framework, no external CDN, no network access at build time.
+The geo-only OneDrive intake register (data/books/{intake,intake-listing}.json) is
+never read or published by this public static build. Writes a deterministic,
+read-only static site to dist/ (or --out PATH). No Node/npm, no framework, no
+external CDN, no network access at build time.
 """
 from __future__ import annotations
 
@@ -1474,8 +1476,9 @@ def main() -> int:
     book_cards = "".join(render_book_card(b) for b in public_books)
     books_empty = (
         '<p class="card empty-state" id="books-empty">No book or reference records are registered yet. '
-        'The public register is empty until owner intake (#141 step 1) supplies the OneDrive inventory, '
-        'access method and rights classifications. External related reading is never hosted here.</p>'
+        'The owner OneDrive intake (issue #141) is recorded in a geo-only fail-closed source register; '
+        'the public register stays empty until owner rights classification and review. '
+        'External related reading is never hosted here.</p>'
         if not public_books else ""
     )
     translation_cards = "".join(render_translation_card(t) for t in public_translations)
@@ -1542,7 +1545,7 @@ def main() -> int:
 </section>
 <section id="library-data">
 <h2>Public data copies</h2>
-<p class="small">Public-safe filtered copies (restricted records and uncleared content removed): <a href="/data/books/library.json">library.json</a> · <a href="/data/books/translations.json">translations.json</a> · <a href="/data/books/articles.json">articles.json</a> · <a href="/data/books/enrichments.json">enrichments.json</a>. The source register of record is <code>data/books/</code>; see <code>docs/BOOKS.md</code>.</p>
+<p class="small">Public-safe filtered copies (restricted records and uncleared content removed): <a href="/data/books/library.json">library.json</a> · <a href="/data/books/translations.json">translations.json</a> · <a href="/data/books/articles.json">articles.json</a> · <a href="/data/books/enrichments.json">enrichments.json</a>. The source register of record is <code>data/books/</code>; the geo-only OneDrive intake register is not published publicly. See <code>docs/BOOKS.md</code>.</p>
 </section>
 """
     (out / "books.html").write_text(
@@ -2192,7 +2195,7 @@ def main() -> int:
 </section>
 <section>
 <h2>Book Library and translations layer</h2>
-<p>The <a href="/books.html">Book Library</a> and <a href="/articles.html">Articles</a> are a separate provenance-labeled layer over the witness corpus, registered under <code>data/books/</code>: book/reference records, passage-aligned or whole-work translations, reviewed articles, and Chan Masters enrichments. Book material is never witness evidence, is never mixed into <code>data/corpus</code>, and does not alter the source text. The public register is currently empty until owner intake (#141 step 1) supplies the OneDrive inventory, access method and rights classifications; deterministic synthetic fixtures exercise the schema and static surfaces only in tests.</p>
+<p>The <a href="/books.html">Book Library</a> and <a href="/articles.html">Articles</a> are a separate provenance-labeled layer over the witness corpus, registered under <code>data/books/</code>: book/reference records, passage-aligned or whole-work translations, reviewed articles, and Chan Masters enrichments. Book material is never witness evidence, is never mixed into <code>data/corpus</code>, and does not alter the source text. The public register is currently empty: the owner OneDrive intake (issue #141) is recorded in a geo-only fail-closed source register (<code>data/books/intake.json</code>, not published) with rights unclassified and no extracted text or bibliographic guessing, and nothing enters public output until owner rights classification and review; deterministic synthetic fixtures exercise the schema and static surfaces in tests.</p>
 <p>Rights and visibility are fail-closed: public display of excerpts, translation text, article bodies or enrichments requires public visibility, recorded rights permission and review. Otherwise records stay metadata/link-only. Draft/unreviewed agent material is labeled and never published. <code>geo</code>/owner-only records and uncleared content are not emitted into public pages, search, exports, or public data copies. Every record carries a source register (source, capture date, hash/revision, license and rights, transformation notes, review status). See the repository <code>docs/BOOKS.md</code> and <code>docs/PROVENANCE.md</code>.</p>
 </section>
 <section>

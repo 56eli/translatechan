@@ -1,0 +1,1041 @@
+{
+ "schema": "chanwiki.books_intake_listing.v1",
+ "captured_date": "2026-12-17",
+ "note": "Read-only rclone lsjson metadata snapshot for onedrive:books-folder-2026-12 captured 2026-12-17 UTC via the existing docIT rclone remote. Metadata only (relative paths, sizes, modification times, OneDrive item IDs and quickxor hashes); no file contents, credentials or host paths. Entries sorted by Path for determinism.",
+ "remote": "onedrive",
+ "folder": "books-folder-2026-12",
+ "reference": "onedrive:books-folder-2026-12",
+ "capture_method": "rclone lsjson onedrive:books-folder-2026-12 --recursive --hash --no-mimetype (read-only metadata listing; no files downloaded or opened)",
+ "entries": [
+  {
+   "Path": "ACIM",
+   "Name": "ACIM",
+   "Size": 50266943,
+   "ModTime": "2026-12-14T23:40:44Z",
+   "IsDir": true,
+   "ID": "6FD351B223437587#6FD351B223437587!s1dc82942454341b4bc7bca64040ce777"
+  },
+  {
+   "Path": "ACIM/A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.epub",
+   "Name": "A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.epub",
+   "Size": 2364522,
+   "ModTime": "2026-12-14T23:45:10Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s44dfcb9198994733918d8d8f75dc7b61",
+   "Hashes": {
+    "quickxor": "a42bff1af01275a1088145566789e3df614d8a3d"
+   }
+  },
+  {
+   "Path": "ACIM/A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.pdf",
+   "Name": "A Course in Miracles (CE) - Complete and Annotated Edition - Circle of Atonement.pdf",
+   "Size": 9796871,
+   "ModTime": "2026-12-14T23:46:32Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sf706916429224e349c4580eb254cb38b",
+   "Hashes": {
+    "quickxor": "cadc24ff600392a21597da6477e6611a9b00b96f"
+   }
+  },
+  {
+   "Path": "ACIM/A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.epub",
+   "Name": "A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.epub",
+   "Size": 1188990,
+   "ModTime": "2026-12-14T23:45:23Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sa7e06565824346bda76cd1ecc879444d",
+   "Hashes": {
+    "quickxor": "fab3ae3962ff1caca3020645e5c177d4d5361db3"
+   }
+  },
+  {
+   "Path": "ACIM/A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.pdf",
+   "Name": "A Course in Miracles (CIMS) - Original Edition - Helen Schucman - Course in Miracles Society.pdf",
+   "Size": 3902910,
+   "ModTime": "2026-12-14T23:45:44Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s9a54f4d9b31b437d81f2d9fabf36e1b7",
+   "Hashes": {
+    "quickxor": "05c5d1f6f93b3e66723a6e6fe61a38570d3b18fa"
+   }
+  },
+  {
+   "Path": "ACIM/A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.epub",
+   "Name": "A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.epub",
+   "Size": 1181792,
+   "ModTime": "2026-12-14T23:45:52Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s7f917604e8ad4fb68302df9ff6e3f707",
+   "Hashes": {
+    "quickxor": "3ebccac5ce6bf1d23e71497749664546d061133f"
+   }
+  },
+  {
+   "Path": "ACIM/A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.pdf",
+   "Name": "A Course in Miracles (FIP) - Combined Volume 3e - Foundation for Inner Peace.pdf",
+   "Size": 8845753,
+   "ModTime": "2026-12-14T23:46:15Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sbc05d6aff8dc466cb464421fdc463fed",
+   "Hashes": {
+    "quickxor": "107a274719a98d1632c313770e8f5a9bbcad8bba"
+   }
+  },
+  {
+   "Path": "ACIM/A Course in Miracles - Sparkly.pdf",
+   "Name": "A Course in Miracles - Sparkly.pdf",
+   "Size": 11076086,
+   "ModTime": "2026-12-14T23:45:45Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s48d954c86e924e228491b0023d1419eb",
+   "Hashes": {
+    "quickxor": "64c0cfef7c4bd19ac30d1186fe22c05792361f85"
+   }
+  },
+  {
+   "Path": "ACIM/A Course in Miracles - Urtext Manuscripts vol7.pdf",
+   "Name": "A Course in Miracles - Urtext Manuscripts vol7.pdf",
+   "Size": 11910019,
+   "ModTime": "2026-12-14T23:45:39Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s374f8fd0e5b249ea865feffa8799a202",
+   "Hashes": {
+    "quickxor": "065d5680d6ffea4e4d3b7ab1d712f7139a230240"
+   }
+  },
+  {
+   "Path": "Book of Serenity.pdf",
+   "Name": "Book of Serenity.pdf",
+   "Size": 22194134,
+   "ModTime": "2026-12-14T23:42:13Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s2b9f306abeb84d25ac028731facbd497",
+   "Hashes": {
+    "quickxor": "a8a2accdf3928270fa6ffcf69320e5d9d172a335"
+   }
+  },
+  {
+   "Path": "Ch'an Commentaries on the Heart Sutra - Preliminary Inferences on the Permutation of Chinese Buddhism - John R. McRae.pdf",
+   "Name": "Ch'an Commentaries on the Heart Sutra - Preliminary Inferences on the Permutation of Chinese Buddhism - John R. McRae.pdf",
+   "Size": 2021104,
+   "ModTime": "2025-11-25T14:33:15Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s8f8ada08c5b247b5befb1612bf4e5f6c",
+   "Hashes": {
+    "quickxor": "d73924d151e813a6664e0a288cb1a22dcbbba7c5"
+   }
+  },
+  {
+   "Path": "Diamond Sutra -Red Pine.pdf",
+   "Name": "Diamond Sutra -Red Pine.pdf",
+   "Size": 2041601,
+   "ModTime": "2026-12-14T23:40:55Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s865498ccf89842ed97aedbee36b2622a",
+   "Hashes": {
+    "quickxor": "4fc08f2a1c282a4bb8ba07416d2a1561ba39dd69"
+   }
+  },
+  {
+   "Path": "Extensive Record of Pai-Chang (scanned).pdf",
+   "Name": "Extensive Record of Pai-Chang (scanned).pdf",
+   "Size": 4414411,
+   "ModTime": "2026-12-14T23:41:20Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!seb978f1810bc428d93455975999b3cc1",
+   "Hashes": {
+    "quickxor": "29b7add021fbaac6bf664322db56e00508941280"
+   }
+  },
+  {
+   "Path": "Heart Sutra - Red Pine.pdf",
+   "Name": "Heart Sutra - Red Pine.pdf",
+   "Size": 2829078,
+   "ModTime": "2026-12-14T23:41:27Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s3db23b8eea2c4952a43e75439841b7d2",
+   "Hashes": {
+    "quickxor": "170092accd519b10b811bce2c49d2d81a33b50bf"
+   }
+  },
+  {
+   "Path": "Hsin-Hsin-Ming.pdf",
+   "Name": "Hsin-Hsin-Ming.pdf",
+   "Size": 3617277,
+   "ModTime": "2026-12-14T23:41:44Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sb7882b4e1bc64fc48b7cd769594f5903",
+   "Hashes": {
+    "quickxor": "764902782b6c5200a8651e711c940cad06d238d4"
+   }
+  },
+  {
+   "Path": "Huangpo - OTTOM - Blofeld.pdf",
+   "Name": "Huangpo - OTTOM - Blofeld.pdf",
+   "Size": 3054721,
+   "ModTime": "2026-12-14T23:41:46Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sad6ee3e726c644c3a2b0157a7e42c85e",
+   "Hashes": {
+    "quickxor": "4c2e514527679671c2332d5441bea8ead5a20ee5"
+   }
+  },
+  {
+   "Path": "Hui Hai - John Blofeld.pdf",
+   "Name": "Hui Hai - John Blofeld.pdf",
+   "Size": 3775631,
+   "ModTime": "2026-12-14T23:42:11Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s0ed931661588426cbfacfcf49175aa08",
+   "Hashes": {
+    "quickxor": "ff31e5e68efb26d9a7e0aeb88e7730a3c695ce48"
+   }
+  },
+  {
+   "Path": "Instant Zen - Foyen - Cleary.pdf",
+   "Name": "Instant Zen - Foyen - Cleary.pdf",
+   "Size": 5396842,
+   "ModTime": "2026-12-14T23:42:16Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s50c994b2c7e3456c92f1012b70ee39c2",
+   "Hashes": {
+    "quickxor": "79db6a57d4bd15fdc75a545384b54e8f7a14d115"
+   }
+  },
+  {
+   "Path": "Lankavatara sutra - Red Pine.pdf",
+   "Name": "Lankavatara sutra - Red Pine.pdf",
+   "Size": 2106007,
+   "ModTime": "2026-12-14T23:42:19Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sa4e28408600c4be581204548bcb19078",
+   "Hashes": {
+    "quickxor": "97f12d2799ffe8af93b433b22389fc0b80202c67"
+   }
+  },
+  {
+   "Path": "Layman Pang - James Green.pdf",
+   "Name": "Layman Pang - James Green.pdf",
+   "Size": 1382402,
+   "ModTime": "2026-12-14T23:42:21Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s6b3b94e31b2a435bb52a0cede796a072",
+   "Hashes": {
+    "quickxor": "883d94f5c86a2bbf8fcffaf9f82b305b6e50a31c"
+   }
+  },
+  {
+   "Path": "Nonviolent Communication -  - Marshall B Rosenberg.pdf",
+   "Name": "Nonviolent Communication -  - Marshall B Rosenberg.pdf",
+   "Size": 1547819,
+   "ModTime": "2026-12-14T23:42:24Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s48577f3f37f749b497d16ddb233c2b30",
+   "Hashes": {
+    "quickxor": "a108bbd7f670199595d6fb1adc919f1130b23b51"
+   }
+  },
+  {
+   "Path": "Platform Sutra - Red Pine.pdf",
+   "Name": "Platform Sutra - Red Pine.pdf",
+   "Size": 3564663,
+   "ModTime": "2026-12-14T23:42:35Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s942866e27cc54d3bab06a5a725a51c6e",
+   "Hashes": {
+    "quickxor": "40e95e51d8f1569e1cd6e83327c6c1f619d923ad"
+   }
+  },
+  {
+   "Path": "Prior To Consciousness - Nisargadatta Maharaj.pdf",
+   "Name": "Prior To Consciousness - Nisargadatta Maharaj.pdf",
+   "Size": 1201491,
+   "ModTime": "2026-12-14T23:42:30Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sfb8f2c4061a54d0da5a3bce49d2a25fb",
+   "Hashes": {
+    "quickxor": "7f52e2794dbdc63270b522baa8e01055020fcd9c"
+   }
+  },
+  {
+   "Path": "Quotables",
+   "Name": "Quotables",
+   "Size": 73432,
+   "ModTime": "2026-12-14T23:40:44Z",
+   "IsDir": true,
+   "ID": "6FD351B223437587#6FD351B223437587!sa0be521d55364cdfb0ab036df93ddb8f"
+  },
+  {
+   "Path": "Quotables/Quotables.odt",
+   "Name": "Quotables.odt",
+   "Size": 73432,
+   "ModTime": "2026-12-14T23:44:52Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sfa4578fe274548bdbba4d0aab338ddc5",
+   "Hashes": {
+    "quickxor": "4eb29195ccdd734dea41a42c5a4f42d587a5bf2c"
+   }
+  },
+  {
+   "Path": "Record of Linji -Ruth Fuller Sasaki.pdf",
+   "Name": "Record of Linji -Ruth Fuller Sasaki.pdf",
+   "Size": 4031038,
+   "ModTime": "2026-12-14T23:42:44Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s17d7def54f134bcb97607c1ce3f78340",
+   "Hashes": {
+    "quickxor": "33ef77b03ed87a2d93dc00eae51709ac08412b55"
+   }
+  },
+  {
+   "Path": "Sayings and Doings of Pai-chang.pdf",
+   "Name": "Sayings and Doings of Pai-chang.pdf",
+   "Size": 10552893,
+   "ModTime": "2026-12-14T23:43:10Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s9628117006c84c3dba009f4485b8aad2",
+   "Hashes": {
+    "quickxor": "92672c58d8f8a1ec27d29bfd49a57a93ecbe9f6f"
+   }
+  },
+  {
+   "Path": "Seeing That Frees - EDITS AND REFLECTIONS for the 2016 revised edition.docx",
+   "Name": "Seeing That Frees - EDITS AND REFLECTIONS for the 2016 revised edition.docx",
+   "Size": 1028508,
+   "ModTime": "2025-07-01T19:12:27Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s66994ee781a64db1986d7da422d59fac",
+   "Hashes": {
+    "quickxor": "95c018b1e61aa3d5efb5a935fb0efba9a24d4008"
+   }
+  },
+  {
+   "Path": "Seeing that frees - Robert Burbea.pdf",
+   "Name": "Seeing that frees - Robert Burbea.pdf",
+   "Size": 2076948,
+   "ModTime": "2026-12-14T23:42:57Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s320e677da506499780f82858c218377b",
+   "Hashes": {
+    "quickxor": "92fb7a8d69e816cafc2037f1a8df15a9bd44c81f"
+   }
+  },
+  {
+   "Path": "Song of Enlightenment.pdf",
+   "Name": "Song of Enlightenment.pdf",
+   "Size": 252719,
+   "ModTime": "2026-12-14T23:42:50Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s03ad1cb189f14892807566e523532238",
+   "Hashes": {
+    "quickxor": "1a56c21d874f5ba607b62154812c0fdbee6d3516"
+   }
+  },
+  {
+   "Path": "Sun-face buddha - the teachings of Ma-tsu.pdf",
+   "Name": "Sun-face buddha - the teachings of Ma-tsu.pdf",
+   "Size": 8875939,
+   "ModTime": "2026-12-14T23:43:32Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sfaf3d3e85a0b4ad4986626fe5d492992",
+   "Hashes": {
+    "quickxor": "13ce8de3348ce3569c565fc313262429404a1416"
+   }
+  },
+  {
+   "Path": "Swampland Flowers - The Letters and Lectures of Zen Master Ta Hui - J C Cleary.epub",
+   "Name": "Swampland Flowers - The Letters and Lectures of Zen Master Ta Hui - J C Cleary.epub",
+   "Size": 206884,
+   "ModTime": "2026-04-21T10:33:33Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s8702072240b540fe89558fb2eec37fd3",
+   "Hashes": {
+    "quickxor": "eb936268fa2ac87645b10eba721a4405a8fee0d6"
+   }
+  },
+  {
+   "Path": "TREASURY OF THE EYE OF TRUE TEACHING - Thomas Cleary.pdf",
+   "Name": "TREASURY OF THE EYE OF TRUE TEACHING - Thomas Cleary.pdf",
+   "Size": 2254839,
+   "ModTime": "2026-12-14T23:44:10Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sea2f339920d44a4eba42a48b3ed5866e",
+   "Hashes": {
+    "quickxor": "b9ebd31379c3a91fbc0a0cf3c20d4a4add318c24"
+   }
+  },
+  {
+   "Path": "The Blue Cliff Record - Thomas Cleary and J C  Cleary.pdf",
+   "Name": "The Blue Cliff Record - Thomas Cleary and J C  Cleary.pdf",
+   "Size": 23190569,
+   "ModTime": "2026-12-14T23:44:48Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s44019bd0c4174ca692482db819f2c167",
+   "Hashes": {
+    "quickxor": "83fb90276bd31a5a2221f627acd9c1118b8b425f"
+   }
+  },
+  {
+   "Path": "The Record of Tung-Shan - Liang-chieh.pdf",
+   "Name": "The Record of Tung-Shan - Liang-chieh.pdf",
+   "Size": 954582,
+   "ModTime": "2026-12-14T23:43:42Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!se81e533875c1410cb2562d3ec0a4fbdc",
+   "Hashes": {
+    "quickxor": "fe74431c993809b3f6dae3fe088822536a105e6c"
+   }
+  },
+  {
+   "Path": "The Recorded Sayings of Zen Master Joshu - James Green.pdf",
+   "Name": "The Recorded Sayings of Zen Master Joshu - James Green.pdf",
+   "Size": 8130713,
+   "ModTime": "2024-10-14T19:59:34Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s7c84794478a9416cad3cdc01a3a97725",
+   "Hashes": {
+    "quickxor": "743e44d13c4a0cb6e16d480659d2b061cf4dea06"
+   }
+  },
+  {
+   "Path": "The Zen Teaching of Bodhidharma - Red Pine",
+   "Name": "The Zen Teaching of Bodhidharma - Red Pine",
+   "Size": 5599758,
+   "ModTime": "2026-12-14T23:44:13Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s85585be148134b4786b58fe1a6412c5b",
+   "Hashes": {
+    "quickxor": "a8c5a11a58843d04fbca97c52750f4ca880a1de7"
+   }
+  },
+  {
+   "Path": "Unread",
+   "Name": "Unread",
+   "Size": 295157839,
+   "ModTime": "2026-12-14T23:40:44Z",
+   "IsDir": true,
+   "ID": "6FD351B223437587#6FD351B223437587!sa16e79ff4c2a458699bc696ce51428bf"
+  },
+  {
+   "Path": "Unread/BaizhangRegulations.pdf",
+   "Name": "BaizhangRegulations.pdf",
+   "Size": 2732741,
+   "ModTime": "2026-12-14T23:47:43Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sd94eaa3885404a0d84a78a37975bc6fb",
+   "Hashes": {
+    "quickxor": "3f4a0418ed0056364f3145bec8251dba527c5622"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism",
+   "Name": "Collected Works of Korean Buddhism",
+   "Size": 62511176,
+   "ModTime": "2026-12-14T23:40:46Z",
+   "IsDir": true,
+   "ID": "6FD351B223437587#6FD351B223437587!sbba38c7fb08840a09b944a13c06b13dc"
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 1.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 1.pdf",
+   "Size": 4120413,
+   "ModTime": "2026-12-14T23:52:45Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s917965c81c324ead8dff119211612972",
+   "Hashes": {
+    "quickxor": "0f6e37f2de9611793359370314c62b906e7ca529"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 10.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 10.pdf",
+   "Size": 7211260,
+   "ModTime": "2026-12-14T23:53:22Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sa1713f6125ad4852aaa9ba3731c4d159",
+   "Hashes": {
+    "quickxor": "b3ae0176912817a28473a909862e3ccdad0c42e9"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 11.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 11.pdf",
+   "Size": 4073166,
+   "ModTime": "2026-12-14T23:52:26Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s1dbb653216374b9f807e5f551c022bac",
+   "Hashes": {
+    "quickxor": "8418d519c2b6f1d43b7abbb710371fad5663f51f"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 12.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 12.pdf",
+   "Size": 5996473,
+   "ModTime": "2026-12-14T23:53:29Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sd04982d22c8a4ef286f2e9ff65c47dd7",
+   "Hashes": {
+    "quickxor": "4faaa1751286ddc485c092a1a1d07315950784a4"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 2.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 2.pdf",
+   "Size": 4437785,
+   "ModTime": "2026-12-14T23:52:49Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s7f36e38d794c484e8ab5eaf507d7d934",
+   "Hashes": {
+    "quickxor": "c4e16ead59f9236c8556e4ffa89eb0ebb28cfbed"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 3.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 3.pdf",
+   "Size": 3919959,
+   "ModTime": "2026-12-14T23:52:04Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sed70c893ff7241c6b27a57c6bf260fab",
+   "Hashes": {
+    "quickxor": "72d2acb57bc3dc9960e419e4fcb915b921ae0c96"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 4.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 4.pdf",
+   "Size": 4696441,
+   "ModTime": "2026-12-14T23:52:39Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s6be426d9f97d492a9302d7f2418fec20",
+   "Hashes": {
+    "quickxor": "6017ac175d8993d2c336ec2ee9848af7712fa460"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 5.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 5.pdf",
+   "Size": 5809544,
+   "ModTime": "2026-12-14T23:52:23Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s951591365cf2451590f362034b8814ba",
+   "Hashes": {
+    "quickxor": "99f9d5540bbf209d58cb4d019c5712cdb6cd058a"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 6.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 6.pdf",
+   "Size": 4701559,
+   "ModTime": "2026-12-14T23:53:17Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sbbdf9588ff244fcb99446072bca182af",
+   "Hashes": {
+    "quickxor": "87d6b3245d6716d619810fddd54053f5537e46e7"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 7-1.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 7-1.pdf",
+   "Size": 5187849,
+   "ModTime": "2026-12-14T23:52:17Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sb8cdb5236902492e8489e473f35b7631",
+   "Hashes": {
+    "quickxor": "d012b2625fb0c5a20372397b94c5cdf8fa866e84"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 7-2.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 7-2.pdf",
+   "Size": 3260914,
+   "ModTime": "2026-12-14T23:51:53Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s200b6edb34e245d6997fef71ab0ff20b",
+   "Hashes": {
+    "quickxor": "94c48d6b3dc12d7f75e3bc1cba85296c7b4d0f47"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 8.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 8.pdf",
+   "Size": 4805525,
+   "ModTime": "2026-12-14T23:51:44Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s2534baec78d6446faec54d1bface8306",
+   "Hashes": {
+    "quickxor": "01efba39112fc3e97d753b8b05f56f2804ce9842"
+   }
+  },
+  {
+   "Path": "Unread/Collected Works of Korean Buddhism/Collected Works of Korean Buddhism, Vol. 9.pdf",
+   "Name": "Collected Works of Korean Buddhism, Vol. 9.pdf",
+   "Size": 4290288,
+   "ModTime": "2026-12-14T23:52:59Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s9f9eb1024e59461888d2b7cb45e979cd",
+   "Hashes": {
+    "quickxor": "1213c3e22b71166ca3cc18b070d30118092934dc"
+   }
+  },
+  {
+   "Path": "Unread/Coming to Terms With Chinese Buddhism - Robert H_ Sharf.pdf",
+   "Name": "Coming to Terms With Chinese Buddhism - Robert H_ Sharf.pdf",
+   "Size": 6992053,
+   "ModTime": "2026-12-14T23:49:50Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s0189839214d74e52bc5a7fd5b37350e7",
+   "Hashes": {
+    "quickxor": "d58faf2b0d9c1af9f458e02f053d0e141f264b8e"
+   }
+  },
+  {
+   "Path": "Unread/Currents and Countercurrents - Robert E_ Buswell.pdf",
+   "Name": "Currents and Countercurrents - Robert E_ Buswell.pdf",
+   "Size": 1801641,
+   "ModTime": "2026-12-14T23:47:29Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s297759feb034491ea2c09fc2475fa79e",
+   "Hashes": {
+    "quickxor": "85b2dc71bc5cd4389010e81d7b72236f6a8a2874"
+   }
+  },
+  {
+   "Path": "Unread/Gospel of Ramakrishna (spelling mistakes).pdf",
+   "Name": "Gospel of Ramakrishna (spelling mistakes).pdf",
+   "Size": 11215406,
+   "ModTime": "2026-12-14T23:49:29Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!se60662272695409a963b6a929760da4f",
+   "Hashes": {
+    "quickxor": "713508e5d0bee869e2704bbc0f28bc191e44f8c0"
+   }
+  },
+  {
+   "Path": "Unread/I Am Unborn - Nisargadatta Maharaj.pdf",
+   "Name": "I Am Unborn - Nisargadatta Maharaj.pdf",
+   "Size": 425380,
+   "ModTime": "2026-12-14T23:47:50Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sff2394555458495fa27f734dceaa7bab",
+   "Hashes": {
+    "quickxor": "67f03ce28d9e337f1484cfaee2770ce8e6d3434f"
+   }
+  },
+  {
+   "Path": "Unread/Longchenpa",
+   "Name": "Longchenpa",
+   "Size": 38676390,
+   "ModTime": "2026-12-14T23:40:46Z",
+   "IsDir": true,
+   "ID": "6FD351B223437587#6FD351B223437587!s39b47643b20a4905acd7843d50006fcb"
+  },
+  {
+   "Path": "Unread/Longchenpa/A Treasure Trove of Scriptural Transmission - Basic Space -  Klon-Chen-Pa Dri-Med Od-Zer",
+   "Name": "A Treasure Trove of Scriptural Transmission - Basic Space -  Klon-Chen-Pa Dri-Med Od-Zer",
+   "Size": 26855347,
+   "ModTime": "2026-12-14T23:54:35Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sc5eafa47bb834ec99e21a8afcf48dd39",
+   "Hashes": {
+    "quickxor": "1d684c8e4747c1c50766d8c932e3b7af7808a118"
+   }
+  },
+  {
+   "Path": "Unread/Longchenpa/Longchenpa's - Advice from the Heart.pdf",
+   "Name": "Longchenpa's - Advice from the Heart.pdf",
+   "Size": 584329,
+   "ModTime": "2026-12-14T23:53:56Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s5e1ebbf6827c4bcba846a9cdf00768f8",
+   "Hashes": {
+    "quickxor": "9fc7363763245fd636dca2744d5555bbc35c087a"
+   }
+  },
+  {
+   "Path": "Unread/Longchenpa/Mirror to Reflect the Most Essential - Longchenpa.pdf",
+   "Name": "Mirror to Reflect the Most Essential - Longchenpa.pdf",
+   "Size": 801246,
+   "ModTime": "2026-12-14T23:54:04Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s20c96b48c735404f8ea2d4dd12af6ce0",
+   "Hashes": {
+    "quickxor": "7189255854786ac74f96729816d87fbf97912990"
+   }
+  },
+  {
+   "Path": "Unread/Longchenpa/Natural Perfection - Longchenpa's Radical Dzogchen - Keith Dowman.pdf",
+   "Name": "Natural Perfection - Longchenpa's Radical Dzogchen - Keith Dowman.pdf",
+   "Size": 1747379,
+   "ModTime": "2026-12-14T23:54:07Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s02fad83eb47343148b499db21fa74e5c",
+   "Hashes": {
+    "quickxor": "38a941e2539d8c0711959b4579a20e948262f79f"
+   }
+  },
+  {
+   "Path": "Unread/Longchenpa/Original Perfection - Vairotsana's Five Early Transmissions - Keith Dowman.pdf",
+   "Name": "Original Perfection - Vairotsana's Five Early Transmissions - Keith Dowman.pdf",
+   "Size": 821942,
+   "ModTime": "2026-12-14T23:53:37Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s5fa3c4d5dd3e4cf3a68dd4d90a3253e4",
+   "Hashes": {
+    "quickxor": "205a6f3baed18865c8c7516feba2ffed01067bb8"
+   }
+  },
+  {
+   "Path": "Unread/Longchenpa/The Precious Treasury of the Basic Space of Phenomena - Longchenpa - Richard Barron.pdf",
+   "Name": "The Precious Treasury of the Basic Space of Phenomena - Longchenpa - Richard Barron.pdf",
+   "Size": 4968137,
+   "ModTime": "2026-12-14T23:53:50Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sbe57d08b30f4435bb4f547fabe74efcf",
+   "Hashes": {
+    "quickxor": "813c14aae0cf4861c9346dfe75c071e95dbba997"
+   }
+  },
+  {
+   "Path": "Unread/Longchenpa/The Precious Treasury of the Fundamental Nature - Longchenpa -  Padmakara Translation Group.pdf",
+   "Name": "The Precious Treasury of the Fundamental Nature - Longchenpa -  Padmakara Translation Group.pdf",
+   "Size": 2898010,
+   "ModTime": "2026-12-14T23:53:55Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sd248d36410d8460182b37332dcb561a9",
+   "Hashes": {
+    "quickxor": "7ef55ac9b4259bea2a1587e78db5587410dcbefd"
+   }
+  },
+  {
+   "Path": "Unread/Lotus Sutra -Bukkyō Dendō Kyōkai .pdf",
+   "Name": "Lotus Sutra -Bukkyō Dendō Kyōkai .pdf",
+   "Size": 1562307,
+   "ModTime": "2026-12-14T23:51:14Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sb8347d00c46d452085fbd3ecf1e094ab",
+   "Hashes": {
+    "quickxor": "7a21b35f909435770f2f89c459d4c18f9ea4bddd"
+   }
+  },
+  {
+   "Path": "Unread/Meister Eckhart - Werke I - Quint.pdf",
+   "Name": "Meister Eckhart - Werke I - Quint.pdf",
+   "Size": 10159021,
+   "ModTime": "2026-12-14T23:50:45Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s3b1ee90bc5c5441c9b78f54ee7b960fd",
+   "Hashes": {
+    "quickxor": "4652c35a8b0fab668beb186ad63517613840bfb6"
+   }
+  },
+  {
+   "Path": "Unread/Meister Eckhart - Werke II - Quint.pdf",
+   "Name": "Meister Eckhart - Werke II - Quint.pdf",
+   "Size": 13539618,
+   "ModTime": "2026-12-14T23:47:26Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s38be5bbe131745deadab72affdef07d2",
+   "Hashes": {
+    "quickxor": "28a50a8b33191c604b13caa83086594495c742da"
+   }
+  },
+  {
+   "Path": "Unread/Northern School and the Formation of Early Chan Buddhism - John McRae.pdf",
+   "Name": "Northern School and the Formation of Early Chan Buddhism - John McRae.pdf",
+   "Size": 9985043,
+   "ModTime": "2026-12-14T23:49:12Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s9878d948e5ae406fbfe00ea088dfdb72",
+   "Hashes": {
+    "quickxor": "b285ffe9f9bf9e106fb7453cba65205943d4c653"
+   }
+  },
+  {
+   "Path": "Unread/Ordinary Mind As the Way _ The Hongzhou School and the -- Mario Pocesk.pdf",
+   "Name": "Ordinary Mind As the Way _ The Hongzhou School and the -- Mario Pocesk.pdf",
+   "Size": 2061757,
+   "ModTime": "2026-12-14T23:47:03Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sb138a3fc1a724a808368a22dbaee363d",
+   "Hashes": {
+    "quickxor": "e3add9158fb70b2b0250d8c5f9321d0dba654c5a"
+   }
+  },
+  {
+   "Path": "Unread/Radical Nonduality Gregory Forgues.pdf",
+   "Name": "Radical Nonduality Gregory Forgues.pdf",
+   "Size": 2380379,
+   "ModTime": "2026-12-14T23:46:47Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sb6b544654aa244b7bd4411f7856abf49",
+   "Hashes": {
+    "quickxor": "83353f7aa9260ac32ad975766142924e213934fb"
+   }
+  },
+  {
+   "Path": "Unread/Road to heaven - encounters with Chinese hermits - Red Pine.pdf",
+   "Name": "Road to heaven - encounters with Chinese hermits - Red Pine.pdf",
+   "Size": 15982419,
+   "ModTime": "2026-12-14T23:47:19Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sd6f10d35c97048ee8b309818d577c0d4",
+   "Hashes": {
+    "quickxor": "79237da00c4fef3ee9c08b9f97dd7b7aeb1e3b8b"
+   }
+  },
+  {
+   "Path": "Unread/Shobogenzo _ Zen Essays by Dogen -- Dōgen; Cleary, Thomas F_ -- University of Hawai'i, Honolulu, 1986 -- Honolulu_ University of Hawaii Press -- 9780585250106 -- 6de9a8126f390820bd6a228a94d7cbc2 -- Anna’s Archive.pdf",
+   "Name": "Shobogenzo _ Zen Essays by Dogen -- Dōgen; Cleary, Thomas F_ -- University of Hawai'i, Honolulu, 1986 -- Honolulu_ University of Hawaii Press -- 9780585250106 -- 6de9a8126f390820bd6a228a94d7cbc2 -- Anna’s Archive.pdf",
+   "Size": 4775620,
+   "ModTime": "2026-12-14T23:51:42Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sedace479b74e4e1fa9158d8605940f7f",
+   "Hashes": {
+    "quickxor": "4cc5cabd83130a68e9f6771a025159bba34f9279"
+   }
+  },
+  {
+   "Path": "Unread/Stonehouse - Red Pine.pdf",
+   "Name": "Stonehouse - Red Pine.pdf",
+   "Size": 15613625,
+   "ModTime": "2026-12-14T23:49:30Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sa34ebb7634594a099e360d9fa8097060",
+   "Hashes": {
+    "quickxor": "3e785ff9da2867ea721be1cd2e2078c83c346a7c"
+   }
+  },
+  {
+   "Path": "Unread/Surangama_new_translation.pdf",
+   "Name": "Surangama_new_translation.pdf",
+   "Size": 2770901,
+   "ModTime": "2026-12-14T23:46:12Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s4189fb42feae4c21985468ac6475b944",
+   "Hashes": {
+    "quickxor": "dff7d40edfa1a019b6fc942761e242625735bec0"
+   }
+  },
+  {
+   "Path": "Unread/Switched-On Living - Easy Ways to Use the Mind - Body - Teplitz, Jerry.pdf",
+   "Name": "Switched-On Living - Easy Ways to Use the Mind - Body - Teplitz, Jerry.pdf",
+   "Size": 5746832,
+   "ModTime": "2026-12-14T23:47:42Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s44d9609f561d4d5b9c2891451506f00e",
+   "Hashes": {
+    "quickxor": "bc102dbdb5f0c6814bc3bb9cd28bbfc38d588dd5"
+   }
+  },
+  {
+   "Path": "Unread/The Dharma Bums -- Kerouac, Jack -- 1, 2013 -- Allen & Unwin Pty Ltd -- 9781742697154 -- 5064da1187d58df6f0ed1c1b46ca3466 -- Anna’s Archive.pdf",
+   "Name": "The Dharma Bums -- Kerouac, Jack -- 1, 2013 -- Allen & Unwin Pty Ltd -- 9781742697154 -- 5064da1187d58df6f0ed1c1b46ca3466 -- Anna’s Archive.pdf",
+   "Size": 9650085,
+   "ModTime": "2026-12-14T23:48:16Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s4a2549aaed8b4107ad8bac23bc7ff3f8",
+   "Hashes": {
+    "quickxor": "916f4a246436a944bc83e5dff28ba8c80850f21a"
+   }
+  },
+  {
+   "Path": "Unread/The Five Houses of Zen -- Thomas Cleary -- Shambhala Publications -- 59a053636220c0e963c422e6c4a5e40b -- Anna’s Archive.epub",
+   "Name": "The Five Houses of Zen -- Thomas Cleary -- Shambhala Publications -- 59a053636220c0e963c422e6c4a5e40b -- Anna’s Archive.epub",
+   "Size": 1000212,
+   "ModTime": "2026-12-14T23:47:40Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sbf0d2b68ca8c48ee97e08d901a9a4da5",
+   "Hashes": {
+    "quickxor": "645177d5f2c9bde915549a9997724ff2e3199200"
+   }
+  },
+  {
+   "Path": "Unread/The Records of Mazu and the Making of Classical Chan - Mario Poceski.pdf",
+   "Name": "The Records of Mazu and the Making of Classical Chan - Mario Poceski.pdf",
+   "Size": 2461422,
+   "ModTime": "2026-12-14T23:48:13Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s32c5707dfa15414e9ad812971cc419cb",
+   "Hashes": {
+    "quickxor": "54c77ad8691e4a9957463c2c99e035fee7e51e79"
+   }
+  },
+  {
+   "Path": "Unread/The admonitions and encouraging words of master Guishan _ -- Thich Nhat Hanh; Laity, Annabel -- Berkeley, California, 2022 -- Palm Leaves Press an -- 9781952692185 -- 47a5f69fbd4efbddfa9003e28efe4821 -- Anna’s Archive.epub",
+   "Name": "The admonitions and encouraging words of master Guishan _ -- Thich Nhat Hanh; Laity, Annabel -- Berkeley, California, 2022 -- Palm Leaves Press an -- 9781952692185 -- 47a5f69fbd4efbddfa9003e28efe4821 -- Anna’s Archive.epub",
+   "Size": 1341538,
+   "ModTime": "2026-12-14T23:49:24Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s088838720c684c1aa5866399c0c6591e",
+   "Hashes": {
+    "quickxor": "36b51d5523fb7ab78d2f5d70f7c65c827a21e85c"
+   }
+  },
+  {
+   "Path": "Unread/The collected songs of Cold Mountain - Red Pine.pdf",
+   "Name": "The collected songs of Cold Mountain - Red Pine.pdf",
+   "Size": 11523057,
+   "ModTime": "2026-12-14T23:51:46Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sfda05054a8cf4be9a37439c607e87b9a",
+   "Hashes": {
+    "quickxor": "0164f494773bf856e311669ab2d796fcb0431ec8"
+   }
+  },
+  {
+   "Path": "Unread/The cult of emptiness - Urs App.pdf",
+   "Name": "The cult of emptiness - Urs App.pdf",
+   "Size": 9683424,
+   "ModTime": "2026-12-14T23:50:58Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s08fd7fa2ed71439e919d090e121eaca0",
+   "Hashes": {
+    "quickxor": "bcf7cead69b66d4aa3b5ac54dbce845b3b557212"
+   }
+  },
+  {
+   "Path": "Unread/The letters of Chan master Dahui Pujue - smashing the mind - Broughton, Jeffrey L.pdf",
+   "Name": "The letters of Chan master Dahui Pujue - smashing the mind - Broughton, Jeffrey L.pdf",
+   "Size": 3607405,
+   "ModTime": "2026-12-14T23:49:50Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sc162f30f3f844abc819741736305108d",
+   "Hashes": {
+    "quickxor": "4b51e64498a835e7892505c0713c0400fda6431d"
+   }
+  },
+  {
+   "Path": "Unread/Tracking Bodhidharma - A Journey to the Heart of Chinese - Andy Ferguson.pdf",
+   "Name": "Tracking Bodhidharma - A Journey to the Heart of Chinese - Andy Ferguson.pdf",
+   "Size": 2322404,
+   "ModTime": "2026-12-14T23:47:19Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s9e909d54facc40489004402f74192e26",
+   "Hashes": {
+    "quickxor": "e0bd18b20c8374184bac7cdd0f083047b7ce683c"
+   }
+  },
+  {
+   "Path": "Unread/Transmission of Light (Denkoroku)_ Zen in the Art of -- by Keizan; translated and with an introduction by Thomas Cleary",
+   "Name": "Transmission of Light (Denkoroku)_ Zen in the Art of -- by Keizan; translated and with an introduction by Thomas Cleary",
+   "Size": 11180654,
+   "ModTime": "2026-12-14T23:48:35Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s5d7a9c4625884e60807b2fc98a015c40",
+   "Hashes": {
+    "quickxor": "bdb08fe2e6918f28115dfeac73313edaf0860d77"
+   }
+  },
+  {
+   "Path": "Unread/Yongming Yanshou's Conception of Chan in the Zongjing Lu - Albert Welter",
+   "Name": "Yongming Yanshou's Conception of Chan in the Zongjing Lu - Albert Welter",
+   "Size": 1970001,
+   "ModTime": "2026-12-14T23:47:56Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sf4637341512a4bd3a823fe0c2bc8557c",
+   "Hashes": {
+    "quickxor": "c74c18583fbbdbd8c980516bee0eb72baa4dc005"
+   }
+  },
+  {
+   "Path": "Unread/Zen Baggage - A Pilgrimage to China - Bill Porter.pdf",
+   "Name": "Zen Baggage - A Pilgrimage to China - Bill Porter.pdf",
+   "Size": 25380029,
+   "ModTime": "2026-12-14T23:51:15Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sd2273cb07484451aa23141375e896830",
+   "Hashes": {
+    "quickxor": "df29220014c2ff0a26bc94b84380b0f78b939046"
+   }
+  },
+  {
+   "Path": "Unread/Zen antics _ a hundred stories of enlightenment -- translated and edited by Thomas Cleary.pdf",
+   "Name": "Zen antics _ a hundred stories of enlightenment -- translated and edited by Thomas Cleary.pdf",
+   "Size": 925697,
+   "ModTime": "2026-12-14T23:50:58Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sc132b815f6914259a1f96388441efd66",
+   "Hashes": {
+    "quickxor": "fd1be2ada4dabeb75ae306b7a6104a6839ac7129"
+   }
+  },
+  {
+   "Path": "Unread/Zen's Chinese Heritage - The Masters and Their Teachings - Andrew E_ Ferguson.pdf",
+   "Name": "Zen's Chinese Heritage - The Masters and Their Teachings - Andrew E_ Ferguson.pdf",
+   "Size": 2540600,
+   "ModTime": "2026-12-14T23:46:33Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sc546ae75a6f040af8f27791629be8a96",
+   "Hashes": {
+    "quickxor": "ff8b4664f93849b57e26fdcfa97b952cf6dfe8a1"
+   }
+  },
+  {
+   "Path": "Unread/consciousness and the absolute Nisargadatta Maharaj.pdf",
+   "Name": "consciousness and the absolute Nisargadatta Maharaj.pdf",
+   "Size": 594589,
+   "ModTime": "2026-12-14T23:48:20Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s74ad34c249d04c0c85646e828a5a2078",
+   "Hashes": {
+    "quickxor": "0fee8e991e01e74228e9df06dcdb865373bbd3b9"
+   }
+  },
+  {
+   "Path": "Unread/surangama.pdf",
+   "Name": "surangama.pdf",
+   "Size": 2044413,
+   "ModTime": "2026-12-14T23:50:05Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sc99842c89dbe43998b0ea7cf990001af",
+   "Hashes": {
+    "quickxor": "96fa7e61c01511d39ba0e38da0f2a8ec00b59845"
+   }
+  },
+  {
+   "Path": "Yunmen - Urs App.pdf",
+   "Name": "Yunmen - Urs App.pdf",
+   "Size": 8749947,
+   "ModTime": "2026-12-14T23:44:52Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sa98a85d69bcd4293aa486df3e0110703",
+   "Hashes": {
+    "quickxor": "870cd3b303cf113a147d7336fc0f9dd2b641197e"
+   }
+  },
+  {
+   "Path": "Zen Roots - Red Pine.pdf",
+   "Name": "Zen Roots - Red Pine.pdf",
+   "Size": 1881403,
+   "ModTime": "2026-12-14T23:44:53Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s5b52cb7a3e2e48c2a0b8ec9f0041dd5b",
+   "Hashes": {
+    "quickxor": "03b9e8af0e2a71de0d354c7d834fca0576782cab"
+   }
+  },
+  {
+   "Path": "Zen letters - Teachings of Yuanwu - Cleary.pdf",
+   "Name": "Zen letters - Teachings of Yuanwu - Cleary.pdf",
+   "Size": 5158096,
+   "ModTime": "2026-12-14T23:44:43Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!sf6163e9656d34c46b5bfbd55c1c698ea",
+   "Hashes": {
+    "quickxor": "dd942d7c60ab2d78388e428e83284bd3c8cd0736"
+   }
+  },
+  {
+   "Path": "ellam-ondre-all-is-one.pdf",
+   "Name": "ellam-ondre-all-is-one.pdf",
+   "Size": 1147261,
+   "ModTime": "2026-12-14T23:41:06Z",
+   "IsDir": false,
+   "ID": "6FD351B223437587#6FD351B223437587!s93bc2fe5a6cb47f98787719a6328686b",
+   "Hashes": {
+    "quickxor": "ab9fb9197e0aefcfa2be764600e5ac237cf2e9fe"
+   }
+  }
+ ]
+}

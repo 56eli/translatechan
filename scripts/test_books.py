@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import build_book_intake as bi  # noqa: E402
 import build_site as bs  # noqa: E402
 import validate_books as vb  # noqa: E402
 
@@ -492,9 +493,36 @@ def expect_mutation_error(base_docs, label, mutate, needle, tmp_root):
     mutate(docs)
     d = tmp_root / f"mut_{label}"
     write_books(d, docs)
-    errors = vb.validate_books(d)
+    errors = vb.validate_books(d, intake_required=False)
     if not any(needle in e for e in errors):
         raise AssertionError(f"mutation {label!r} did not produce {needle!r}; errors={errors[:5]}")
+
+
+def make_fixture_listing() -> dict:
+    return {
+        "schema": vb.SCHEMA_INTAKE_LISTING,
+        "captured_date": REVIEW_DATE,
+        "note": "Synthetic test-only rclone listing fixture; no real OneDrive data.",
+        "remote": "onedrive",
+        "folder": "books-folder-2026-12",
+        "reference": vb.INTAKE_SOURCE_REF,
+        "capture_method": "fixture lsjson (offline test only)",
+        "entries": [
+            {"Path": "fixture-folder", "Name": "fixture-folder", "Size": 100, "ModTime": "2026-12-15T10:00:00Z", "IsDir": True, "ID": "FIXTURE#DIR1"},
+            {"Path": "fixture-folder/GEO_INTAKE_SECRET_MUST_NOT_LEAK.pdf", "Name": "GEO_INTAKE_SECRET_MUST_NOT_LEAK.pdf", "Size": 100, "ModTime": "2026-12-15T10:00:01Z", "IsDir": False, "ID": "FIXTURE#ITEM1", "Hashes": {"quickxor": "1" * 40}},
+            {"Path": "NoExtensionFixture", "Name": "NoExtensionFixture", "Size": 42, "ModTime": "2026-12-15T10:00:02Z", "IsDir": False, "ID": "FIXTURE#ITEM2", "Hashes": {"quickxor": "2" * 40}},
+        ],
+    }
+
+
+def make_fixture_intake() -> dict:
+    return bi.build_document(make_fixture_listing())
+
+
+def write_intake(directory: Path, listing_doc: dict, intake_doc: dict) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "intake-listing.json").write_text(json.dumps(listing_doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (directory / "intake.json").write_text(json.dumps(intake_doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def test_repo_data_is_valid() -> None:
@@ -516,7 +544,29 @@ def test_repo_data_is_valid() -> None:
     }
     for fname, key in sorted(empty_checks):
         if docs[fname].get(key) != []:
-            raise AssertionError(f"public data/books/{fname} {key} must stay empty until owner intake")
+            raise AssertionError(f"public data/books/{fname} {key} must stay empty until owner rights classification")
+    intake = json.loads((ROOT / "data" / "books" / "intake.json").read_text(encoding="utf-8"))
+    listing = json.loads((ROOT / "data" / "books" / "intake-listing.json").read_text(encoding="utf-8"))
+    if intake.get("schema") != vb.SCHEMA_INTAKE or listing.get("schema") != vb.SCHEMA_INTAKE_LISTING:
+        raise AssertionError("committed intake register/listing bad schema")
+    if intake.get("captured_date") != "2026-12-17" or intake.get("captured_date") != listing.get("captured_date"):
+        raise AssertionError("committed intake captured_date must be 2026-12-17")
+    listing_files = [e for e in listing.get("entries", []) if e.get("IsDir") is False]
+    items = intake.get("items", [])
+    if len(items) != 90 or len(items) != len(listing_files):
+        raise AssertionError(f"committed intake item count {len(items)} != listing files {len(listing_files)} != 90")
+    if intake.get("counts") != {"files": 90, "directories": 5, "total_bytes": 488737492}:
+        raise AssertionError(f"committed intake counts wrong: {intake.get('counts')}")
+    for item in items:
+        if item.get("visibility") not in ("geo", "owner"):
+            raise AssertionError("intake item is not geo/owner restricted")
+        prov = item.get("provenance") or {}
+        if prov.get("rights", {}).get("status") != "not_cleared" or prov["rights"].get("public_display_permission") is not False:
+            raise AssertionError("intake item is not fail-closed rights not_cleared")
+        if prov.get("review", {}).get("status") != "draft" or item.get("title") is not None or item.get("metadata_status") != "not_extracted":
+            raise AssertionError("intake item is not unreviewed metadata-only")
+    if bi.main(["--check"]) != 0:
+        raise AssertionError("committed intake register does not match deterministic --check rebuild")
 
 
 def test_fixture_validator_and_negative_mutations() -> None:
@@ -525,11 +575,11 @@ def test_fixture_validator_and_negative_mutations() -> None:
         td = Path(td_s)
         base = td / "good"
         write_books(base, docs)
-        errors = vb.validate_books(base)
+        errors = vb.validate_books(base, intake_required=False)
         if errors:
             raise AssertionError(f"good fixture failed validation: {errors[:10]}")
         # Separation guard: books directory may not live inside witness corpus.
-        overlap_errors = vb.validate_books(td / "corpus" / "books", corpus_dir=td / "corpus")
+        overlap_errors = vb.validate_books(td / "corpus" / "books", corpus_dir=td / "corpus", intake_required=False)
         if not any("overlaps witness corpus" in e for e in overlap_errors):
             raise AssertionError("validator did not reject books dir inside corpus dir")
 
@@ -619,6 +669,202 @@ def test_fixture_validator_and_negative_mutations() -> None:
             raise AssertionError("geo book passed public content gate")
 
 
+def test_intake_builder_validator_and_negative_mutations() -> None:
+    layer_docs = make_fixture_docs()
+    listing = make_fixture_listing()
+    intake = make_fixture_intake()
+    with tempfile.TemporaryDirectory() as td_s:
+        td = Path(td_s)
+        good = td / "good_intake"
+        write_books(good, layer_docs)
+        write_intake(good, listing, intake)
+        errors = vb.validate_books(good, intake_required=True)
+        if errors:
+            raise AssertionError(f"good intake fixture failed validation: {errors[:10]}")
+
+        missing = td / "missing_intake"
+        write_books(missing, layer_docs)
+        missing_errors = vb.validate_books(missing, intake_required=True)
+        if not any("intake.json: missing file" in e for e in missing_errors):
+            raise AssertionError("validator did not require intake files by default")
+
+        # Determinism: entry order in the listing does not change the register, and --check verifies exact bytes.
+        reversed_listing = copy.deepcopy(listing)
+        reversed_listing["entries"].reverse()
+        doc_a = bi.build_document(listing)
+        doc_b = bi.build_document(reversed_listing)
+        if doc_a != doc_b or bi.serialize(doc_a) != bi.serialize(doc_b):
+            raise AssertionError("intake builder is not deterministic across listing order")
+        if vb.validate_intake_consistency(reversed_listing, doc_a):
+            raise AssertionError("intake consistency depends on listing order")
+        raw_listing = copy.deepcopy(listing["entries"])
+        raw_doc = bi.build_document(bi.normalize_listing(raw_listing, captured_date=REVIEW_DATE))
+        if raw_doc["items"] != doc_a["items"] or raw_doc["counts"] != doc_a["counts"]:
+            raise AssertionError("raw lsjson array produced different intake items/counts from listing wrapper")
+        try:
+            bi.normalize_listing(raw_listing)
+            raise AssertionError("raw lsjson array without captured date was accepted")
+        except ValueError:
+            pass
+        raw_path = td / "raw-lsjson.json"
+        raw_path.write_text(
+            "Warning: synthetic leading rclone warning line\n" + json.dumps(listing["entries"]),
+            encoding="utf-8",
+        )
+        wrapped_path = td / "wrapped-listing.json"
+        with contextlib.redirect_stdout(io.StringIO()):
+            if bi.main(["--wrap-raw", str(raw_path), "--captured-date", REVIEW_DATE, "--listing", str(wrapped_path)]) != 0:
+                raise AssertionError("builder --wrap-raw failed on raw rclone lsjson array")
+        wrapped_doc = json.loads(wrapped_path.read_text(encoding="utf-8"))
+        if wrapped_doc.get("schema") != vb.SCHEMA_INTAKE_LISTING:
+            raise AssertionError("builder --wrap-raw did not write a wrapped listing schema")
+        wrap_errors = vb.validate_intake_listing(wrapped_doc)
+        if wrap_errors:
+            raise AssertionError(f"builder --wrap-raw wrote invalid listing: {wrap_errors[:5]}")
+        if bi.build_document(wrapped_doc)["items"] != doc_a["items"]:
+            raise AssertionError("wrapped raw listing produced different intake items")
+        wrapped_path.unlink()
+        with contextlib.redirect_stderr(io.StringIO()):
+            if bi.main(["--wrap-raw", str(raw_path), "--listing", str(wrapped_path)]) == 0:
+                raise AssertionError("builder --wrap-raw accepted a raw array without --captured-date")
+        with contextlib.redirect_stderr(io.StringIO()):
+            if bi.main(["--wrap-raw", str(raw_path), "--captured-date", REVIEW_DATE, "--check", "--listing", str(wrapped_path)]) == 0:
+                raise AssertionError("builder accepted --wrap-raw combined with --check")
+        listing_path = td / "listing.json"
+        out_path = td / "intake-out.json"
+        listing_path.write_text(json.dumps(listing, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            if bi.main(["--listing", str(listing_path), "--out", str(out_path)]) != 0:
+                raise AssertionError("builder write failed on fixture")
+            if bi.main(["--listing", str(listing_path), "--out", str(out_path), "--check"]) != 0:
+                raise AssertionError("builder --check failed on fresh fixture output")
+        out_path.write_text(out_path.read_text(encoding="utf-8").replace('"geo"', '"public"'), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            if bi.main(["--listing", str(listing_path), "--out", str(out_path), "--check"]) == 0:
+                raise AssertionError("builder --check accepted a mutated register")
+        raw_bad = copy.deepcopy(listing["entries"])
+        raw_bad[1].pop("Hashes")
+        try:
+            bi.build_document(bi.normalize_listing(raw_bad, captured_date=REVIEW_DATE))
+            raise AssertionError("builder accepted a listing entry missing quickxor hash")
+        except ValueError:
+            pass
+
+        def expect_intake_mutation_error(label, mutate, needle):
+            ldoc = copy.deepcopy(listing)
+            idoc = copy.deepcopy(intake)
+            mutate(ldoc, idoc)
+            d = td / f"intake_mut_{label}"
+            write_books(d, layer_docs)
+            write_intake(d, ldoc, idoc)
+            errs = vb.validate_books(d, intake_required=True)
+            if not any(needle in e for e in errs):
+                raise AssertionError(f"intake mutation {label!r} did not produce {needle!r}; errors={errs[:5]}")
+
+        expect_intake_mutation_error(
+            "missing_revision",
+            lambda l, i: i["items"][0]["provenance"].__setitem__("revision", None),
+            "requires sha256 or revision",
+        )
+        expect_intake_mutation_error(
+            "revision_missing_quickxor",
+            lambda l, i: i["items"][0]["provenance"].__setitem__("revision", "onedrive-id=FIXTURE#ITEM1"),
+            "must record OneDrive item id and quickxor",
+        )
+        expect_intake_mutation_error(
+            "listing_missing_hash",
+            lambda l, i: l["entries"][1].pop("Hashes"),
+            "Hashes.quickxor",
+        )
+        expect_intake_mutation_error(
+            "bad_capture_date",
+            lambda l, i: (l.__setitem__("captured_date", "2026-13-40"), i.__setitem__("captured_date", "2026-13-40")),
+            "captured_date",
+        )
+        expect_intake_mutation_error(
+            "future_capture_date",
+            lambda l, i: (l.__setitem__("captured_date", "2999-01-01"), i.__setitem__("captured_date", "2999-01-01")),
+            "captured_date",
+        )
+        expect_intake_mutation_error(
+            "listing_secret_host_path",
+            lambda l, i: l["entries"][0].__setitem__("Path", "/home/oc1/.config/rclone/rclone.conf"),
+            "forbidden host path/secret-like",
+        )
+        expect_intake_mutation_error(
+            "listing_rclone_conf_path",
+            lambda l, i: l.__setitem__("capture_method", "rclone --config /config/rclone/rclone.conf lsjson"),
+            "forbidden host path/secret-like",
+        )
+        expect_intake_mutation_error(
+            "item_secret_source_path",
+            lambda l, i: i["items"][0]["provenance"].__setitem__(
+                "source", "onedrive:books-folder-2026-12/../../.config/rclone/rclone.conf"
+            ),
+            "forbidden host path/secret-like",
+        )
+        expect_intake_mutation_error(
+            "item_absolute_relative_path",
+            lambda l, i: i["items"][0].__setitem__("relative_path", "/home/oc1/GEO_INTAKE_SECRET_MUST_NOT_LEAK.pdf"),
+            "invalid relative_path",
+        )
+        expect_intake_mutation_error(
+            "open_licensed_public_leak",
+            lambda l, i: (
+                i["items"][0]["provenance"]["rights"].__setitem__("status", "cleared_public_display"),
+                i["items"][0]["provenance"]["rights"].__setitem__("public_display_permission", True),
+            ),
+            "rights.status not_cleared",
+        )
+        expect_intake_mutation_error(
+            "permission_true_while_not_cleared",
+            lambda l, i: i["items"][0]["provenance"]["rights"].__setitem__("public_display_permission", True),
+            "public_display_permission false",
+        )
+        expect_intake_mutation_error(
+            "public_visibility_leak",
+            lambda l, i: i["items"][0].__setitem__("visibility", "public"),
+            "geo/owner-restricted",
+        )
+        expect_intake_mutation_error(
+            "reviewed_status_leak",
+            lambda l, i: i["items"][0]["provenance"]["review"].update(
+                {"status": "reviewed", "reviewed_date": REVIEW_DATE, "reviewer": "Fixture Reviewer (synthetic)"}
+            ),
+            "must remain review.status draft",
+        )
+        expect_intake_mutation_error(
+            "guessed_title",
+            lambda l, i: i["items"][0].__setitem__("title", "Guessed Book Title"),
+            "intake title must be null",
+        )
+        expect_intake_mutation_error(
+            "content_extra_key",
+            lambda l, i: i["items"][0].__setitem__("excerpt", "COPYRIGHTED_TEXT_MUST_NOT_BE_IN_INTAKE"),
+            "unexpected keys",
+        )
+        expect_intake_mutation_error(
+            "count_mismatch",
+            lambda l, i: i["counts"].__setitem__("files", 99),
+            "counts.files",
+        )
+        expect_intake_mutation_error(
+            "listing_size_mismatch",
+            lambda l, i: l["entries"][1].__setitem__("Size", 101),
+            "size mismatch",
+        )
+        expect_intake_mutation_error(
+            "id_mismatch",
+            lambda l, i: i["items"][0].__setitem__("id", "onedrive_" + "0" * 16),
+            "id does not match deterministic path id",
+        )
+        expect_intake_mutation_error(
+            "extension_mismatch",
+            lambda l, i: next(it for it in i["items"] if it["file_name"] == "NoExtensionFixture").__setitem__("extension", "pdf"),
+            "differs from file_name extension",
+        )
+
+
 SECRET_SENTINELS = [
     "UNCLEARED_BOOK_SECRET_MUST_NOT_LEAK",
     "DRAFT_BOOK_SECRET_MUST_NOT_LEAK",
@@ -659,6 +905,9 @@ def test_fixture_site_rendering_and_leakage() -> None:
         td = Path(td_s)
         books_dir = td / "books"
         write_books(books_dir, docs)
+        fixture_listing = make_fixture_listing()
+        fixture_intake = make_fixture_intake()
+        write_intake(books_dir, fixture_listing, fixture_intake)
         out = td / "dist"
         old_books, old_argv = bs.BOOKS, sys.argv
         try:
@@ -839,6 +1088,12 @@ def test_fixture_site_rendering_and_leakage() -> None:
         for banned in SECRET_SENTINELS + HIDDEN_TITLES:
             if banned in blob:
                 raise AssertionError(f"restricted content leaked somewhere in dist: {banned!r}")
+        for intake_banned in ["GEO_INTAKE_SECRET_MUST_NOT_LEAK", *[it["id"] for it in fixture_intake["items"]]]:
+            if intake_banned in blob:
+                raise AssertionError(f"geo-only intake data leaked somewhere in dist: {intake_banned!r}")
+        for name in ("intake.json", "intake-listing.json"):
+            if (out / "data" / "books" / name).exists():
+                raise AssertionError(f"geo-only {name} was copied into public data copies")
         search_blob = "\n".join(
             p.read_text(encoding="utf-8", errors="ignore")
             for p in (out / "assets").rglob("*") if p.is_file()
@@ -855,6 +1110,7 @@ def main() -> int:
     tests = [
         test_repo_data_is_valid,
         test_fixture_validator_and_negative_mutations,
+        test_intake_builder_validator_and_negative_mutations,
         test_fixture_site_rendering_and_leakage,
     ]
     for test in tests:
