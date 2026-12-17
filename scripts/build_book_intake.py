@@ -57,8 +57,9 @@ def normalize_listing(raw, *, captured_date: str | None = None, note: str | None
             "schema": vb.SCHEMA_INTAKE_LISTING,
             "captured_date": captured_date,
             "note": note or (
-                "Read-only rclone lsjson metadata snapshot for onedrive:books-folder-2026-12. "
-                "No file contents, credentials or host paths; sorted by Path for determinism."
+                f"Read-only rclone lsjson metadata snapshot for onedrive:books-folder-2026-12 captured {captured_date} UTC. "
+                "Metadata only (relative paths, sizes, modification times, OneDrive item IDs and quickxor hashes); "
+                "no file contents, credentials or host paths. Entries sorted by Path for determinism."
             ),
             "remote": "onedrive",
             "folder": "books-folder-2026-12",
@@ -71,6 +72,17 @@ def normalize_listing(raw, *, captured_date: str | None = None, note: str | None
             raise ValueError("--captured-date differs from listing captured_date")
         return raw
     raise ValueError("listing must be a JSON array or wrapper object")
+
+
+def parse_raw_lsjson(text: str):
+    """Parse raw rclone lsjson output, tolerating leading non-JSON warning lines."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        starts = [i for i in (text.find("["), text.find("{")) if i != -1]
+        if not starts:
+            raise
+        return json.loads(text[min(starts):])
 
 
 def build_document(listing_doc: dict) -> dict:
@@ -145,11 +157,36 @@ def serialize(doc: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--listing", type=Path, default=DEFAULT_LISTING)
+    ap.add_argument("--listing", type=Path, default=DEFAULT_LISTING,
+                    help="wrapped chanwiki.books_intake_listing.v1 snapshot (default: data/books/intake-listing.json)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--captured-date", default=None)
+    ap.add_argument("--wrap-raw", type=Path, default=None, metavar="RAW_LSJSON",
+                    help="write a wrapped listing snapshot to --listing from raw rclone lsjson output (requires --captured-date)")
     ap.add_argument("--check", action="store_true", help="verify --out exactly matches a deterministic rebuild")
     args = ap.parse_args(argv)
+    if args.wrap_raw is not None:
+        if args.check:
+            print("error: --wrap-raw cannot be combined with --check", file=sys.stderr)
+            return 1
+        try:
+            raw = parse_raw_lsjson(args.wrap_raw.read_text(encoding="utf-8"))
+            if not isinstance(raw, list):
+                raise ValueError("--wrap-raw expects raw rclone lsjson JSON array output")
+            wrapped = normalize_listing(raw, captured_date=args.captured_date)
+        except Exception as exc:  # noqa: BLE001 - deterministic CLI error
+            print(f"error: cannot wrap raw listing {args.wrap_raw}: {exc}", file=sys.stderr)
+            return 1
+        errors = vb.validate_intake_listing(wrapped)
+        if errors:
+            print("INTAKE LISTING VALIDATION FAILED", file=sys.stderr)
+            for err in errors[:40]:
+                print(" -", err, file=sys.stderr)
+            return 1
+        args.listing.parent.mkdir(parents=True, exist_ok=True)
+        args.listing.write_text(json.dumps(wrapped, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"wrote wrapped listing {args.listing}: entries={len(wrapped['entries'])} captured_date={wrapped['captured_date']}")
+        return 0
     try:
         raw = json.loads(args.listing.read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001 - deterministic CLI error

@@ -610,18 +610,33 @@ def main() -> int:
     intake_path = ROOT / "data" / "books" / "intake.json"
     if intake_path.exists():
         intake_doc = json.loads(intake_path.read_text(encoding="utf-8"))
-        intake_needles = []
-        for item in intake_doc.get("items", []):
-            intake_needles.append(item.get("id", ""))
-            intake_needles.append((item.get("provenance") or {}).get("source", ""))
-        dist_blob = "\n".join(
-            p.read_text(encoding="utf-8", errors="ignore")
-            for p in dist.rglob("*") if p.is_file()
-        )
-        for needle in intake_needles:
-            if needle and needle in dist_blob:
-                errors.append(f"geo-only intake value leaked into public dist: {needle!r}")
+        intake_items = intake_doc.get("items", [])
+        intake_ids = {item["id"] for item in intake_items if item.get("id")}
+        intake_sources = {
+            (item.get("provenance") or {}).get("source")
+            for item in intake_items
+            if (item.get("provenance") or {}).get("source")
+        }
+        leaked = None
+        for p in dist.rglob("*"):
+            if not p.is_file():
+                continue
+            raw_bytes = p.read_bytes()
+            if b"onedrive_" not in raw_bytes and b"onedrive:books-folder-2026-12" not in raw_bytes:
+                continue
+            text = raw_bytes.decode("utf-8", errors="ignore")
+            hit = set(re.findall(r"onedrive_[0-9a-f]{16}", text)) & intake_ids
+            if hit:
+                leaked = sorted(hit)[0]
                 break
+            for source in intake_sources:
+                if source in text:
+                    leaked = source
+                    break
+            if leaked:
+                break
+        if leaked:
+            errors.append(f"geo-only intake value leaked into public dist: {leaked!r}")
     else:
         errors.append("committed data/books/intake.json missing")
     for needle in ["Book Library and translations layer", "data/books", "rights and visibility are fail-closed", "metadata/link-only"]:

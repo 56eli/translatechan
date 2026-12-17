@@ -76,11 +76,25 @@ The validator rejects any intake item that is public, rights-cleared, permission
 # Gate check: committed register must exactly match deterministic rebuild from saved listing
 python3 scripts/build_book_intake.py --check
 
-# Manual rebuild (offline; no network or secrets)
+# Manual rebuild (offline; no network or secrets) from the wrapped saved snapshot
 python3 scripts/build_book_intake.py --listing data/books/intake-listing.json --out data/books/intake.json
 ```
 
-A live re-capture, when needed, is optional and manual outside `bin/gate` and `scripts/build_site.py`: run read-only `rclone lsjson onedrive:books-folder-2026-12 --recursive --hash --no-mimetype` against the existing docIT rclone remote, save only the non-secret metadata snapshot as `data/books/intake-listing.json`, then rebuild. Never copy the rclone config/token or host secret path into the repository, issue, logs or PR; never modify the remote.
+`data/books/intake-listing.json` must be the wrapped `chanwiki.books_intake_listing.v1` object (`schema`, `captured_date`, `note`, `remote`, `folder`, `reference`, `capture_method`, sorted `entries`), not a bare raw `rclone lsjson` JSON array.
+
+A live re-capture, when needed, is optional and manual outside `bin/gate` and `scripts/build_site.py`. Run read-only `rclone lsjson onedrive:books-folder-2026-12 --recursive --hash --no-mimetype` against the existing docIT rclone remote and save its raw JSON array output to a scratch file (for example `/tmp/onedrive-books-lsjson.json`); then wrap and rebuild:
+
+```bash
+# Write the wrapped snapshot (schema/captured_date/note/remote/folder/reference/capture_method)
+# to data/books/intake-listing.json from the raw rclone lsjson array (--captured-date is required)
+python3 scripts/build_book_intake.py --wrap-raw /tmp/onedrive-books-lsjson.json --captured-date 2026-12-17
+
+# Rebuild the source register and verify it offline
+python3 scripts/build_book_intake.py --listing data/books/intake-listing.json --out data/books/intake.json
+python3 scripts/build_book_intake.py --check
+```
+
+`--wrap-raw` tolerates leading non-JSON warning lines in raw rclone output and writes the wrapper to `--listing` (default `data/books/intake-listing.json`); pass `--listing PATH` to write the wrapper elsewhere. Never copy the rclone config/token or host secret path into the repository, issue, logs or PR; never modify the remote.
 
 ### Public / geo boundary
 

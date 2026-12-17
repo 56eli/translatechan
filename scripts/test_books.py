@@ -706,6 +706,30 @@ def test_intake_builder_validator_and_negative_mutations() -> None:
             raise AssertionError("raw lsjson array without captured date was accepted")
         except ValueError:
             pass
+        raw_path = td / "raw-lsjson.json"
+        raw_path.write_text(
+            "Warning: synthetic leading rclone warning line\n" + json.dumps(listing["entries"]),
+            encoding="utf-8",
+        )
+        wrapped_path = td / "wrapped-listing.json"
+        with contextlib.redirect_stdout(io.StringIO()):
+            if bi.main(["--wrap-raw", str(raw_path), "--captured-date", REVIEW_DATE, "--listing", str(wrapped_path)]) != 0:
+                raise AssertionError("builder --wrap-raw failed on raw rclone lsjson array")
+        wrapped_doc = json.loads(wrapped_path.read_text(encoding="utf-8"))
+        if wrapped_doc.get("schema") != vb.SCHEMA_INTAKE_LISTING:
+            raise AssertionError("builder --wrap-raw did not write a wrapped listing schema")
+        wrap_errors = vb.validate_intake_listing(wrapped_doc)
+        if wrap_errors:
+            raise AssertionError(f"builder --wrap-raw wrote invalid listing: {wrap_errors[:5]}")
+        if bi.build_document(wrapped_doc)["items"] != doc_a["items"]:
+            raise AssertionError("wrapped raw listing produced different intake items")
+        wrapped_path.unlink()
+        with contextlib.redirect_stderr(io.StringIO()):
+            if bi.main(["--wrap-raw", str(raw_path), "--listing", str(wrapped_path)]) == 0:
+                raise AssertionError("builder --wrap-raw accepted a raw array without --captured-date")
+        with contextlib.redirect_stderr(io.StringIO()):
+            if bi.main(["--wrap-raw", str(raw_path), "--captured-date", REVIEW_DATE, "--check", "--listing", str(wrapped_path)]) == 0:
+                raise AssertionError("builder accepted --wrap-raw combined with --check")
         listing_path = td / "listing.json"
         out_path = td / "intake-out.json"
         listing_path.write_text(json.dumps(listing, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
