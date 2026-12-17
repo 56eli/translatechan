@@ -553,9 +553,9 @@ def test_repo_data_is_valid() -> None:
         raise AssertionError("committed intake captured_date must be 2026-12-17")
     listing_files = [e for e in listing.get("entries", []) if e.get("IsDir") is False]
     items = intake.get("items", [])
-    if len(items) != 90 or len(items) != len(listing_files):
-        raise AssertionError(f"committed intake item count {len(items)} != listing files {len(listing_files)} != 90")
-    if intake.get("counts") != {"files": 90, "directories": 5, "total_bytes": 488737492}:
+    if len(items) != 62 or len(items) != len(listing_files):
+        raise AssertionError(f"committed intake item count {len(items)} != listing files {len(listing_files)} != 62")
+    if intake.get("counts") != {"files": 62, "directories": 2, "total_bytes": 348657475}:
         raise AssertionError(f"committed intake counts wrong: {intake.get('counts')}")
     for item in items:
         if item.get("visibility") not in ("geo", "owner"):
